@@ -16,6 +16,7 @@ config/features=PackedStringArray("4.8")
 3d_physics/layer_3="Rylm_Death"
 3d_physics/layer_4="Rylm_Substance"
 3d_physics/layer_5="Rylm_Spirit"
+3d_physics/layer_6="Environment_Solid"
 
 [input]
 

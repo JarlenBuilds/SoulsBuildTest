@@ -1,9 +1,10 @@
-[gd_scene load_steps=27 format=3 uid="uid://bphasingarena01"]
+[gd_scene load_steps=29 format=3 uid="uid://bphasingarena01"]
 
 [ext_resource type="Script" path="res://scripts/phasing_poc.gd" id="1_arena"]
 [ext_resource type="Script" path="res://scripts/player.gd" id="2_player"]
 [ext_resource type="Script" path="res://scripts/camera_rig.gd" id="3_camrig"]
 [ext_resource type="Shader" path="res://shaders/rylm_vignette.gdshader" id="4_vignette"]
+[ext_resource type="Script" path="res://scripts/camera_probe.gd" id="5_probe"]
 
 [sub_resource type="CapsuleShape3D" id="caps_player"]
 radius = 0.4
@@ -50,6 +51,9 @@ albedo_color = Color(0.95, 0.9, 0.6, 1)
 [sub_resource type="ShaderMaterial" id="mat_vignette"]
 shader = ExtResource("4_vignette")
 shader_parameter/edge_color = Color(0, 0, 0, 0)
+
+[sub_resource type="SphereShape3D" id="sphere_probe"]
+radius = 0.4
 
 [sub_resource type="CapsuleMesh" id="mesh_player"]
 material = SubResource("mat_player")
@@ -118,6 +122,14 @@ script = ExtResource("3_camrig")
 spring_length = 4.5
 collision_mask = 0
 
+[node name="CameraProbe" type="Area3D" parent="Player/CameraRig/SpringArm3D"]
+collision_layer = 0
+collision_mask = 32
+script = ExtResource("5_probe")
+
+[node name="ProbeShape" type="CollisionShape3D" parent="Player/CameraRig/SpringArm3D/CameraProbe"]
+shape = SubResource("sphere_probe")
+
 [node name="Camera3D" type="Camera3D" parent="Player/CameraRig/SpringArm3D"]
 position = Vector3(0.6, 0.35, 0)
 rotation = Vector3(0, 3.14159, 0)
@@ -128,7 +140,7 @@ shadow_enabled = true
 
 [node name="Ground" type="StaticBody3D" parent="."]
 position = Vector3(0, -0.5, 0)
-collision_layer = 1
+collision_layer = 33
 collision_mask = 0
 
 [node name="GroundShape" type="CollisionShape3D" parent="Ground"]
@@ -140,7 +152,7 @@ mesh = SubResource("mesh_ground")
 [node name="Ramp" type="StaticBody3D" parent="."]
 position = Vector3(-9, 0.9, 6)
 rotation = Vector3(-0.3, 0, 0)
-collision_layer = 1
+collision_layer = 33
 collision_mask = 0
 
 [node name="RampShape" type="CollisionShape3D" parent="Ramp"]
@@ -151,7 +163,7 @@ mesh = SubResource("mesh_ramp")
 
 [node name="Platform" type="StaticBody3D" parent="."]
 position = Vector3(9, 1.5, -9)
-collision_layer = 1
+collision_layer = 33
 collision_mask = 0
 
 [node name="PlatformShape" type="CollisionShape3D" parent="Platform"]
@@ -162,7 +174,7 @@ mesh = SubResource("mesh_platform")
 
 [node name="PillarA" type="StaticBody3D" parent="."]
 position = Vector3(-8, 2, -8)
-collision_layer = 1
+collision_layer = 33
 collision_mask = 0
 
 [node name="PillarAShape" type="CollisionShape3D" parent="PillarA"]
@@ -173,7 +185,7 @@ mesh = SubResource("mesh_pillar")
 
 [node name="PillarB" type="StaticBody3D" parent="."]
 position = Vector3(13, 2, 3)
-collision_layer = 1
+collision_layer = 33
 collision_mask = 0
 
 [node name="PillarBShape" type="CollisionShape3D" parent="PillarB"]
@@ -184,7 +196,7 @@ mesh = SubResource("mesh_pillar")
 
 [node name="Wall_Life" type="StaticBody3D" parent="."]
 position = Vector3(0, 1.5, -7)
-collision_layer = 2
+collision_layer = 34
 collision_mask = 0
 
 [node name="WallShape_Life" type="CollisionShape3D" parent="Wall_Life"]
@@ -196,7 +208,7 @@ mesh = SubResource("mesh_wall_p1")
 [node name="Wall_Death" type="StaticBody3D" parent="."]
 position = Vector3(7, 1.5, 0)
 rotation = Vector3(0, 1.5708, 0)
-collision_layer = 4
+collision_layer = 36
 collision_mask = 0
 
 [node name="WallShape_Death" type="CollisionShape3D" parent="Wall_Death"]
@@ -207,7 +219,7 @@ mesh = SubResource("mesh_wall_p2")
 
 [node name="Wall_Substance" type="StaticBody3D" parent="."]
 position = Vector3(0, 1.5, 7)
-collision_layer = 8
+collision_layer = 40
 collision_mask = 0
 
 [node name="WallShape_Substance" type="CollisionShape3D" parent="Wall_Substance"]
@@ -219,7 +231,7 @@ mesh = SubResource("mesh_wall_p3")
 [node name="Wall_Spirit" type="StaticBody3D" parent="."]
 position = Vector3(-7, 1.5, 0)
 rotation = Vector3(0, 1.5708, 0)
-collision_layer = 16
+collision_layer = 48
 collision_mask = 0
 
 [node name="WallShape_Spirit" type="CollisionShape3D" parent="Wall_Spirit"]
