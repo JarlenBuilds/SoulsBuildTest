@@ -25,6 +25,11 @@ const BASE_BIT := 1
 const LOCK_MAX_DISTANCE := 20.0
 ## Layers that can occlude an enemy from view (Base + Environment_Solid).
 const OCCLUDER_MASK := 1 | 32
+## How close the player must be to the Reality Tear to interact.
+const TEAR_INTERACT_RANGE := 3.0
+
+## Top-level mode: normal play vs. parked in the Reality Tear menu.
+enum Mode { IN_GAME, TEAR }
 
 ## Screen-edge tint per Rylm. Alpha drives vignette strength.
 const RYLM_EDGE_COLORS: Dictionary = {
@@ -55,6 +60,8 @@ const RYLM_ACTIONS: Dictionary = {
 var current_rylm: Rylm = Rylm.REAL
 ## Current lock-on target (null when unlocked).
 var lock_target: Node3D = null
+var mode: Mode = Mode.IN_GAME
+var _tear_orbit := 0.0
 
 ## NOTE: intentionally untyped — cross-class_name references require the
 ## editor's global class cache, which headless runs don't build.
@@ -69,6 +76,12 @@ var lock_target: Node3D = null
 @onready var camera_rig = $Player/CameraRig
 ## Lock-on X marker, reparented over the locked target.
 @onready var lock_marker = $LockOnMarker
+## The Reality Tear and its orbit camera / menu.
+@onready var tear = $RealityTear
+@onready var tear_cam: Camera3D = $TearCamRig/TearCam
+@onready var tear_menu = $TearMenu
+## Mote counter (bottom-right).
+@onready var mote_label: Label = $HUD/MoteLabel
 
 
 func _ready() -> void:
@@ -78,11 +91,19 @@ func _ready() -> void:
 	player.health_changed.connect(_on_health_changed)
 	player.mana_changed.connect(_on_mana_changed)
 	player.stamina_changed.connect(_on_stamina_changed)
+	player.motes_changed.connect(_on_motes_changed)
+	tear_menu.exit_requested.connect(_exit_tear)
+	mote_label.text = "Motes: %d" % player.motes
 	_apply_rylm(Rylm.REAL)
 	lock_marker.visible = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if mode != Mode.IN_GAME:
+		return
+	if event.is_action_pressed("interact") and _near_tear():
+		_enter_tear()
+		return
 	for action: String in RYLM_ACTIONS:
 		if event.is_action_pressed(action):
 			var target: Rylm = RYLM_ACTIONS[action]
@@ -105,6 +126,51 @@ func _physics_process(delta: float) -> void:
 
 func _process(_delta: float) -> void:
 	_update_lock_marker()
+	if mode == Mode.TEAR:
+		orbit_tear_camera(_delta)
+
+
+func _near_tear() -> bool:
+	return player.global_position.distance_to(tear.global_position) <= TEAR_INTERACT_RANGE
+
+
+# --- Reality Tear -----------------------------------------------------------
+
+func _enter_tear() -> void:
+	mode = Mode.TEAR
+	tear_menu.transition(func() -> void:
+		# Under cover of the fade: hide the player, freeze them, hand the
+		# camera to the tear orbit, open the menu.
+		player.mesh.visible = false
+		player.velocity = Vector3.ZERO
+		player.set_physics_process(false)
+		lock_marker.visible = false
+		tear_cam.current = true
+		tear_menu.open(player)
+	)
+
+
+func _exit_tear() -> void:
+	tear_menu.close()
+	tear_menu.transition(func() -> void:
+		player.mesh.visible = true
+		player.set_physics_process(true)
+		camera_rig.get_node("SpringArm3D/CameraOffset/Camera3D").current = true
+		mode = Mode.IN_GAME
+	)
+
+
+func orbit_tear_camera(delta: float) -> void:
+	_tear_orbit += 0.12 * delta
+	tear_cam.global_position = tear.global_position \
+		+ Vector3(sin(_tear_orbit) * 4.5, 2.0, cos(_tear_orbit) * 4.5)
+	tear_cam.look_at(tear.global_position + Vector3.UP * 1.6)
+	# Nudge the aim left so the tear sits right-of-center on screen.
+	tear_cam.rotate_y(-0.32)
+
+
+func _on_motes_changed(new_motes: int) -> void:
+	mote_label.text = "Motes: %d" % new_motes
 
 
 # --- HUD --------------------------------------------------------------------
@@ -114,16 +180,17 @@ func _on_health_changed(new_health: int, max_health: int) -> void:
 
 
 func _on_stamina_changed(new_stamina: float) -> void:
-	gauge.material.set_shader_parameter("stam_fill", new_stamina / player.MAX_STAMINA)
+	gauge.material.set_shader_parameter("stam_fill", new_stamina / player.max_stamina)
 
 
 func _on_mana_changed(new_mana: float) -> void:
 	# Bar i (consumption order, drawn clockwise from the top) covers
 	# mana [MAX - 5*(i+1), MAX - 5*i]; fill0..3 wired now, 4..6 ready
 	# for the level-up arc expansions.
-	gauge.material.set_shader_parameter("bar_count", float(player.MAX_MANA / player.MANA_BAR))
-	for i in 4:
-		var lo: float = player.MAX_MANA - player.MANA_BAR * float(i + 1)
+	gauge.material.set_shader_parameter("bar_count", float(player.max_mana / player.MANA_BAR))
+	var bars := mini(int(player.max_mana / player.MANA_BAR), 7)
+	for i in bars:
+		var lo: float = player.max_mana - player.MANA_BAR * float(i + 1)
 		var frac := clampf((new_mana - lo) / player.MANA_BAR, 0.0, 1.0)
 		gauge.material.set_shader_parameter("fill%d" % i, frac)
 
@@ -213,7 +280,7 @@ func _update_lock_marker() -> void:
 		lock_marker.visible = false
 		return
 	lock_marker.visible = true
-	lock_marker.global_position = lock_target.global_position + Vector3.UP * 2.6
+	lock_marker.global_position = lock_target.global_position + Vector3.UP * 2.3
 	var cam := get_viewport().get_camera_3d()
 	if cam:
 		# Billboard: keep the X flat toward the camera.

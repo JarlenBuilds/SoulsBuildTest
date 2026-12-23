@@ -45,8 +45,16 @@ void fragment() {
 	float alpha = 0.0;
 
 	// --- Health ring (outer band) -----------------------------------------
+	// Drains as a single 360-degree arc, sweeping counter-clockwise from
+	// the bottom of the ring.
 	float ring = (1.0 - smoothstep(0.455, 0.5, r)) * smoothstep(0.36, 0.385, r);
-	float hf = 1.0 - smoothstep(health_fill - 0.505, health_fill - 0.495, p.y);
+	float ha = atan(p.x, -p.y);
+	if (ha < 0.0) {
+		ha += TAU;
+	}
+	ha /= TAU;  // 0 at top, clockwise
+	float rel = fract(0.5 - ha);  // 0 at the bottom, increasing CCW
+	float hf = 1.0 - smoothstep(health_fill - 0.005, health_fill + 0.005, rel);
 	vec4 hcol = mix(health_empty, health_color, hf);
 	float rim_o = smoothstep(0.43, 0.46, r) * (1.0 - smoothstep(0.46, 0.5, r));
 	float rim_i = smoothstep(0.355, 0.37, r) * (1.0 - smoothstep(0.37, 0.39, r));
@@ -78,10 +86,11 @@ void fragment() {
 	}
 
 	// --- Stamina ball (innermost disc, flush with the mana band) -----------
+	// Liquid hangs from the top and drains downward.
 	float ball = 1.0 - smoothstep(0.25, 0.265, r);
 	if (ball > 0.0 && alpha < ball) {
-		float lv = (stam_fill - 0.5) * 0.52;
-		float sf = 1.0 - smoothstep(lv - 0.006, lv + 0.006, p.y);
+		float lv = (0.5 - stam_fill) * 0.52;
+		float sf = smoothstep(lv - 0.006, lv + 0.006, p.y);
 		vec4 scol = mix(stam_empty, stam_color, sf);
 		float rim = smoothstep(0.235, 0.25, r) * (1.0 - smoothstep(0.25, 0.265, r));
 		scol = mix(scol, vec4(stam_color.rgb * 1.5 + vec3(0.1), 1.0), rim);

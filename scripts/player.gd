@@ -40,12 +40,53 @@ const KNOCKBACK_SPEED := 9.0
 const KNOCKBACK_UP := 4.5
 const KNOCKBACK_TIME := 0.4
 
-const MAX_HEALTH := 50
+const MAX_HEALTH_BASE := 50
+const MAX_MANA_BASE := 20.0
+const MAX_STAMINA_BASE := 30.0
+
+var max_health := MAX_HEALTH_BASE
+var max_mana := MAX_MANA_BASE
+var max_stamina := MAX_STAMINA_BASE
+
+## --- "Soul" stats (Empower menu) ------------------------------------------
+## Fixed values (5 base each), NOT the engine stats. Health/Magika/Stamina
+## map onto max_health/max_mana/max_stamina per point; the Rylm stats are
+## pure power for now. Rylms oppose in pairs (life<->death,
+## matter<->spirit): every 2 points into one drains 1 from its opposite.
+signal motes_changed(motes: int)
+
+const MOTE_COST_BASE := 150.0
+const MOTE_COST_GROWTH := 1.4
+
+var motes := 0
+var level := 1
+var stats := {
+	"health": 5,
+	"magika": 5,
+	"stamina": 5,
+	"life": 5,
+	"death": 5,
+	"matter": 5,
+	"spirit": 5,
+}
+
+
+func mote_cost_at_level(lvl: int) -> int:
+	return int(round(MOTE_COST_BASE * pow(MOTE_COST_GROWTH, lvl - 1)))
+
+
+## Recompute engine stats from soul stats (call after any stat change).
+func apply_stats() -> void:
+	max_health = MAX_HEALTH_BASE + 10 * (stats.health - 5)
+	max_mana = MAX_MANA_BASE + 5.0 * (stats.magika - 5)
+	max_stamina = MAX_STAMINA_BASE + 5.0 * (stats.stamina - 5)
+	health = mini(health, max_health)
+	mana = minf(mana, max_mana)
+	stamina = minf(stamina, max_stamina)
 
 ## Stamina: dash costs 5, jump costs 30% of max, sprint drains 1% of max
 ## per second. Regen (3/s after a 0.5 s pause) is a provisional default —
 ## the regen rule wasn't specified yet.
-const MAX_STAMINA := 30.0
 const DASH_STAMINA := 5.0
 const JUMP_STAMINA_PCT := 0.15
 const SPRINT_DRAIN_PCT := 0.01
@@ -53,10 +94,9 @@ const SPRINT_SPEED_MULT := 1.25
 const STAMINA_REGEN := 3.0
 const STAMINA_REGEN_DELAY := 0.5
 
-## Mana: 20 total, four 5-mana bars. Being in a Rylm costs 1 per 2 s;
+## Mana: base 20, four 5-mana bars. Being in a Rylm costs 1 per 2 s;
 ## the physical world regens 1 per 3 s after a 1 s pause — but only up
 ## to the regen cap (see mana_cap()).
-const MAX_MANA := 20.0
 const MANA_BAR := 5.0
 const RYLM_DRAIN_RATE := 0.5
 const MANA_REGEN_RATE := 1.0 / 3.0
@@ -64,9 +104,9 @@ const MANA_REGEN_DELAY := 1.0
 ## Dipping up to a quarter-bar into the next bar keeps it recoverable.
 const MANA_GRACE_QUARTER := 1.25
 
-var health := MAX_HEALTH
-var mana := MAX_MANA
-var stamina := MAX_STAMINA
+var health := MAX_HEALTH_BASE
+var mana := MAX_MANA_BASE
+var stamina := MAX_STAMINA_BASE
 ## Cumulative mana consumed (never reduced by regen) — sets the regen cap.
 var _mana_consumed := 0.0
 var _regen_delay := 0.0
@@ -82,6 +122,7 @@ var _flash_tween: Tween
 
 func _ready() -> void:
 	add_to_group("player")
+	apply_stats()
 
 
 func _physics_process(delta: float) -> void:
@@ -98,7 +139,7 @@ func _physics_process(delta: float) -> void:
 
 	if is_on_floor() and Input.is_action_just_pressed("jump"):
 		# Jumps cost 30% of max stamina; too tired = no jump.
-		var jump_cost := MAX_STAMINA * JUMP_STAMINA_PCT
+		var jump_cost := max_stamina * JUMP_STAMINA_PCT
 		if stamina >= jump_cost:
 			_use_stamina(jump_cost)
 			velocity.y = JUMP_SPEED
@@ -122,7 +163,7 @@ func _physics_process(delta: float) -> void:
 		var sprinting := want_dir != Vector3.ZERO \
 			and Input.is_action_pressed("dash") and stamina > 0.0
 		if sprinting:
-			_use_stamina(delta * MAX_STAMINA * SPRINT_DRAIN_PCT)
+			_use_stamina(delta * max_stamina * SPRINT_DRAIN_PCT)
 		var speed := SPEED * SPRINT_SPEED_MULT if sprinting else SPEED
 		var target := want_dir * speed
 		velocity.x = move_toward(velocity.x, target.x, ACCEL)
@@ -170,7 +211,7 @@ func _start_dash() -> void:
 ## Called by enemies/areas that land a hit on this player.
 func take_damage(amount: int, from_position: Vector3) -> void:
 	health = maxi(health - amount, 0)
-	health_changed.emit(health, MAX_HEALTH)
+	health_changed.emit(health, max_health)
 	# Knockback: shoved AWAY from the strike point, lofted like a
 	# backwards jump — far enough to exit the attacker's damage volume.
 	var away := global_position - from_position
@@ -208,8 +249,8 @@ func _regen_stamina(delta: float) -> void:
 	if _stam_delay > 0.0:
 		_stam_delay -= delta
 		return
-	if stamina < MAX_STAMINA:
-		stamina = minf(stamina + STAMINA_REGEN * delta, MAX_STAMINA)
+	if stamina < max_stamina:
+		stamina = minf(stamina + STAMINA_REGEN * delta, max_stamina)
 		stamina_changed.emit(stamina)
 
 
@@ -246,9 +287,9 @@ func regen_mana(delta: float) -> void:
 ## e.g. consumed 10.0 -> cap 15; consumed 11.3 -> cap 10.
 func mana_cap() -> float:
 	if _mana_consumed <= 0.0:
-		return MAX_MANA
+		return max_mana
 	var k := int(_mana_consumed / MANA_BAR)  # floor: full bars consumed
 	var r := fmod(_mana_consumed, MANA_BAR)
-	var cap := MAX_MANA - float(k) * MANA_BAR + MANA_BAR if r <= MANA_GRACE_QUARTER \
-		else MAX_MANA - float(k) * MANA_BAR
-	return clampf(cap, 0.0, MAX_MANA)
+	var cap := max_mana - float(k) * MANA_BAR + MANA_BAR if r <= MANA_GRACE_QUARTER \
+		else max_mana - float(k) * MANA_BAR
+	return clampf(cap, 0.0, max_mana)

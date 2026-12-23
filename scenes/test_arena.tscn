@@ -1,4 +1,4 @@
-[gd_scene load_steps=39 format=3 uid="uid://bphasingarena01"]
+[gd_scene load_steps=48 format=3 uid="uid://bphasingarena01"]
 
 [ext_resource type="Script" path="res://scripts/phasing_poc.gd" id="1_arena"]
 [ext_resource type="Script" path="res://scripts/player.gd" id="2_player"]
@@ -7,6 +7,10 @@
 [ext_resource type="Script" path="res://scripts/camera_probe.gd" id="5_probe"]
 [ext_resource type="Script" path="res://scripts/corner_enemy.gd" id="6_enemy"]
 [ext_resource type="Shader" path="res://shaders/hud_gauge.gdshader" id="7_gauge"]
+[ext_resource type="Shader" path="res://shaders/tear.gdshader" id="8_tear"]
+[ext_resource type="Script" path="res://scripts/reality_tear.gd" id="9_tear"]
+[ext_resource type="Shader" path="res://shaders/lockon_x.gdshader" id="10_x"]
+[ext_resource type="Script" path="res://scripts/tear_menu.gd" id="11_menu"]
 
 [sub_resource type="CapsuleShape3D" id="caps_player"]
 radius = 0.4
@@ -83,13 +87,25 @@ shader_parameter/fill5 = 1.0
 shader_parameter/fill6 = 1.0
 shader_parameter/stam_fill = 1.0
 
-[sub_resource type="StandardMaterial3D" id="mat_lock"]
-albedo_color = Color(1, 0.9, 0.25, 1)
-emission_enabled = true
-emission = Color(1, 0.8, 0.1, 1)
+[sub_resource type="BoxShape3D" id="box_exitramp"]
+size = Vector3(16, 0.4, 4)
+
+[sub_resource type="BoxMesh" id="mesh_exitramp"]
+material = SubResource("mat_base")
+size = Vector3(16, 0.4, 4)
+
+[sub_resource type="ShaderMaterial" id="mat_tear"]
+shader = ExtResource("8_tear")
+
+[sub_resource type="QuadMesh" id="quad_tear"]
+material = SubResource("mat_tear")
+size = Vector3(2.4, 3.4, 0)
+
+[sub_resource type="ShaderMaterial" id="mat_lockx"]
+shader = ExtResource("10_x")
 
 [sub_resource type="BoxMesh" id="mesh_lock"]
-material = SubResource("mat_lock")
+material = SubResource("mat_lockx")
 size = Vector3(0.9, 0.12, 0.05)
 
 [sub_resource type="CapsuleMesh" id="mesh_player"]
@@ -293,11 +309,23 @@ mouse_filter = 2
 
 [node name="Gauge" type="ColorRect" parent="HUD"]
 material = SubResource("mat_gauge")
-offset_left = 24.0
-offset_top = 24.0
-offset_right = 184.0
-offset_bottom = 184.0
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 172.0
+offset_bottom = 172.0
 mouse_filter = 2
+
+[node name="MoteLabel" type="Label" parent="HUD"]
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -260.0
+offset_top = -64.0
+offset_right = -16.0
+offset_bottom = -24.0
+horizontal_alignment = 2
+text = "Motes: 0"
 
 [node name="LockOnMarker" type="Node3D" parent="."]
 visible = false
@@ -309,6 +337,39 @@ mesh = SubResource("mesh_lock")
 [node name="X2" type="MeshInstance3D" parent="LockOnMarker"]
 rotation = Vector3(0, 0, -0.785398)
 mesh = SubResource("mesh_lock")
+
+[node name="ExitRamp" type="StaticBody3D" parent="."]
+position = Vector3(20, 2, 0)
+rotation = Vector3(0, 0, -0.245)
+collision_layer = 33
+collision_mask = 0
+
+[node name="ExitRampShape" type="CollisionShape3D" parent="ExitRamp"]
+shape = SubResource("box_exitramp")
+
+[node name="ExitRampMesh" type="MeshInstance3D" parent="ExitRamp"]
+mesh = SubResource("mesh_exitramp")
+
+[node name="RealityTear" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.7, 0)
+mesh = SubResource("quad_tear")
+script = ExtResource("9_tear")
+
+[node name="Prompt" type="Label3D" parent="RealityTear"]
+position = Vector3(0, 2.3, 0.05)
+billboard = 1
+modulate = Color(1, 0.9, 0.5, 1)
+text = "[E]"
+font_size = 64
+outline_size = 12
+
+[node name="TearCamRig" type="Node3D" parent="."]
+
+[node name="TearCam" type="Camera3D" parent="TearCamRig"]
+current = false
+
+[node name="TearMenu" type="CanvasLayer" parent="."]
+script = ExtResource("11_menu")
 
 [node name="Enemy_NE" type="StaticBody3D" parent="."]
 position = Vector3(14, 1.2, -14)
