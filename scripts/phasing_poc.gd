@@ -12,7 +12,7 @@
 ## the body's collision MASK (so Rylm-only test geometry becomes solid
 ## only in its matching Rylm).
 ##
-## Controls: Ctrl+W Life, Ctrl+S Death, Ctrl+A Substance, Ctrl+D Spirit.
+## Controls: Ctrl+Up Life, Ctrl+Down Death, Ctrl+Left Substance, Ctrl+Right Spirit.
 ## Tapping the combo for the Rylm you are IN returns you to the Real Rylm.
 ## Shift = brief full desync (hitbox leaves every Rylm — the i-frame dodge).
 class_name PhasingPoC
