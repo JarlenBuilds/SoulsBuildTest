@@ -12,9 +12,11 @@
 class_name PhasePlayer
 extends CharacterBody3D
 
-## Armored, heavy movement tuning.
-const SPEED := 4.5
-const JUMP_SPEED := 4.0
+## Armored, heavy movement tuning — light jog in armor.
+const SPEED := 5.0
+## ~2x jump height vs the old 4.0 (height scales with velocity squared:
+## 4.0 * sqrt(2) ~= 5.66, rounded up against the 1.9x gravity multiplier).
+const JUMP_SPEED := 5.7
 const GRAVITY_MULT := 1.9
 const ACCEL := 10.0
 const AIR_ACCEL := 3.0
@@ -37,7 +39,9 @@ func _physics_process(delta: float) -> void:
 		var right := cam_basis.x
 		forward.y = 0.0
 		right.y = 0.0
-		target = (forward * input_dir.y + right * input_dir.x).normalized() * SPEED
+		# NOTE: get_vector yields -1 for "up"/W, so flip the Y axis —
+		# multiplying forward by raw input_dir.y inverted W/S.
+		target = (forward * -input_dir.y + right * input_dir.x).normalized() * SPEED
 	# Weighty acceleration: slow to start, slower still in the air.
 	var accel := ACCEL if is_on_floor() else AIR_ACCEL
 	velocity.x = move_toward(velocity.x, target.x, accel)
