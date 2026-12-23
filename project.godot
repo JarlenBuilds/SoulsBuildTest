@@ -1,5 +1,5 @@
 ; Engine configuration file.
-; Souls-like phasing combat PoC — Godot 4.x
+; Souls-like phasing combat PoC — Godot 4.x (3D)
 
 config_version=5
 
@@ -10,11 +10,11 @@ config/features=PackedStringArray("4.3")
 
 [layer_names]
 
-2d_physics/layer_1="World_Shared"
-2d_physics/layer_2="Phase_1"
-2d_physics/layer_3="Phase_2"
-2d_physics/layer_4="Phase_3"
-2d_physics/layer_5="Phase_4"
+3d_physics/layer_1="Base"
+3d_physics/layer_2="Phase_1"
+3d_physics/layer_3="Phase_2"
+3d_physics/layer_4="Phase_3"
+3d_physics/layer_5="Phase_4"
 
 [input]
 
