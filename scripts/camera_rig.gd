@@ -6,12 +6,13 @@ class_name CameraRig
 extends Node3D
 
 @export var mouse_sensitivity := 0.003
-@export var pitch_min := -1.3
-@export var pitch_max := 0.6
+## Pitch limits: NEGATIVE pitch = camera raised above, looking down at the player.
+@export var pitch_min := -1.1
+@export var pitch_max := 0.2
 ## true = mouse up looks up (inverted from default pull-down look-down).
 @export var invert_pitch := true
 
-var _pitch := -0.25
+var _pitch := -0.3
 
 @onready var spring: SpringArm3D = $SpringArm3D
 
