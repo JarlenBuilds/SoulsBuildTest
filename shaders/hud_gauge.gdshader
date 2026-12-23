@@ -2,7 +2,9 @@
 //   - Health: thick hollow red ring (outer), drains via a level line.
 //   - Mana: segmented thick blue arcs just inside the ring, one arc per
 //     5-mana bar (bar_count sets the split; level-ups add arcs).
-//   - Stamina: yellow ball in the innermost space, drains downwards.
+//   - Stamina: liquid ball in the innermost space, drains downwards;
+//     the liquid color is tinted per the player's current Rylm.
+// Bands are flush against each other (no peek-through gaps).
 shader_type canvas_item;
 
 uniform vec4 health_color : source_color = vec4(0.72, 0.06, 0.06, 1.0);
@@ -20,7 +22,8 @@ uniform float fill4 : hint_range(0.0, 1.0) = 1.0;
 uniform float fill5 : hint_range(0.0, 1.0) = 1.0;
 uniform float fill6 : hint_range(0.0, 1.0) = 1.0;
 
-uniform vec4 stam_color : source_color = vec4(0.95, 0.85, 0.2, 1.0);
+// Stamina liquid color — driven per Rylm by PhasingPoC.
+uniform vec4 stam_color : source_color = vec4(0.75, 0.65, 0.25, 1.0);
 uniform vec4 stam_empty : source_color = vec4(0.1, 0.09, 0.02, 0.4);
 uniform float stam_fill : hint_range(0.0, 1.0) = 1.0;
 
@@ -42,17 +45,17 @@ void fragment() {
 	float alpha = 0.0;
 
 	// --- Health ring (outer band) -----------------------------------------
-	float ring = (1.0 - smoothstep(0.455, 0.5, r)) * smoothstep(0.355, 0.39, r);
+	float ring = (1.0 - smoothstep(0.455, 0.5, r)) * smoothstep(0.36, 0.385, r);
 	float hf = 1.0 - smoothstep(health_fill - 0.505, health_fill - 0.495, p.y);
 	vec4 hcol = mix(health_empty, health_color, hf);
 	float rim_o = smoothstep(0.43, 0.46, r) * (1.0 - smoothstep(0.46, 0.5, r));
-	float rim_i = smoothstep(0.35, 0.37, r) * (1.0 - smoothstep(0.37, 0.4, r));
+	float rim_i = smoothstep(0.355, 0.37, r) * (1.0 - smoothstep(0.37, 0.39, r));
 	hcol = mix(hcol, vec4(health_color.rgb * 1.6 + vec3(0.15), 1.0), max(rim_o, rim_i));
 	col = hcol;
 	alpha = ring;
 
-	// --- Mana arcs (segmented band inside the ring) ------------------------
-	float arc = (1.0 - smoothstep(0.315, 0.34, r)) * smoothstep(0.25, 0.275, r);
+	// --- Mana arcs (segmented band, flush inside the ring) -----------------
+	float arc = (1.0 - smoothstep(0.355, 0.37, r)) * smoothstep(0.26, 0.275, r);
 	if (arc > 0.0) {
 		float a = atan(p.x, -p.y);
 		if (a < 0.0) {
@@ -74,14 +77,14 @@ void fragment() {
 		}
 	}
 
-	// --- Stamina ball (innermost disc) ------------------------------------
-	float ball = 1.0 - smoothstep(0.195, 0.22, r);
+	// --- Stamina ball (innermost disc, flush with the mana band) -----------
+	float ball = 1.0 - smoothstep(0.25, 0.265, r);
 	if (ball > 0.0 && alpha < ball) {
-		float lv = (stam_fill - 0.5) * 0.4;
+		float lv = (stam_fill - 0.5) * 0.52;
 		float sf = 1.0 - smoothstep(lv - 0.006, lv + 0.006, p.y);
 		vec4 scol = mix(stam_empty, stam_color, sf);
-		float rim = smoothstep(0.16, 0.18, r) * (1.0 - smoothstep(0.18, 0.2, r));
-		scol = mix(scol, vec4(stam_color.rgb * 1.6 + vec3(0.1), 1.0), rim);
+		float rim = smoothstep(0.235, 0.25, r) * (1.0 - smoothstep(0.25, 0.265, r));
+		scol = mix(scol, vec4(stam_color.rgb * 1.5 + vec3(0.1), 1.0), rim);
 		col = scol;
 		alpha = ball;
 	}

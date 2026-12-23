@@ -35,6 +35,15 @@ const RYLM_EDGE_COLORS: Dictionary = {
 	Rylm.SPIRIT: Color(1.0, 0.92, 0.55, 0.45),
 }
 
+## Stamina liquid tint per Rylm — noticeable, not over the top.
+const STAM_LIQUID_COLORS: Dictionary = {
+	Rylm.REAL: Color(0.75, 0.65, 0.25, 1.0),      # muted yellow
+	Rylm.LIFE: Color(1.0, 0.95, 0.72, 1.0),       # glowing whitish yellow
+	Rylm.DEATH: Color(0.42, 0.36, 0.12, 1.0),    # dirty blackened yellow
+	Rylm.SUBSTANCE: Color(0.72, 0.5, 0.16, 1.0),  # brownish yellow
+	Rylm.SPIRIT: Color(1.0, 0.86, 0.32, 1.0),     # bright yellow
+}
+
 ## Input action -> Rylm it enters (pressing the ACTIVE one returns to Real).
 const RYLM_ACTIONS: Dictionary = {
 	"rylm_life": Rylm.LIFE,
@@ -130,6 +139,7 @@ func _apply_rylm(rylm: Rylm) -> void:
 	hitbox.collision_mask = rylm_bit
 	player.collision_mask = BASE_BIT if rylm == Rylm.REAL else BASE_BIT | rylm_bit
 	vignette.material.set_shader_parameter("edge_color", RYLM_EDGE_COLORS[rylm])
+	gauge.material.set_shader_parameter("stam_color", STAM_LIQUID_COLORS[rylm])
 	_refresh_hitbox_pairs()
 
 

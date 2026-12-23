@@ -47,9 +47,9 @@ const MAX_HEALTH := 50
 ## the regen rule wasn't specified yet.
 const MAX_STAMINA := 30.0
 const DASH_STAMINA := 5.0
-const JUMP_STAMINA_PCT := 0.3
+const JUMP_STAMINA_PCT := 0.15
 const SPRINT_DRAIN_PCT := 0.01
-const SPRINT_SPEED_MULT := 1.2
+const SPRINT_SPEED_MULT := 1.25
 const STAMINA_REGEN := 3.0
 const STAMINA_REGEN_DELAY := 0.5
 
