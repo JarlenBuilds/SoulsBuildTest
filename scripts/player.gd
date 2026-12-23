@@ -19,6 +19,26 @@ signal health_changed(health: int, max_health: int)
 signal mana_changed(mana: float)
 ## Emitted whenever stamina changes.
 signal stamina_changed(stamina: float)
+## Emitted when an attack's strike begins (drives model + slash anim).
+signal attack_started(kind: String)
+
+## Rylm the hitbox occupies (0 = Real) — set by PhasingPoC; attacks deal
+## double damage while shifted.
+var rylm: int = 0
+## Master input gate — cleared while parked in the Reality Tear.
+var input_enabled := true
+## True while the player is being washed by a river current (ForestMap):
+## ground control and jumps are suspended, the current owns the movement.
+var in_water := false
+
+## Attacks: light punch (1 dmg) and heavy (3 dmg, charged). While in any
+## Rylm the same value again is added on top (Rylm-empowered strikes).
+const LIGHT_DMG := 1
+const HEAVY_DMG := 3
+const LIGHT_WINDUP := 0.12
+const HEAVY_WINDUP := 0.6
+const STRIKE_TIME := 0.2
+const LUNGE_SPEED := 4.0
 
 ## Armored, heavy movement tuning — light jog in armor.
 const SPEED := 5.0
@@ -117,12 +137,42 @@ var _dash_cd := 0.0
 var _knockback_timer := 0.0
 var _flash_tween: Tween
 
+## Attack state: "" idle / "windup" / "strike".
+var _attack_state := ""
+var _attack_kind := ""
+var _attack_timer := 0.0
+var _attack_hits: Array = []
+var attack_volume: Area3D
+
 @onready var mesh: MeshInstance3D = $PlayerMesh
+@onready var model: Node3D = $Model
 
 
 func _ready() -> void:
 	add_to_group("player")
 	apply_stats()
+	# Attack volume: a sphere in front of the body, monitored only during
+	# the strike frames. Detects physical bodies on Base.
+	attack_volume = Area3D.new()
+	var shape := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = 1.1
+	shape.shape = sphere
+	attack_volume.add_child(shape)
+	attack_volume.position = Vector3(0, 1.2, -0.9)
+	attack_volume.collision_layer = 0
+	attack_volume.collision_mask = 1
+	attack_volume.monitoring = false
+	add_child(attack_volume)
+	attack_volume.body_entered.connect(_on_attack_body)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not input_enabled:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT \
+			and event.pressed and _attack_state == "" and is_on_floor():
+		_begin_attack("heavy" if event.ctrl_pressed else "light")
 
 
 func _physics_process(delta: float) -> void:
@@ -134,6 +184,12 @@ func _physics_process(delta: float) -> void:
 		# Being knocked back: control suspended so the shove isn't
 		# cancelled by input and the player lands clear of the attacker.
 		_knockback_timer -= delta
+		move_and_slide()
+		return
+
+	if in_water:
+		# Being washed: no ground control, no jumps — the current steers.
+		velocity.x *= 1.0 - 2.0 * delta
 		move_and_slide()
 		return
 
@@ -170,8 +226,59 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, target.z, ACCEL)
 	# Airborne (non-dash): momentum is LOCKED. No air steering — the leap
 	# commits to the direction and distance it left the ground with.
+	_update_attack(delta)
 	_regen_stamina(delta)
 	move_and_slide()
+
+
+## --- Attacks ---------------------------------------------------------------
+
+func _begin_attack(kind: String) -> void:
+	_attack_kind = kind
+	_attack_state = "windup"
+	_attack_timer = HEAVY_WINDUP if kind == "heavy" else LIGHT_WINDUP
+	_attack_hits.clear()
+
+
+func _update_attack(delta: float) -> void:
+	if _attack_state == "":
+		return
+	_attack_timer -= delta
+	if _attack_state == "windup" and _attack_timer <= 0.0:
+		# Strike: enable the volume, aim it where the camera looks, lunge.
+		_attack_state = "strike"
+		_attack_timer = STRIKE_TIME
+		var cam := get_viewport().get_camera_3d()
+		var fwd := -global_transform.basis.z
+		if cam:
+			fwd = -cam.global_transform.basis.z
+			fwd.y = 0.0
+			fwd = fwd.normalized() if fwd.length() > 0.01 else fwd
+		attack_volume.position = Vector3(0, 1.2, 0) + fwd * 0.9
+		attack_volume.monitoring = true
+		attack_started.emit(_attack_kind)
+		velocity.x += fwd.x * LUNGE_SPEED
+		velocity.z += fwd.z * LUNGE_SPEED
+	elif _attack_state == "strike" and _attack_timer <= 0.0:
+		_attack_state = ""
+		attack_volume.monitoring = false
+
+
+## Bodies found by the attack volume during strike frames take the hit.
+func _on_attack_body(body: Node3D) -> void:
+	if _attack_state != "strike" or body == self or body in _attack_hits:
+		return
+	if body.has_method("take_damage"):
+		_attack_hits.append(body)
+		var base := HEAVY_DMG if _attack_kind == "heavy" else LIGHT_DMG
+		# Rylm-empowered: the same value again on top while shifted.
+		var dmg := base * (2 if rylm > 0 else 1)
+		body.take_damage(dmg, global_position)
+
+
+## Hide/show the humanoid model (Reality Tear parking).
+func set_model_visible(v: bool) -> void:
+	model.visible = v
 
 
 ## Camera-relative WASD unit direction (Vector3.ZERO when idle).
@@ -226,6 +333,9 @@ func take_damage(amount: int, from_position: Vector3) -> void:
 ## Brief red flash across the character model — the only damage feedback
 ## on the model itself (no damage numbers).
 func _flash_red() -> void:
+	if model and model.has_method("flash_red"):
+		model.flash_red()
+		return
 	var mat := mesh.get_active_material(0) as StandardMaterial3D
 	if mat == null:
 		return

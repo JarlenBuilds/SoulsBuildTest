@@ -3,7 +3,14 @@
 ## brushes past. Interaction (E) is handled by PhasingPoC.
 extends MeshInstance3D
 
+## Name shown in Rylmwalk menus for this destination.
+@export var destination_name := "Testing_arena"
+
 @onready var _mat: ShaderMaterial = get_active_material(0)
+
+
+func _ready() -> void:
+	add_to_group("tears")
 
 
 func _process(_delta: float) -> void:

@@ -30,6 +30,8 @@ const STAT_TITLES := {
 const OPPOSED := {"life": "death", "death": "life", "matter": "spirit", "spirit": "matter"}
 
 var player  # untyped: no editor class cache in headless runs
+## The PhasingPoC controller — provides Rylmwalk destinations/teleport.
+var host
 var state := "closed"
 
 var fade: ColorRect
@@ -157,11 +159,20 @@ func _show_rylmwalk() -> void:
 	state = "rylmwalk"
 	_clear_body()
 	title.text = "RYLMWALK"
-	var b := _make_button("Testing_arena")
-	b.pressed.connect(func(): _set_msg("You are already here."))
-	body.add_child(b)
+	if host and host.has_method("get_rylmwalk_locations"):
+		for loc in host.get_rylmwalk_locations():
+			var b := _make_button(loc.name)
+			b.pressed.connect(_on_rylmwalk_to.bind(loc.tear))
+			body.add_child(b)
+	else:
+		_set_msg("The ways are murky here.")
 	body.add_child(_make_back_button(_show_main))
 	_focus_first()
+
+
+func _on_rylmwalk_to(tear_node: Node3D) -> void:
+	if host and host.has_method("rylmwalk_to"):
+		host.rylmwalk_to(tear_node)
 
 
 func _show_empower() -> void:

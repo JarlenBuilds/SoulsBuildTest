@@ -1,0 +1,254 @@
+## PlayerModel — procedural humanoid (souls-style armored knight) built
+## from primitives, with code-driven animation: walk/run cycle, jump
+## tuck, dash lean, attack swings, idle breathing, and hit flash.
+## Attached under the Player body; the physics capsule stays for movement.
+class_name PlayerModel
+extends Node3D
+
+signal attack_anim(kind: String, duration: float)
+
+const ARMOR := Color(0.42, 0.45, 0.55)
+const CLOTH := Color(0.18, 0.16, 0.14)
+const STEEL := Color(0.62, 0.65, 0.72)
+
+## Parent player (untyped — no editor class cache in headless runs).
+var player
+var _phase := 0.0
+var _attack_timer := 0.0
+var _attack_kind := ""
+var _attack_dur := 0.35
+
+var mat_armor: StandardMaterial3D
+var mat_cloth: StandardMaterial3D
+var hips: Node3D
+var torso: Node3D
+var torso_pivot: Node3D
+var head: Node3D
+var shoulder_l: Node3D
+var shoulder_r: Node3D
+var elbow_l: Node3D
+var elbow_r: Node3D
+var hip_l: Node3D
+var hip_r: Node3D
+var knee_l: Node3D
+var knee_r: Node3D
+var _flash_tween: Tween
+
+
+func _ready() -> void:
+	player = get_parent()
+	mat_armor = _mat(ARMOR)
+	mat_cloth = _mat(CLOTH)
+	_build()
+	if player and player.has_signal("attack_started"):
+		player.attack_started.connect(_on_attack_started)
+
+
+func _mat(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = 0.8
+	return m
+
+
+func _part(parent: Node3D, mesh: Mesh, pos: Vector3, material: StandardMaterial3D) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = pos
+	mi.material_override = material
+	parent.add_child(mi)
+	return mi
+
+
+func _box(size: Vector3) -> BoxMesh:
+	var b := BoxMesh.new()
+	b.size = size
+	return b
+
+
+func _build() -> void:
+	# Hips carry the whole figure; origin at the feet.
+	hips = Node3D.new()
+	hips.position = Vector3(0, 0.98, 0)
+	add_child(hips)
+	_part(hips, _box(Vector3(0.34, 0.18, 0.24)), Vector3.ZERO, mat_cloth)
+
+	# Torso pivot (for lean), torso mesh above the hips.
+	torso_pivot = Node3D.new()
+	hips.add_child(torso_pivot)
+	torso = _part(torso_pivot, _box(Vector3(0.42, 0.55, 0.26)), Vector3(0, 0.36, 0), mat_armor)
+	# Shoulder pauldrons.
+	_part(torso_pivot, _box(Vector3(0.16, 0.14, 0.28)), Vector3(-0.26, 0.58, 0), mat_armor)
+	_part(torso_pivot, _box(Vector3(0.16, 0.14, 0.28)), Vector3(0.26, 0.58, 0), mat_armor)
+	# Head + helm.
+	head = Node3D.new()
+	head.position = Vector3(0, 0.72, 0)
+	torso_pivot.add_child(head)
+	var h := CapsuleMesh.new()
+	h.radius = 0.11
+	h.height = 0.30
+	_part(head, h, Vector3.ZERO, mat_armor)
+	_part(head, _box(Vector3(0.14, 0.05, 0.02)), Vector3(0, 0.02, -0.115), mat_cloth)
+
+	# Arms: shoulder pivot -> upper arm -> elbow pivot -> forearm.
+	shoulder_l = _limb(torso_pivot, Vector3(-0.27, 0.52, 0), Vector3(0.10, 0.30, 0.10))
+	elbow_l = _limb(shoulder_l, Vector3(0, -0.32, 0), Vector3(0.09, 0.28, 0.09))
+	shoulder_r = _limb(torso_pivot, Vector3(0.27, 0.52, 0), Vector3(0.10, 0.30, 0.10))
+	elbow_r = _limb(shoulder_r, Vector3(0, -0.32, 0), Vector3(0.09, 0.28, 0.09))
+
+	# Legs: hip pivot -> thigh -> knee pivot -> shin.
+	hip_l = _limb(hips, Vector3(-0.11, -0.05, 0), Vector3(0.13, 0.42, 0.13))
+	knee_l = _limb(hip_l, Vector3(0, -0.46, 0), Vector3(0.11, 0.40, 0.11))
+	hip_r = _limb(hips, Vector3(0.11, -0.05, 0), Vector3(0.13, 0.42, 0.13))
+	knee_r = _limb(hip_r, Vector3(0, -0.46, 0), Vector3(0.11, 0.40, 0.11))
+	# Feet.
+	_part(knee_l, _box(Vector3(0.12, 0.07, 0.22)), Vector3(0, -0.24, -0.04), mat_cloth)
+	_part(knee_r, _box(Vector3(0.12, 0.07, 0.22)), Vector3(0, -0.24, -0.04), mat_cloth)
+
+
+## A joint chain: pivot Node3D with a limb mesh hanging below it.
+func _limb(parent: Node3D, pos: Vector3, size: Vector3) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.position = pos
+	parent.add_child(pivot)
+	var m := _box(size)
+	_part(pivot, m, Vector3(0, -size.y * 0.5, 0), mat_armor)
+	return pivot
+
+
+func _process(delta: float) -> void:
+	if player == null:
+		return
+	var t := Time.get_ticks_msec() / 1000.0
+	var vel: Vector3 = player.velocity
+	var flat := Vector3(vel.x, 0, vel.z)
+	var speed := flat.length()
+	var on_floor: bool = player.is_on_floor()
+
+	# Face movement direction; while attacking face the camera's forward.
+	var face_dir := flat
+	if _attack_timer > 0.0:
+		var cam := get_viewport().get_camera_3d()
+		if cam:
+			face_dir = -cam.global_transform.basis.z
+	if face_dir.length() > 0.2:
+		var target_yaw := atan2(face_dir.x, face_dir.z)
+		rotation.y = lerp_angle(rotation.y, target_yaw, 10.0 * delta)
+
+	# --- Pose layers (later layers override earlier ones) ---
+	# Defaults: idle breathing.
+	var torso_pitch := sin(t * 1.4) * 0.02
+	var hip_l_rot := 0.05
+	var hip_r_rot := 0.05
+	var knee_l_rot := 0.1
+	var knee_r_rot := 0.1
+	var arm_l := sin(t * 1.4) * 0.05
+	var arm_r := -sin(t * 1.4) * 0.05
+	var elbow_bend := 0.25
+	var bob := 0.0
+
+	if on_floor and speed > 0.5:
+		# Walk / run cycle.
+		var run := clampf(speed / 6.0, 0.3, 1.3)
+		_phase += delta * (6.0 + speed * 1.3)
+		var sw := sin(_phase)
+		hip_l_rot = sw * 0.55 * run
+		hip_r_rot = -sw * 0.55 * run
+		knee_l_rot = maxf(0.0, -sw) * 0.85 * run + 0.08
+		knee_r_rot = maxf(0.0, sw) * 0.85 * run + 0.08
+		arm_l = -sw * 0.45 * run
+		arm_r = sw * 0.45 * run
+		torso_pitch = 0.10 * run
+		bob = absf(cos(_phase)) * 0.05 * run
+	elif not on_floor:
+		# Airborne tuck.
+		hip_l_rot = 0.45
+		hip_r_rot = 0.25
+		knee_l_rot = 0.7
+		knee_r_rot = 0.4
+		arm_l = -0.7
+		arm_r = -0.7
+		torso_pitch = 0.12
+
+	# Dash lean.
+	if player.get("_dash_timer") and player._dash_timer > 0.0:
+		torso_pitch = 0.4
+		arm_l = 0.9
+		arm_r = 0.9
+
+	# Attack swing overrides the right arm (and adds torso twist).
+	if _attack_timer > 0.0:
+		_attack_timer -= delta
+		var u := 1.0 - _attack_timer / _attack_dur  # 0..1 swing progress
+		if _attack_kind == "light":
+			# Quick windup then punch forward.
+			var thrust := smoothstep(0.15, 0.5, u) * (1.0 - smoothstep(0.8, 1.0, u))
+			arm_r = -0.6 - thrust * 1.2
+			elbow_bend = 0.9 - thrust * 0.7
+			torso_pitch += thrust * 0.15
+		else:
+			# Heavy: big overhead smash.
+			var lift := smoothstep(0.0, 0.35, u) * (1.0 - smoothstep(0.6, 1.0, u))
+			arm_r = -2.2 * lift
+			elbow_bend = 1.2 - lift * 0.4
+			torso_pitch += lift * 0.35
+
+	# Apply pose.
+	hips.position.y = 0.98 + bob
+	torso_pivot.rotation.x = torso_pitch
+	hip_l.rotation.x = hip_l_rot
+	hip_r.rotation.x = hip_r_rot
+	knee_l.rotation.x = knee_l_rot
+	knee_r.rotation.x = knee_r_rot
+	shoulder_l.rotation.x = arm_l
+	shoulder_r.rotation.x = arm_r
+	elbow_l.rotation.x = elbow_bend
+	elbow_r.rotation.x = elbow_bend
+
+
+func _on_attack_started(kind: String) -> void:
+	_attack_kind = kind
+	_attack_dur = 0.55 if kind == "heavy" else 0.35
+	_attack_timer = _attack_dur
+	_spawn_slash(kind, _attack_dur)
+
+
+## Crescent slash arc in front of the character, sweeping with the punch.
+func _spawn_slash(kind: String, dur: float) -> void:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(1.6, 1.6) if kind == "heavy" else Vector2(1.1, 1.1)
+	q.center_offset = Vector3(0, 0, 0.01)
+	mi.mesh = q
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shaders/slash.gdshader")
+	mi.material_override = sm
+	mi.position = Vector3(0, 1.25, -0.9)
+	mi.rotation = Vector3(PI * 0.5, PI, 0)  # lie flat, face up-forward
+	if kind == "light":
+		mi.rotate_object_local(Vector3(0, 0, 1), -0.6)
+	add_child(mi)
+	var tw := create_tween()
+	tw.tween_method(
+		func(u: float): sm.set_shader_parameter("progress", u),
+		0.0, 1.0, dur * 0.7
+	)
+	tw.tween_property(mi, "visible", false, 0.01)
+	tw.tween_callback(mi.queue_free)
+
+
+## Damage flash across all armor/cloth materials.
+func flash_red() -> void:
+	var orig_a := mat_armor.albedo_color
+	var orig_c := mat_cloth.albedo_color
+	mat_armor.albedo_color = Color(1.0, 0.15, 0.15)
+	mat_cloth.albedo_color = Color(1.0, 0.15, 0.15)
+	if _flash_tween and _flash_tween.is_valid():
+		_flash_tween.kill()
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(mat_armor, "albedo_color", orig_a, 0.45)
+	_flash_tween.parallel().tween_property(mat_cloth, "albedo_color", orig_c, 0.45)
+
+
+func set_visible_model(v: bool) -> void:
+	visible = v

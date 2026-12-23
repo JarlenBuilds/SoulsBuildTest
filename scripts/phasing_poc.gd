@@ -76,15 +76,17 @@ var _tear_orbit := 0.0
 @onready var camera_rig = $Player/CameraRig
 ## Lock-on X marker, reparented over the locked target.
 @onready var lock_marker = $LockOnMarker
-## The Reality Tear and its orbit camera / menu.
-@onready var tear = $RealityTear
-@onready var tear_cam: Camera3D = $TearCamRig/TearCam
+## The Reality Tear orbit camera; the active tear is whichever one the
+## player interacted with (groups: "tears").
 @onready var tear_menu = $TearMenu
+var active_tear: Node3D = null
 ## Mote counter (bottom-right).
 @onready var mote_label: Label = $HUD/MoteLabel
+@onready var tear_cam: Camera3D = $TearCamRig/TearCam
 
 
 func _ready() -> void:
+	add_to_group("game")
 	# Body LAYER permanently stays Base (physics + visuals never shift).
 	player.collision_layer = BASE_BIT
 	player.collision_mask = BASE_BIT
@@ -93,6 +95,7 @@ func _ready() -> void:
 	player.stamina_changed.connect(_on_stamina_changed)
 	player.motes_changed.connect(_on_motes_changed)
 	tear_menu.exit_requested.connect(_exit_tear)
+	tear_menu.host = self
 	mote_label.text = "Motes: %d" % player.motes
 	_apply_rylm(Rylm.REAL)
 	lock_marker.visible = false
@@ -101,8 +104,11 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if mode != Mode.IN_GAME:
 		return
-	if event.is_action_pressed("interact") and _near_tear():
-		_enter_tear()
+	if event.is_action_pressed("interact"):
+		var t: Node3D = _nearest_tear()
+		if t != null:
+			active_tear = t
+			_enter_tear()
 		return
 	for action: String in RYLM_ACTIONS:
 		if event.is_action_pressed(action):
@@ -130,8 +136,15 @@ func _process(_delta: float) -> void:
 		orbit_tear_camera(_delta)
 
 
-func _near_tear() -> bool:
-	return player.global_position.distance_to(tear.global_position) <= TEAR_INTERACT_RANGE
+func _nearest_tear():
+	var best = null
+	var best_d := TEAR_INTERACT_RANGE
+	for t in get_tree().get_nodes_in_group("tears"):
+		var d: float = player.global_position.distance_to(t.global_position)
+		if d <= best_d:
+			best = t
+			best_d = d
+	return best
 
 
 # --- Reality Tear -----------------------------------------------------------
@@ -141,9 +154,10 @@ func _enter_tear() -> void:
 	tear_menu.transition(func() -> void:
 		# Under cover of the fade: hide the player, freeze them, hand the
 		# camera to the tear orbit, open the menu.
-		player.mesh.visible = false
+		player.set_model_visible(false)
 		player.velocity = Vector3.ZERO
 		player.set_physics_process(false)
+		player.input_enabled = false
 		lock_marker.visible = false
 		tear_cam.current = true
 		tear_menu.open(player)
@@ -153,18 +167,44 @@ func _enter_tear() -> void:
 func _exit_tear() -> void:
 	tear_menu.close()
 	tear_menu.transition(func() -> void:
-		player.mesh.visible = true
-		player.set_physics_process(true)
-		camera_rig.get_node("SpringArm3D/CameraOffset/Camera3D").current = true
-		mode = Mode.IN_GAME
+		_restore_from_tear()
 	)
 
 
+func _restore_from_tear() -> void:
+	player.set_model_visible(true)
+	player.set_physics_process(true)
+	player.input_enabled = true
+	camera_rig.get_node("SpringArm3D/CameraOffset/Camera3D").current = true
+	mode = Mode.IN_GAME
+
+
+## Rylmwalk: teleport to another Reality Tear (called by the menu).
+func rylmwalk_to(tear_node: Node3D) -> void:
+	tear_menu.close()
+	tear_menu.transition(func() -> void:
+		player.global_position = tear_node.global_position + Vector3(2.5, 0.2, 0)
+		player.velocity = Vector3.ZERO
+		_restore_from_tear()
+	)
+
+
+## Destinations for the Rylmwalk menu: every tear except this one.
+func get_rylmwalk_locations() -> Array:
+	var out: Array = []
+	for t in get_tree().get_nodes_in_group("tears"):
+		if t != active_tear:
+			out.append({"name": t.destination_name, "tear": t})
+	return out
+
+
 func orbit_tear_camera(delta: float) -> void:
+	if active_tear == null:
+		return
 	_tear_orbit += 0.12 * delta
-	tear_cam.global_position = tear.global_position \
+	tear_cam.global_position = active_tear.global_position \
 		+ Vector3(sin(_tear_orbit) * 4.5, 2.0, cos(_tear_orbit) * 4.5)
-	tear_cam.look_at(tear.global_position + Vector3.UP * 1.6)
+	tear_cam.look_at(active_tear.global_position + Vector3.UP * 1.6)
 	# Nudge the aim left so the tear sits right-of-center on screen.
 	tear_cam.rotate_y(-0.32)
 
@@ -205,6 +245,7 @@ func _apply_rylm(rylm: Rylm) -> void:
 	hitbox.collision_layer = rylm_bit
 	hitbox.collision_mask = rylm_bit
 	player.collision_mask = BASE_BIT if rylm == Rylm.REAL else BASE_BIT | rylm_bit
+	player.rylm = rylm
 	vignette.material.set_shader_parameter("edge_color", RYLM_EDGE_COLORS[rylm])
 	gauge.material.set_shader_parameter("stam_color", STAM_LIQUID_COLORS[rylm])
 	_refresh_hitbox_pairs()
