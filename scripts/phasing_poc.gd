@@ -1,86 +1,114 @@
-## PhasingPoC — Souls-like combat built on 4 layered phase states
-## instead of a dodge roll. 3D.
+## PhasingPoC — Rylm-shifting Souls-like combat PoC. Godot 4.8, 3D.
 ##
 ## Physics layers (project.godot):
-##   1 = Base     (the physical game world — terrain, walls, props)
-##   2 = Phase_1
-##   3 = Phase_2
-##   4 = Phase_3
-##   5 = Phase_4
+##   1 = Base                (the Real Rylm — physical world)
+##   2 = Rylm_Life           (growth and vitality, green)
+##   3 = Rylm_Death          (death, decay, rot, blackened)
+##   4 = Rylm_Substance      (stone/rock + energized matter, earthy red)
+##   5 = Rylm_Spirit         (auras and the divine, white/yellow/blue)
 ##
-## CORE DESIGN: the player's BODY never leaves Base. Feet always touch
-## Base floors, mesh always renders — physical and visual medium stay in
-## the original layer. What shifts is the player's HITBOX (an Area3D
-## child of the body): reassigning its collision layer between
-## Phase_1..4 moves the damage-relevant hitbox across phase planes.
-## Phase_out (the dodge-roll replacement) drops all phase bits so no
-## enemy attack can register while the body keeps walking on Base.
+## CORE DESIGN: the player's BODY never leaves Base. Physics and visuals
+## stay in the Real Rylm. What shifts is the HITBOX (child Area3D) plus
+## the body's collision MASK (so Rylm-only test geometry becomes solid
+## only in its matching Rylm).
+##
+## Controls: Ctrl+W Life, Ctrl+S Death, Ctrl+A Substance, Ctrl+D Spirit.
+## Tapping the combo for the Rylm you are IN returns you to the Real Rylm.
+## Shift = brief full desync (hitbox leaves every Rylm — the i-frame dodge).
 class_name PhasingPoC
 extends Node3D
 
-enum Phase { PHASE_1 = 1, PHASE_2 = 2, PHASE_3 = 3, PHASE_4 = 4 }
+enum Rylm { REAL = 0, LIFE = 1, DEATH = 2, SUBSTANCE = 3, SPIRIT = 4 }
 
-## Seconds the hitbox spends fully phased out before snapping to Phase_1.
-const PHASE_DURATION := 0.75
 const BASE_BIT := 1
 
-@export var starting_phase: Phase = Phase.PHASE_1
+## Seconds a full desync (Shift) lasts before snapping back to Real.
+const DESYNC_DURATION := 0.75
 
-var _phase_timer := 0.0
-var _phased_out := false
+## Screen-edge tint per Rylm. Alpha drives vignette strength.
+const RYLM_EDGE_COLORS: Dictionary = {
+	Rylm.REAL: Color(0.0, 0.0, 0.0, 0.0),
+	Rylm.LIFE: Color(0.15, 0.75, 0.25, 0.5),
+	Rylm.DEATH: Color(0.02, 0.0, 0.04, 0.75),
+	Rylm.SUBSTANCE: Color(0.6, 0.25, 0.08, 0.5),
+	Rylm.SPIRIT: Color(1.0, 0.92, 0.55, 0.45),
+}
+
+const RYLM_NAMES: Dictionary = {
+	Rylm.REAL: "REAL RYLM",
+	Rylm.LIFE: "LIFE RYLM",
+	Rylm.DEATH: "DEATH RYLM",
+	Rylm.SUBSTANCE: "RYLM OF SUBSTANCE",
+	Rylm.SPIRIT: "RYLM OF SPIRIT",
+}
+
+## Input action -> Rylm it enters (pressing the ACTIVE one returns to Real).
+const RYLM_ACTIONS: Dictionary = {
+	"rylm_life": Rylm.LIFE,
+	"rylm_death": Rylm.DEATH,
+	"rylm_substance": Rylm.SUBSTANCE,
+	"rylm_spirit": Rylm.SPIRIT,
+}
+
+var current_rylm: Rylm = Rylm.REAL
+var _desync_timer := 0.0
+var _desyncing := false
 
 @onready var player: CharacterBody3D = $Player
-## The player's damage hitbox — expected as a child Area3D named "Hitbox".
+## The player's damage hitbox — child Area3D named "Hitbox".
 @onready var hitbox: Area3D = $Player/Hitbox
-
-var current_phase: Phase = Phase.PHASE_1
+## Screen-edge vignette (CanvasLayer > ColorRect with rylm_vignette shader).
+@onready var vignette: ColorRect = $RylmVignette/VignetteRect
+## Debug HUD label.
+@onready var rylm_label: Label = $HUD/RylmLabel
 
 
 func _ready() -> void:
-	# Body permanently lives in Base: physics + visuals never shift.
+	# Body LAYER permanently stays Base (physics + visuals never shift).
 	player.collision_layer = BASE_BIT
 	player.collision_mask = BASE_BIT
-	_apply_phase(starting_phase)
+	_apply_rylm(Rylm.REAL)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Q/E cycle which phase the hitbox occupies; Space phases OUT.
-	if event.is_action_pressed("cycle_phase_next"):
-		_apply_phase(_next_phase())
-	elif event.is_action_pressed("cycle_phase_prev"):
-		_apply_phase(_prev_phase())
-	elif event.is_action_pressed("phase_out") and not _phased_out:
-		_phase_out()
+	for action: String in RYLM_ACTIONS:
+		if event.is_action_pressed(action):
+			var target: Rylm = RYLM_ACTIONS[action]
+			# Toggle: same combo exits back to the Real Rylm.
+			_apply_rylm(Rylm.REAL if current_rylm == target else target)
+			return
+	if event.is_action_pressed("phase_out") and not _desyncing:
+		_desync()
 
 
 func _physics_process(delta: float) -> void:
-	if _phased_out:
-		_phase_timer -= delta
-		if _phase_timer <= 0.0:
-			_apply_phase(Phase.PHASE_1)
+	if _desyncing:
+		_desync_timer -= delta
+		if _desync_timer <= 0.0:
+			_desyncing = false
+			_apply_rylm(Rylm.REAL)
 
 
-## Shift the HITBOX into a phase. Body stays in Base untouched.
-func _apply_phase(phase: Phase) -> void:
-	_phased_out = false
-	current_phase = phase
-	var phase_bit := 1 << phase          # Phase_1 -> layer 2 bit, etc.
-	hitbox.collision_layer = phase_bit   # enemies attacking in this phase can hit us
-	hitbox.collision_mask = phase_bit    # we detect attacks that share this phase
+## Shift the HITBOX into a Rylm. Body stays in Base; its mask gains the
+## Rylm bit so Rylm-only geometry is solid only in that Rylm.
+func _apply_rylm(rylm: Rylm) -> void:
+	_desyncing = false
+	current_rylm = rylm
+	var rylm_bit := BASE_BIT if rylm == Rylm.REAL else 1 << rylm
+	hitbox.collision_layer = rylm_bit
+	hitbox.collision_mask = rylm_bit
+	player.collision_mask = BASE_BIT if rylm == Rylm.REAL else BASE_BIT | rylm_bit
+	vignette.material.set_shader_parameter("edge_color", RYLM_EDGE_COLORS[rylm])
+	rylm_label.text = RYLM_NAMES[rylm]
 
 
-## Full evasion: hitbox leaves every phase. No attack anywhere can
-## register, but the body still collides with the Base world normally.
-func _phase_out() -> void:
-	_phased_out = true
-	_phase_timer = PHASE_DURATION
+## Full desync: hitbox leaves every Rylm for a short window — nothing
+## anywhere can touch us, but the body keeps colliding with Base.
+func _desync() -> void:
+	_desyncing = true
+	_desync_timer = DESYNC_DURATION
 	hitbox.collision_layer = 0
 	hitbox.collision_mask = 0
-
-
-func _next_phase() -> Phase:
-	return Phase.PHASE_1 if current_phase == Phase.PHASE_4 else current_phase + 1
-
-
-func _prev_phase() -> Phase:
-	return Phase.PHASE_4 if current_phase == Phase.PHASE_1 else current_phase - 1
+	player.collision_mask = BASE_BIT
+	vignette.material.set_shader_parameter("edge_color", Color(0.9, 0.9, 0.9, 0.3))
+	rylm_label.text = "DESYNC"

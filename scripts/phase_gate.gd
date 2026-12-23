@@ -1,19 +1,19 @@
-## PhaseGate — a zone that only registers in one phase.
+## PhaseGate — a zone that only registers in one Rylm.
 ##
 ## Hitbox-only interpretation: the player's body is always in Base, so
-## phase-exclusive SOLID walls can't block the body without also
-## blocking every phase. Instead PhaseGate is an Area3D trigger/hazard
-## (damage field, phase-locked pickup, etc.) that only fires when the
-## player's Hitbox shares its phase layer.
+## Rylm-exclusive SOLID walls can't block the body without also blocking
+## every Rylm. Instead PhaseGate is an Area3D trigger/hazard (damage
+## field, Rylm-locked pickup, etc.) that only fires when the player's
+## Hitbox shares its Rylm layer.
 ##
-## For phase-exclusive solid geometry, you'd need a second physics body
-## variant — noted as a follow-up design question, not in this PoC.
+## Note: Rylm-exclusive solid geometry IS possible via the body-mask
+## pattern used for the test walls — see PhasingPoC._apply_rylm.
 class_name PhaseGate
 extends Area3D
 
-@export var phase: PhasingPoC.Phase = PhasingPoC.PHASE_1
+@export var rylm: PhasingPoC.Rylm = PhasingPoC.Rylm.LIFE
 
 func _ready() -> void:
-	var phase_bit := 1 << phase
-	collision_layer = phase_bit
-	collision_mask = phase_bit
+	var rylm_bit := PhasingPoC.BASE_BIT if rylm == PhasingPoC.Rylm.REAL else 1 << rylm
+	collision_layer = rylm_bit
+	collision_mask = rylm_bit

@@ -1,0 +1,35 @@
+## CameraRig — third-person mouse-look around the player.
+## Parent this Node3D at head height on the player; it owns yaw, the
+## SpringArm3D child owns pitch, camera sits at the arm's end.
+## Esc releases the mouse.
+class_name CameraRig
+extends Node3D
+
+@export var mouse_sensitivity := 0.003
+@export var pitch_min := -1.3
+@export var pitch_max := 0.6
+
+var _pitch := -0.25
+
+@onready var spring: SpringArm3D = $SpringArm3D
+
+
+func _ready() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	spring.rotation.x = _pitch
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		rotate_y(-event.relative.x * mouse_sensitivity)
+		_pitch = clampf(_pitch - event.relative.y * mouse_sensitivity, pitch_min, pitch_max)
+		spring.rotation.x = _pitch
+	elif event.is_action_pressed("ui_cancel"):
+		Input.mouse_mode = (
+			Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+			else Input.MOUSE_MODE_CAPTURED
+		)
+
+
+func _exit_tree() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

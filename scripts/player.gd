@@ -1,24 +1,45 @@
-## Player — minimal CharacterBody3D shell for the phasing PoC.
-## Body stays on the Base layer forever (physics + visuals);
-## phase shifting is handled by PhasingPoC via the "Hitbox" child Area3D.
+## Player — greybox CharacterBody3D for the Rylm PoC.
+## Armored-weight feel: slower top speed, heavy gravity multiplier,
+## sluggish air control — movement should feel like it carries mass.
+## Body stays on the Base layer forever; Rylm shifting is handled by
+## PhasingPoC via the "Hitbox" child Area3D.
 ## Scene layout expected:
 ##   Player (CharacterBody3D, player.gd)
 ##     +- CollisionShape3D
-##     +- MeshInstance3D (visual medium — always visible, always Base)
+##     +- MeshInstance3D
 ##     +- Hitbox (Area3D + CollisionShape3D — the thing that phases)
+##     +- CameraRig (Node3D, camera_rig.gd) -> SpringArm3D -> Camera3D
 class_name PhasePlayer
 extends CharacterBody3D
 
-const SPEED := 6.0
+## Armored, heavy movement tuning.
+const SPEED := 4.5
+const JUMP_SPEED := 4.0
+const GRAVITY_MULT := 1.9
+const ACCEL := 10.0
+const AIR_ACCEL := 3.0
 
 func _ready() -> void:
 	add_to_group("player")
 
 func _physics_process(delta: float) -> void:
+	# Heavier gravity: armored characters should fall like they weigh something.
+	velocity.y += get_gravity().y * GRAVITY_MULT * delta
+	if is_on_floor() and Input.is_action_just_pressed("jump"):
+		velocity.y = JUMP_SPEED
+	# WASD is camera-relative.
 	var input_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var dir := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
-	velocity.x = dir.x * SPEED
-	velocity.z = dir.z * SPEED
-	if not is_on_floor():
-		velocity.y += get_gravity().y * delta
+	var target := Vector3.ZERO
+	var cam := get_viewport().get_camera_3d()
+	if cam and input_dir != Vector2.ZERO:
+		var cam_basis := cam.global_transform.basis
+		var forward := -cam_basis.z
+		var right := cam_basis.x
+		forward.y = 0.0
+		right.y = 0.0
+		target = (forward * input_dir.y + right * input_dir.x).normalized() * SPEED
+	# Weighty acceleration: slow to start, slower still in the air.
+	var accel := ACCEL if is_on_floor() else AIR_ACCEL
+	velocity.x = move_toward(velocity.x, target.x, accel)
+	velocity.z = move_toward(velocity.z, target.z, accel)
 	move_and_slide()
