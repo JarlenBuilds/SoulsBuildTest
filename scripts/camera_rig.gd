@@ -8,6 +8,8 @@ extends Node3D
 @export var mouse_sensitivity := 0.003
 @export var pitch_min := -1.3
 @export var pitch_max := 0.6
+## true = mouse up looks up (inverted from default pull-down look-down).
+@export var invert_pitch := true
 
 var _pitch := -0.25
 
@@ -22,7 +24,8 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-event.relative.x * mouse_sensitivity)
-		_pitch = clampf(_pitch - event.relative.y * mouse_sensitivity, pitch_min, pitch_max)
+		var dir := 1.0 if invert_pitch else -1.0
+		_pitch = clampf(_pitch + dir * event.relative.y * mouse_sensitivity, pitch_min, pitch_max)
 		spring.rotation.x = _pitch
 	elif event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = (

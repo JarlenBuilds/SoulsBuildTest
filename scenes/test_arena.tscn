@@ -116,8 +116,10 @@ script = ExtResource("3_camrig")
 
 [node name="SpringArm3D" type="SpringArm3D" parent="Player/CameraRig"]
 spring_length = 4.5
+collision_mask = 0
 
 [node name="Camera3D" type="Camera3D" parent="Player/CameraRig/SpringArm3D"]
+position = Vector3(0.6, 0.35, 0)
 rotation = Vector3(0, 3.14159, 0)
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
