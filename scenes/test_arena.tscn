@@ -1,10 +1,12 @@
-[gd_scene load_steps=29 format=3 uid="uid://bphasingarena01"]
+[gd_scene load_steps=36 format=3 uid="uid://bphasingarena01"]
 
 [ext_resource type="Script" path="res://scripts/phasing_poc.gd" id="1_arena"]
 [ext_resource type="Script" path="res://scripts/player.gd" id="2_player"]
 [ext_resource type="Script" path="res://scripts/camera_rig.gd" id="3_camrig"]
 [ext_resource type="Shader" path="res://shaders/rylm_vignette.gdshader" id="4_vignette"]
 [ext_resource type="Script" path="res://scripts/camera_probe.gd" id="5_probe"]
+[ext_resource type="Script" path="res://scripts/corner_enemy.gd" id="6_enemy"]
+[ext_resource type="Shader" path="res://shaders/hud_health.gdshader" id="7_health"]
 
 [sub_resource type="CapsuleShape3D" id="caps_player"]
 radius = 0.4
@@ -54,6 +56,23 @@ shader_parameter/edge_color = Color(0, 0, 0, 0)
 
 [sub_resource type="SphereShape3D" id="sphere_probe"]
 radius = 0.4
+
+[sub_resource type="StandardMaterial3D" id="mat_enemy"]
+albedo_color = Color(0.3, 0.06, 0.06, 1)
+
+[sub_resource type="BoxShape3D" id="box_enemy"]
+size = Vector3(1.2, 2.4, 1.2)
+
+[sub_resource type="SphereShape3D" id="sphere_attack"]
+radius = 2.5
+
+[sub_resource type="BoxMesh" id="mesh_enemy"]
+material = SubResource("mat_enemy")
+size = Vector3(1.2, 2.4, 1.2)
+
+[sub_resource type="ShaderMaterial" id="mat_healthorb"]
+shader = ExtResource("7_health")
+shader_parameter/fill = 1.0
 
 [sub_resource type="CapsuleMesh" id="mesh_player"]
 material = SubResource("mat_player")
@@ -260,3 +279,75 @@ offset_top = 20.0
 offset_right = 400.0
 offset_bottom = 60.0
 text = "REAL RYLM"
+
+[node name="HealthOrb" type="ColorRect" parent="HUD"]
+material = SubResource("mat_healthorb")
+offset_left = 24.0
+offset_top = 70.0
+offset_right = 104.0
+offset_bottom = 150.0
+mouse_filter = 2
+
+[node name="Enemy_NE" type="StaticBody3D" parent="."]
+position = Vector3(14, 1.2, -14)
+script = ExtResource("6_enemy")
+attack_layers = 25
+
+[node name="EnemyShape_NE" type="CollisionShape3D" parent="Enemy_NE"]
+shape = SubResource("box_enemy")
+
+[node name="EnemyMesh_NE" type="MeshInstance3D" parent="Enemy_NE"]
+mesh = SubResource("mesh_enemy")
+
+[node name="AttackArea" type="Area3D" parent="Enemy_NE"]
+
+[node name="AttackShape_NE" type="CollisionShape3D" parent="Enemy_NE/AttackArea"]
+shape = SubResource("sphere_attack")
+
+[node name="Enemy_SE" type="StaticBody3D" parent="."]
+position = Vector3(14, 1.2, 14)
+script = ExtResource("6_enemy")
+attack_layers = 19
+
+[node name="EnemyShape_SE" type="CollisionShape3D" parent="Enemy_SE"]
+shape = SubResource("box_enemy")
+
+[node name="EnemyMesh_SE" type="MeshInstance3D" parent="Enemy_SE"]
+mesh = SubResource("mesh_enemy")
+
+[node name="AttackArea" type="Area3D" parent="Enemy_SE"]
+
+[node name="AttackShape_SE" type="CollisionShape3D" parent="Enemy_SE/AttackArea"]
+shape = SubResource("sphere_attack")
+
+[node name="Enemy_SW" type="StaticBody3D" parent="."]
+position = Vector3(-14, 1.2, 14)
+script = ExtResource("6_enemy")
+attack_layers = 7
+
+[node name="EnemyShape_SW" type="CollisionShape3D" parent="Enemy_SW"]
+shape = SubResource("box_enemy")
+
+[node name="EnemyMesh_SW" type="MeshInstance3D" parent="Enemy_SW"]
+mesh = SubResource("mesh_enemy")
+
+[node name="AttackArea" type="Area3D" parent="Enemy_SW"]
+
+[node name="AttackShape_SW" type="CollisionShape3D" parent="Enemy_SW/AttackArea"]
+shape = SubResource("sphere_attack")
+
+[node name="Enemy_NW" type="StaticBody3D" parent="."]
+position = Vector3(-14, 1.2, -14)
+script = ExtResource("6_enemy")
+attack_layers = 13
+
+[node name="EnemyShape_NW" type="CollisionShape3D" parent="Enemy_NW"]
+shape = SubResource("box_enemy")
+
+[node name="EnemyMesh_NW" type="MeshInstance3D" parent="Enemy_NW"]
+mesh = SubResource("mesh_enemy")
+
+[node name="AttackArea" type="Area3D" parent="Enemy_NW"]
+
+[node name="AttackShape_NW" type="CollisionShape3D" parent="Enemy_NW/AttackArea"]
+shape = SubResource("sphere_attack")

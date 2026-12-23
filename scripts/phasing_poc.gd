@@ -14,16 +14,13 @@
 ##
 ## Controls: Ctrl+Up Life, Ctrl+Down Death, Ctrl+Left Substance, Ctrl+Right Spirit.
 ## Tapping the combo for the Rylm you are IN returns you to the Real Rylm.
-## Shift = brief full desync (hitbox leaves every Rylm — the i-frame dodge).
+## (Shift is the player's ground dash — see player.gd; it has no i-frames.)
 class_name PhasingPoC
 extends Node3D
 
 enum Rylm { REAL = 0, LIFE = 1, DEATH = 2, SUBSTANCE = 3, SPIRIT = 4 }
 
 const BASE_BIT := 1
-
-## Seconds a full desync (Shift) lasts before snapping back to Real.
-const DESYNC_DURATION := 0.75
 
 ## Screen-edge tint per Rylm. Alpha drives vignette strength.
 const RYLM_EDGE_COLORS: Dictionary = {
@@ -51,22 +48,25 @@ const RYLM_ACTIONS: Dictionary = {
 }
 
 var current_rylm: Rylm = Rylm.REAL
-var _desync_timer := 0.0
-var _desyncing := false
 
-@onready var player: CharacterBody3D = $Player
+## NOTE: intentionally untyped — cross-class_name references require the
+## editor's global class cache, which headless runs don't build.
+@onready var player = $Player
 ## The player's damage hitbox — child Area3D named "Hitbox".
 @onready var hitbox: Area3D = $Player/Hitbox
 ## Screen-edge vignette (CanvasLayer > ColorRect with rylm_vignette shader).
 @onready var vignette: ColorRect = $RylmVignette/VignetteRect
 ## Debug HUD label.
 @onready var rylm_label: Label = $HUD/RylmLabel
+## Health orb (red circle draining as damage accumulates).
+@onready var health_orb: ColorRect = $HUD/HealthOrb
 
 
 func _ready() -> void:
 	# Body LAYER permanently stays Base (physics + visuals never shift).
 	player.collision_layer = BASE_BIT
 	player.collision_mask = BASE_BIT
+	player.health_changed.connect(_on_health_changed)
 	_apply_rylm(Rylm.REAL)
 
 
@@ -77,22 +77,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			# Toggle: same combo exits back to the Real Rylm.
 			_apply_rylm(Rylm.REAL if current_rylm == target else target)
 			return
-	if event.is_action_pressed("phase_out") and not _desyncing:
-		_desync()
 
 
-func _physics_process(delta: float) -> void:
-	if _desyncing:
-		_desync_timer -= delta
-		if _desync_timer <= 0.0:
-			_desyncing = false
-			_apply_rylm(Rylm.REAL)
+func _on_health_changed(new_health: int, max_health: int) -> void:
+	health_orb.material.set_shader_parameter("fill", float(new_health) / float(max_health))
 
 
 ## Shift the HITBOX into a Rylm. Body stays in Base; its mask gains the
 ## Rylm bit so Rylm-only geometry is solid only in that Rylm.
 func _apply_rylm(rylm: Rylm) -> void:
-	_desyncing = false
 	current_rylm = rylm
 	var rylm_bit := BASE_BIT if rylm == Rylm.REAL else 1 << rylm
 	hitbox.collision_layer = rylm_bit
@@ -100,15 +93,3 @@ func _apply_rylm(rylm: Rylm) -> void:
 	player.collision_mask = BASE_BIT if rylm == Rylm.REAL else BASE_BIT | rylm_bit
 	vignette.material.set_shader_parameter("edge_color", RYLM_EDGE_COLORS[rylm])
 	rylm_label.text = RYLM_NAMES[rylm]
-
-
-## Full desync: hitbox leaves every Rylm for a short window — nothing
-## anywhere can touch us, but the body keeps colliding with Base.
-func _desync() -> void:
-	_desyncing = true
-	_desync_timer = DESYNC_DURATION
-	hitbox.collision_layer = 0
-	hitbox.collision_mask = 0
-	player.collision_mask = BASE_BIT
-	vignette.material.set_shader_parameter("edge_color", Color(0.9, 0.9, 0.9, 0.3))
-	rylm_label.text = "DESYNC"
