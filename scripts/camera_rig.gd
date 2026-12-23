@@ -12,6 +12,9 @@ extends Node3D
 ## true = mouse up looks up (inverted from default pull-down look-down).
 @export var invert_pitch := true
 
+## When set, the rig auto-tracks this node (lock-on); mouse-look pauses.
+var lock_target: Node3D = null
+
 var _pitch := -0.3
 
 @onready var spring: SpringArm3D = $SpringArm3D
@@ -22,8 +25,23 @@ func _ready() -> void:
 	spring.rotation.x = _pitch
 
 
+func _physics_process(delta: float) -> void:
+	if lock_target == null or not is_instance_valid(lock_target):
+		return
+	# Swing the rig to face the target, keeping a slightly raised view.
+	var dir := lock_target.global_position - global_position
+	var desired_yaw := atan2(dir.x, dir.z) + PI
+	var desired_pitch := clampf(
+		atan2(dir.y, Vector2(dir.x, dir.z).length()) - 0.3, pitch_min, pitch_max
+	)
+	rotation.y = lerp_angle(rotation.y, desired_yaw, 8.0 * delta)
+	_pitch = lerpf(_pitch, desired_pitch, 8.0 * delta)
+	spring.rotation.x = _pitch
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED \
+			and lock_target == null:
 		rotate_y(-event.relative.x * mouse_sensitivity)
 		var dir := 1.0 if invert_pitch else -1.0
 		_pitch = clampf(_pitch + dir * event.relative.y * mouse_sensitivity, pitch_min, pitch_max)

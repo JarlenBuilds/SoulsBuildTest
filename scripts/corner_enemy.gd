@@ -22,6 +22,7 @@ var _cooling := false
 
 
 func _ready() -> void:
+	add_to_group("enemies")
 	# Solid in the physical world only; ignores nothing else, is ignored
 	# by the camera probe (no Environment_Solid bit).
 	collision_layer = 1
