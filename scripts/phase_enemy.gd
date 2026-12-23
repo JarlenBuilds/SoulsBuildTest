@@ -26,7 +26,7 @@ func _ready() -> void:
 	var phase_bit := 1 << phase
 	attack_area.collision_layer = phase_bit
 	attack_area.collision_mask = phase_bit
-	attack_area.body_entered.connect(_on_attack_hit)
+	attack_area.area_entered.connect(_on_attack_hit)
 
 
 func _physics_process(_delta: float) -> void:
