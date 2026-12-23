@@ -35,14 +35,6 @@ const RYLM_EDGE_COLORS: Dictionary = {
 	Rylm.SPIRIT: Color(1.0, 0.92, 0.55, 0.45),
 }
 
-const RYLM_NAMES: Dictionary = {
-	Rylm.REAL: "REAL RYLM",
-	Rylm.LIFE: "LIFE RYLM",
-	Rylm.DEATH: "DEATH RYLM",
-	Rylm.SUBSTANCE: "RYLM OF SUBSTANCE",
-	Rylm.SPIRIT: "RYLM OF SPIRIT",
-}
-
 ## Input action -> Rylm it enters (pressing the ACTIVE one returns to Real).
 const RYLM_ACTIONS: Dictionary = {
 	"rylm_life": Rylm.LIFE,
@@ -62,12 +54,8 @@ var lock_target: Node3D = null
 @onready var hitbox: Area3D = $Player/Hitbox
 ## Screen-edge vignette (CanvasLayer > ColorRect with rylm_vignette shader).
 @onready var vignette: ColorRect = $RylmVignette/VignetteRect
-## Debug HUD label.
-@onready var rylm_label: Label = $HUD/RylmLabel
-## Health ring (red, draining as damage accumulates).
-@onready var health_orb: ColorRect = $HUD/HealthOrb
-## Mana gauge (four 5-mana slices inside the health ring).
-@onready var mana_orb: ColorRect = $HUD/ManaOrb
+## HUD gauge: red health ring, blue mana arcs, yellow stamina ball.
+@onready var gauge: ColorRect = $HUD/Gauge
 ## Camera rig — receives lock_target for auto-tracking.
 @onready var camera_rig = $Player/CameraRig
 ## Lock-on X marker, reparented over the locked target.
@@ -80,6 +68,7 @@ func _ready() -> void:
 	player.collision_mask = BASE_BIT
 	player.health_changed.connect(_on_health_changed)
 	player.mana_changed.connect(_on_mana_changed)
+	player.stamina_changed.connect(_on_stamina_changed)
 	_apply_rylm(Rylm.REAL)
 	lock_marker.visible = false
 
@@ -112,15 +101,22 @@ func _process(_delta: float) -> void:
 # --- HUD --------------------------------------------------------------------
 
 func _on_health_changed(new_health: int, max_health: int) -> void:
-	health_orb.material.set_shader_parameter("fill", float(new_health) / float(max_health))
+	gauge.material.set_shader_parameter("health_fill", float(new_health) / float(max_health))
+
+
+func _on_stamina_changed(new_stamina: float) -> void:
+	gauge.material.set_shader_parameter("stam_fill", new_stamina / player.MAX_STAMINA)
 
 
 func _on_mana_changed(new_mana: float) -> void:
-	# Four slices top-down-clockwise; slice i covers mana [15-5i, 20-5i].
+	# Bar i (consumption order, drawn clockwise from the top) covers
+	# mana [MAX - 5*(i+1), MAX - 5*i]; fill0..3 wired now, 4..6 ready
+	# for the level-up arc expansions.
+	gauge.material.set_shader_parameter("bar_count", float(player.MAX_MANA / player.MANA_BAR))
 	for i in 4:
 		var lo: float = player.MAX_MANA - player.MANA_BAR * float(i + 1)
 		var frac := clampf((new_mana - lo) / player.MANA_BAR, 0.0, 1.0)
-		mana_orb.material.set_shader_parameter("fill%d" % i, frac)
+		gauge.material.set_shader_parameter("fill%d" % i, frac)
 
 
 # --- Rylm shifting -----------------------------------------------------------
@@ -134,7 +130,6 @@ func _apply_rylm(rylm: Rylm) -> void:
 	hitbox.collision_mask = rylm_bit
 	player.collision_mask = BASE_BIT if rylm == Rylm.REAL else BASE_BIT | rylm_bit
 	vignette.material.set_shader_parameter("edge_color", RYLM_EDGE_COLORS[rylm])
-	rylm_label.text = RYLM_NAMES[rylm]
 	_refresh_hitbox_pairs()
 
 

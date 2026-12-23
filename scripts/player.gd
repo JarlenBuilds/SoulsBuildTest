@@ -17,6 +17,8 @@ extends CharacterBody3D
 signal health_changed(health: int, max_health: int)
 ## Emitted whenever mana changes.
 signal mana_changed(mana: float)
+## Emitted whenever stamina changes.
+signal stamina_changed(stamina: float)
 
 ## Armored, heavy movement tuning — light jog in armor.
 const SPEED := 5.0
@@ -40,6 +42,17 @@ const KNOCKBACK_TIME := 0.4
 
 const MAX_HEALTH := 50
 
+## Stamina: dash costs 5, jump costs 30% of max, sprint drains 1% of max
+## per second. Regen (3/s after a 0.5 s pause) is a provisional default —
+## the regen rule wasn't specified yet.
+const MAX_STAMINA := 30.0
+const DASH_STAMINA := 5.0
+const JUMP_STAMINA_PCT := 0.3
+const SPRINT_DRAIN_PCT := 0.01
+const SPRINT_SPEED_MULT := 1.2
+const STAMINA_REGEN := 3.0
+const STAMINA_REGEN_DELAY := 0.5
+
 ## Mana: 20 total, four 5-mana bars. Being in a Rylm costs 1 per 2 s;
 ## the physical world regens 1 per 3 s after a 1 s pause — but only up
 ## to the regen cap (see mana_cap()).
@@ -53,9 +66,11 @@ const MANA_GRACE_QUARTER := 1.25
 
 var health := MAX_HEALTH
 var mana := MAX_MANA
+var stamina := MAX_STAMINA
 ## Cumulative mana consumed (never reduced by regen) — sets the regen cap.
 var _mana_consumed := 0.0
 var _regen_delay := 0.0
+var _stam_delay := 0.0
 
 var _dash_timer := 0.0
 var _dash_cd := 0.0
@@ -82,7 +97,11 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if is_on_floor() and Input.is_action_just_pressed("jump"):
-		velocity.y = JUMP_SPEED
+		# Jumps cost 30% of max stamina; too tired = no jump.
+		var jump_cost := MAX_STAMINA * JUMP_STAMINA_PCT
+		if stamina >= jump_cost:
+			_use_stamina(jump_cost)
+			velocity.y = JUMP_SPEED
 
 	if _dash_timer > 0.0:
 		# Mid-dash: keep the burst velocity, ignore input and steering.
@@ -91,15 +110,26 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if is_on_floor():
-		if Input.is_action_just_pressed("dash") and _dash_cd == 0.0:
+		if Input.is_action_just_pressed("dash") and _dash_cd == 0.0 \
+				and stamina >= DASH_STAMINA:
+			_use_stamina(DASH_STAMINA)
 			_start_dash()
 			move_and_slide()
 			return
-		var target := _move_dir() * SPEED
+		var want_dir := _move_dir()
+		# Holding Shift while moving = sprint: a fifth faster, draining
+		# 1% of max stamina per second.
+		var sprinting := want_dir != Vector3.ZERO \
+			and Input.is_action_pressed("dash") and stamina > 0.0
+		if sprinting:
+			_use_stamina(delta * MAX_STAMINA * SPRINT_DRAIN_PCT)
+		var speed := SPEED * SPRINT_SPEED_MULT if sprinting else SPEED
+		var target := want_dir * speed
 		velocity.x = move_toward(velocity.x, target.x, ACCEL)
 		velocity.z = move_toward(velocity.z, target.z, ACCEL)
 	# Airborne (non-dash): momentum is LOCKED. No air steering — the leap
 	# commits to the direction and distance it left the ground with.
+	_regen_stamina(delta)
 	move_and_slide()
 
 
@@ -126,11 +156,13 @@ func _start_dash() -> void:
 	_dash_cd = DASH_COOLDOWN
 	var dir := _move_dir()
 	if dir == Vector3.ZERO:
-		# No input: dash along current movement, else camera-forward.
-		var flat := Vector3(velocity.x, 0, velocity.z)
+		# No direction held: BACKPEDAL — dash backward relative to the
+		# camera instead of forward.
 		var cam := get_viewport().get_camera_3d()
-		var fallback := -cam.global_transform.basis.z if cam else global_transform.basis.z
-		dir = flat.normalized() if flat.length() > 0.1 else fallback
+		var back: Vector3 = cam.global_transform.basis.z if cam \
+			else -global_transform.basis.z
+		back.y = 0.0
+		dir = back.normalized()
 	velocity.x = dir.x * DASH_SPEED
 	velocity.z = dir.z * DASH_SPEED
 
@@ -162,6 +194,23 @@ func _flash_red() -> void:
 		_flash_tween.kill()
 	_flash_tween = create_tween()
 	_flash_tween.tween_property(mat, "albedo_color", orig, 0.45)
+
+
+## --- Stamina ---------------------------------------------------------------
+
+func _use_stamina(amount: float) -> void:
+	stamina = maxf(stamina - amount, 0.0)
+	_stam_delay = STAMINA_REGEN_DELAY
+	stamina_changed.emit(stamina)
+
+
+func _regen_stamina(delta: float) -> void:
+	if _stam_delay > 0.0:
+		_stam_delay -= delta
+		return
+	if stamina < MAX_STAMINA:
+		stamina = minf(stamina + STAMINA_REGEN * delta, MAX_STAMINA)
+		stamina_changed.emit(stamina)
 
 
 ## --- Mana -----------------------------------------------------------------
