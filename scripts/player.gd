@@ -443,8 +443,9 @@ func _update_hope(delta: float) -> void:
 ## and pricks anything it touches (1 dmg per tick).
 func _cast_rootsheild(spell: Dictionary) -> void:
 	var fwd := _aim_dir()
-	# Ray from chest height out to max range; the wall roots at the hit.
-	var from := global_position + Vector3.UP * 1.2
+	# Ray from knee height out to max range; the wall roots at the hit
+	# so the barrier doesn't tower overhead when it springs up.
+	var from := global_position + Vector3.UP * 0.4
 	var to := from + fwd * 4.0
 	var query := PhysicsRayQueryParameters3D.create(from, to, 1 | 32)
 	query.exclude = [get_rid()]

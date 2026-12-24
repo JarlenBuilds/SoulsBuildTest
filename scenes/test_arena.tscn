@@ -14,6 +14,7 @@
 [ext_resource type="Shader" path="res://shaders/mote_flame.gdshader" id="12_flame"]
 [ext_resource type="Script" path="res://scripts/player_model.gd" id="13_model"]
 [ext_resource type="Script" path="res://scripts/forest_map.gd" id="14_forest"]
+[ext_resource type="Script" path="res://scripts/corridor_map.gd" id="15_corridor"]
 
 [sub_resource type="CapsuleShape3D" id="caps_player"]
 radius = 0.4
@@ -396,6 +397,9 @@ script = ExtResource("11_menu")
 
 [node name="ForestMap" type="Node3D" parent="."]
 script = ExtResource("14_forest")
+
+[node name="CorridorMap" type="Node3D" parent="."]
+script = ExtResource("15_corridor")
 
 [node name="Enemy_NE" type="StaticBody3D" parent="."]
 position = Vector3(14, 1.2, -14)

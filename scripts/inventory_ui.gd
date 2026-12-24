@@ -772,6 +772,22 @@ func _build_keyitems_page() -> void:
 	key_detail.set_meta("icon", icon)
 	key_detail.set_meta("name", name_l)
 	key_detail.set_meta("desc", desc_l)
+	# 'Use' action for key items with an effect (e.g. the Rylm Shard).
+	var use_btn := Button.new()
+	use_btn.text = "Use"
+	use_btn.add_theme_font_size_override("font_size", 16)
+	use_btn.add_theme_color_override("font_color", GOLD)
+	use_btn.visible = false
+	sv.add_child(use_btn)
+	key_detail.set_meta("use", use_btn)
+	use_btn.pressed.connect(func() -> void:
+		var item: Dictionary = key_detail.get_meta("current_item", {})
+		if item.is_empty():
+			return
+		var game := get_tree().get_first_node_in_group("game")
+		if game and game.has_method("use_key_item"):
+			game.use_key_item(item)
+		close())
 
 
 func _refresh_keyitems() -> void:
@@ -797,9 +813,11 @@ func _refresh_keyitems() -> void:
 
 
 func _show_keyitem(item: Dictionary) -> void:
+	key_detail.set_meta("current_item", item)
 	_set_icon(key_detail.get_meta("icon"), item, Color(0.07, 0.08, 0.14, 0.85))
 	(key_detail.get_meta("name") as Label).text = item.get("name", "")
 	(key_detail.get_meta("desc") as Label).text = item.get("description", "")
+	(key_detail.get_meta("use") as Button).visible = item.get("use", "") != ""
 
 
 # --- magik ----------------------------------------------------------------------

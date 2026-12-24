@@ -10,10 +10,10 @@ uniform vec4 bar_fill : source_color = vec4(0.25, 0.5, 0.95, 1.0);
 uniform vec4 bar_empty : source_color = vec4(0.04, 0.05, 0.12, 0.85);
 
 void fragment() {
-	// Band hugs the top edge: circle centered high in the window.
-	vec2 p = UV - vec2(0.5, 0.78);
+	// Band ATTACHED to the top edge: circle centered high in the window.
+	vec2 p = UV - vec2(0.5, 0.12);
 	float r = length(p);
-	float band = smoothstep(0.16, 0.19, r) * (1.0 - smoothstep(0.27, 0.30, r));
+	float band = smoothstep(0.18, 0.21, r) * (1.0 - smoothstep(0.29, 0.32, r));
 	// Angle across the top arc: -PI/2 (left) .. +PI/2 (right) -> 0..1.
 	float ang = atan(p.x, p.y);
 	float t = (ang / 1.5707963 + 1.0) * 0.5;

@@ -124,6 +124,9 @@ func _ready() -> void:
 	_build_death_overlay()
 	_build_menus()
 	_build_equip_ui()
+	_build_boss_bar()
+	for boss in get_tree().get_nodes_in_group("bosses"):
+		_connect_boss(boss)
 	_apply_rylm(Rylm.REAL)
 	lock_marker.visible = false
 
@@ -421,7 +424,97 @@ func _flash_equip_box() -> void:
 	tw.tween_property(equip_weapon_box, "self_modulate", Color(1, 1, 1), 0.25)
 
 
-# --- Death --------------------------------------------------------------------
+# --- Boss health bar (top of screen) --------------------------------------------
+
+var boss_bar: PanelContainer
+var boss_bar_fill: ColorRect
+var boss_bar_label: Label
+
+
+func _build_boss_bar() -> void:
+	boss_bar = PanelContainer.new()
+	boss_bar.add_theme_stylebox_override("panel", _panel_style_dark())
+	boss_bar.anchor_left = 0.5
+	boss_bar.anchor_right = 0.5
+	boss_bar.anchor_top = 0.0
+	boss_bar.anchor_bottom = 0.0
+	boss_bar.offset_left = -220.0
+	boss_bar.offset_right = 220.0
+	boss_bar.offset_top = 14.0
+	boss_bar.offset_bottom = 54.0
+	boss_bar.visible = false
+	$HUD.add_child(boss_bar)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	boss_bar.add_child(v)
+	boss_bar_label = Label.new()
+	boss_bar_label.text = "Rylm Sentinel"
+	boss_bar_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_bar_label.add_theme_font_size_override("font_size", 16)
+	boss_bar_label.add_theme_color_override("font_color", Color(0.92, 0.90, 0.82))
+	v.add_child(boss_bar_label)
+	var track := Panel.new()
+	track.custom_minimum_size = Vector2(400, 12)
+	track.add_theme_stylebox_override("panel", _panel_style_dark())
+	v.add_child(track)
+	boss_bar_fill = ColorRect.new()
+	boss_bar_fill.color = Color(0.7, 0.15, 0.1)
+	boss_bar_fill.anchor_left = 0.0
+	boss_bar_fill.anchor_right = 0.0
+	boss_bar_fill.anchor_top = 0.0
+	boss_bar_fill.anchor_bottom = 0.0
+	boss_bar_fill.offset_left = 0.0
+	boss_bar_fill.offset_right = 400.0
+	boss_bar_fill.offset_top = 0.0
+	boss_bar_fill.offset_bottom = 12.0
+	boss_bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	track.add_child(boss_bar_fill)
+
+
+func _panel_style_dark() -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.02, 0.02, 0.04, 0.85)
+	sb.border_color = Color(0.55, 0.15, 0.1, 0.9)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(2)
+	return sb
+
+
+var _boss_connected := false
+
+
+func _connect_boss(boss) -> void:
+	if boss == null or not boss.has_signal("boss_health_changed") or _boss_connected:
+		return
+	_boss_connected = true
+	boss.boss_health_changed.connect(_on_boss_health)
+	boss.boss_died.connect(_hide_boss_bar)
+
+
+func _on_boss_health(hp: int, max_hp: int) -> void:
+	boss_bar.visible = hp > 0 and max_hp > 0
+	boss_bar_fill.offset_right = 400.0 * float(hp) / float(max_hp)
+
+
+func _hide_boss_bar() -> void:
+	boss_bar.visible = false
+
+
+## Key item 'Use' effects (called by the inventory UI).
+func use_key_item(item: Dictionary) -> void:
+	match item.get("use", ""):
+		"return_to_tear":
+			# Rylm Shard: fade home to the last-used Reality Tear.
+			tear_menu.close()
+			tear_menu.transition(func() -> void:
+				if last_tear == null:
+					last_tear = get_tree().get_first_node_in_group("tears")
+				player.global_position = last_tear.global_position + Vector3(2.5, 0.2, 0)
+				player.velocity = Vector3.ZERO)
+		_:
+			pass
+
+
 
 func _build_death_overlay() -> void:
 	var layer := CanvasLayer.new()
@@ -606,6 +699,11 @@ func _apply_rylm(rylm: Rylm) -> void:
 	player.rylm = rylm
 	vignette.material.set_shader_parameter("edge_color", RYLM_EDGE_COLORS[rylm])
 	gauge.material.set_shader_parameter("stam_color", STAM_LIQUID_COLORS[rylm])
+	# Phase geometry (ruins, plant doors, Rylm platforms, pillar walls)
+	# follows the player's Rylm.
+	for geo in get_tree().get_nodes_in_group("phase_geometry"):
+		if geo.has_method("apply_rylm"):
+			geo.apply_rylm(rylm)
 	_refresh_hitbox_pairs()
 
 
