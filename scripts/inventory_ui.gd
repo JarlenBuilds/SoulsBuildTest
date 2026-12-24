@@ -10,10 +10,11 @@ extends CanvasLayer
 
 signal closed
 
-const GOLD := Color(0.80, 0.70, 0.44)
-const PALE := Color(0.92, 0.90, 0.82)
-const GREY := Color(0.55, 0.55, 0.55)
-const RED := Color(0.85, 0.25, 0.25)
+const UIStyle := preload("res://scripts/ui_style.gd")
+const GOLD := UIStyle.GOLD
+const PALE := UIStyle.PALE
+const GREY := UIStyle.GREY
+const RED := UIStyle.RED
 const DIM := Color(0.0, 0.0, 0.0, 0.6)
 const CELL := 56
 const STEP := 62
@@ -153,6 +154,7 @@ func _build_character_panel() -> void:
 	panel.offset_right = 380.0
 	panel.offset_bottom = 620.0
 	root.add_child(panel)
+	panel.add_child(UIStyle.backdrop())
 	# The 2D knight FILLS the representation box; the equipment squares
 	# are overlaid at their anatomical positions (semi-transparent).
 	var sil := ColorRect.new()
@@ -269,12 +271,7 @@ func _build_tabs() -> void:
 	h.add_theme_constant_override("separation", 10)
 	root.add_child(h)
 	for tab in ["Bag", "Key Items", "Magik"]:
-		var b := Button.new()
-		b.text = tab
-		b.add_theme_font_size_override("font_size", 19)
-		b.add_theme_color_override("font_color", PALE)
-		b.add_theme_color_override("font_hover_color", GOLD)
-		b.add_theme_color_override("font_focus_color", GOLD)
+		var b := UIStyle.menu_button(tab, 19, false)
 		b.pressed.connect(_show_page.bind(tab))
 		h.add_child(b)
 
@@ -802,12 +799,7 @@ func _refresh_keyitems() -> void:
 	if player.key_items.is_empty():
 		_add_hint(list, "No key items held.")
 	for item in player.key_items:
-		var b := Button.new()
-		b.text = item.get("name", "?")
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_font_size_override("font_size", 17)
-		b.add_theme_color_override("font_color", PALE)
-		b.add_theme_color_override("font_hover_color", GOLD)
+		var b := UIStyle.menu_button(item.get("name", "?"), 17, false, true)
 		b.pressed.connect(_show_keyitem.bind(item))
 		list.add_child(b)
 
@@ -944,29 +936,16 @@ func _labels_of(node: Node) -> Array:
 func _panel() -> PanelContainer:
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", _panel_style())
+	p.add_child(UIStyle.backdrop())
 	return p
 
 
 func _panel_style() -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.02, 0.03, 0.09, 0.88)
-	sb.border_color = Color(0.80, 0.70, 0.44, 0.85)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 18.0
-	sb.content_margin_right = 18.0
-	sb.content_margin_top = 16.0
-	sb.content_margin_bottom = 16.0
-	return sb
+	return UIStyle.panel_style()
 
 
 func _slot_style() -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.06, 0.1, 0.75)
-	sb.border_color = Color(0.5, 0.45, 0.3, 0.7)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(3)
-	return sb
+	return UIStyle.slot_style()
 
 
 func _tinted_style(tint: Color) -> StyleBoxFlat:

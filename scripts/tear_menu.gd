@@ -1,7 +1,7 @@
 ## TearMenu — the Reality Tear menu (our bonfire). Built in code so it
-## stays one self-contained node. Styling: Dark Souls 2 menu bones with
-## a Theros/Nyx starlit-gold direction; the Empower screen borrows
-## Elden Ring's cleaner rows.
+## stays one self-contained node. Styling follows the Rylm1/Rylm3 art
+## direction (UIStyle): stone panels, gold linework, teal highlight
+## streaks under the selected entry.
 ##
 ## States: main -> (meditate | rylmwalk | empower) -> back. Exit emits
 ## `exit_requested`; PhasingPoC handles fades and camera handoff.
@@ -10,9 +10,9 @@ extends CanvasLayer
 
 signal exit_requested
 
-const GOLD := Color(0.80, 0.70, 0.44)
-const PALE := Color(0.92, 0.90, 0.82)
-const NYX_BG := Color(0.02, 0.03, 0.09, 0.88)
+const UIStyle := preload("res://scripts/ui_style.gd")
+const GOLD := UIStyle.GOLD
+const PALE := UIStyle.PALE
 const IMPROVE := Color(0.35, 0.55, 0.95)   # blue for gains
 const REDUCE := Color(0.85, 0.18, 0.18)     # red for deductions
 
@@ -55,9 +55,9 @@ func _ready() -> void:
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(fade)
-	# Left-anchored menu panel.
+	# Left-anchored menu panel with the stone/gold backdrop.
 	panel = PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _nyx_panel_style())
+	panel.add_theme_stylebox_override("panel", UIStyle.panel_style())
 	panel.anchor_left = 0.0
 	panel.anchor_right = 0.0
 	panel.anchor_top = 0.0
@@ -68,10 +68,11 @@ func _ready() -> void:
 	panel.offset_bottom = 560.0
 	panel.visible = false
 	add_child(panel)
+	panel.add_child(UIStyle.backdrop())
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	panel.add_child(v)
-	title = _make_label("REALITY TEAR", 26)
+	title = UIStyle.header("REALITY TEAR", 26)
 	v.add_child(title)
 	body = VBoxContainer.new()
 	body.add_theme_constant_override("separation", 8)
@@ -206,7 +207,7 @@ func _refresh_empower() -> void:
 		if OPPOSED.has(stat):
 			var opp: String = OPPOSED[stat]
 			ded = int(pending.get(opp, 0)) / 2
-		var row := _make_button("")
+		var row := UIStyle.menu_button("", 16, true, true)
 		_style_stat_row(row, stat, cur, delta, ded)
 		if ded > 0:
 			row.disabled = true  # deduction rows are display-only (red)
@@ -286,18 +287,7 @@ func _make_back_button(cb: Callable) -> Button:
 
 
 func _make_button(text: String) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_font_size_override("font_size", 18)
-	b.add_theme_color_override("font_color", PALE)
-	b.add_theme_color_override("font_hover_color", GOLD)
-	b.add_theme_color_override("font_focus_color", GOLD)
-	b.add_theme_stylebox_override("normal", _flat_style(Color(0, 0, 0, 0)))
-	b.add_theme_stylebox_override("hover", _flat_style(Color(0.55, 0.5, 0.3, 0.25)))
-	b.add_theme_stylebox_override("focus", _flat_style(Color(0.8, 0.7, 0.44, 0.12)))
-	b.add_theme_stylebox_override("pressed", _flat_style(Color(0.3, 0.3, 0.2, 0.3)))
-	return b
+	return UIStyle.menu_button(text, 18)
 
 
 func _make_label(text: String, size: int) -> Label:
@@ -306,26 +296,6 @@ func _make_label(text: String, size: int) -> Label:
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", PALE if size < 20 else GOLD)
 	return l
-
-
-func _flat_style(c: Color) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = c
-	sb.set_corner_radius_all(3)
-	return sb
-
-
-func _nyx_panel_style() -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = NYX_BG
-	sb.border_color = Color(0.80, 0.70, 0.44, 0.85)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 22.0
-	sb.content_margin_right = 22.0
-	sb.content_margin_top = 18.0
-	sb.content_margin_bottom = 18.0
-	return sb
 
 
 func _focus_first() -> void:

@@ -1,7 +1,8 @@
-// Reality Tear — a thin, fire-like slit hanging in the air. The wound
-// glows and flickers like flame; through it you see ONLY a shifting
-// starry expanse (opaque interior — the world does not show through).
-// Curved vertices give it a lens-like 3D presence. It sways like smoke
+// Reality Tear — the Rylm2 reference: a tall jagged shard torn out of
+// the air, its rim burning molten gold-orange, its interior a swirling
+// spiral galaxy (indigo/pink/cyan nebula, bright core, stars). A ribbon
+// of light pours from the shard's lower point toward the pool on the
+// floor below (tear_pool.gdshader draws the pool). It sways like smoke
 // and turns translucent when the player walks through it.
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, unshaded;
@@ -12,9 +13,17 @@ float hash(vec2 c) {
 	return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
+float vnoise(vec2 c) {
+	vec2 i = floor(c);
+	vec2 f = fract(c);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
 void vertex() {
-	// Curved lens: push the middle of the slit forward in Z.
-	VERTEX.z += (1.0 - abs(UV.x - 0.5) * 2.0) * 0.25;
+	// Curved lens: push the middle of the shard forward in Z.
+	VERTEX.z += (1.0 - abs(UV.x - 0.5) * 2.0) * 0.3;
 	// Smoke sway, strongest toward the top; player proximity whips it.
 	float lift = clamp(UV.y, 0.0, 1.0);
 	float wave = sin(TIME * 0.8 + UV.y * 4.0) * 0.05
@@ -25,65 +34,88 @@ void vertex() {
 
 void fragment() {
 	vec2 p = UV - vec2(0.5);
-	float yn = p.y * 2.0;
 	float t = TIME;
+	// Height-unit space: x scaled by mesh aspect (2.4 x 4.0).
+	vec2 q = vec2(p.x * 0.6, p.y * 2.0);
+	float r = length(q);
+	float ang = atan(q.y, q.x);
+	float yn = p.y * 2.0; // -1 bottom .. 1 top
 
-	// Organic wobbled teardrop edge — layered sines, thinner slit.
-	float wobble = 0.12 * sin(yn * 9.0 + t * 1.7)
-		+ 0.07 * sin(yn * 17.0 - t * 2.6)
-		+ 0.05 * sin(yn * 4.0 + t * 0.8);
-	float half_w = (0.19 + 0.03 * wobble) * sqrt(max(1.0 - yn * yn, 0.0));
-	float edge_dist = (half_w - abs(p.x)) / max(half_w, 0.0001);
+	// ---- Shard silhouette: tall kite + starburst spikes ----
+	// Kite: vertical diamond, half-width 0.26, half-height 0.92.
+	float kite = 1.0 / (abs(q.x) / 0.26 + abs(q.y) / 0.92);
+	// Spikes: a fixed ring of sharp angular pulses.
+	float spikes = 0.0;
+	for (int i = 0; i < 6; i++) {
+		float fi = float(i);
+		float a = fi * 1.047 + 0.35 + fi * 0.13; // irregular spacing
+		float n = 14.0 + fi * 3.0;              // spike sharpness
+		float amp = 0.30 + 0.28 * hash(vec2(fi, 7.0));
+		float pulse = pow(max(cos((ang - a) * n * 0.5), 0.0), 10.0);
+		spikes += amp * pulse;
+	}
+	// Jagged crawl along the edge so it never sits still.
+	float jag = 0.05 * sin(ang * 9.0 + t * 1.9)
+		+ 0.03 * sin(ang * 23.0 - t * 3.1)
+		+ 0.04 * vnoise(vec2(ang * 4.0, t * 0.4));
+	float r_max = kite * (1.0 + spikes) + jag;
+	float edge = (r_max - r) / max(r_max, 0.0001); // >0 inside
 
-	// ---- Starry expanse interior (opaque — no see-through) ----
-	// Coordinates swirl slowly around the tear's heart.
-	vec2 suv = p * vec2(6.0, 3.2);
-	float ang = t * 0.08;
-	mat2 rot = mat2(vec2(cos(ang), -sin(ang)), vec2(sin(ang), cos(ang)));
-	suv = rot * suv + vec2(t * 0.02, -t * 0.03);
-	vec3 col = vec3(0.008, 0.012, 0.04);
-	// Nebula haze: hue slowly cycling through the expanse.
-	vec3 neb = 0.5 + 0.5 * cos(vec3(0.0, 2.1, 4.2) + t * 0.12 + suv.y * 1.5);
-	col += neb * vec3(0.06, 0.05, 0.11) * (1.0 - abs(yn) * 0.6);
-	// Two starfield layers, twinkle and drift with the swirl.
+	// ---- Interior: swirling spiral galaxy ----
+	float spin = ang + log(max(r, 0.03)) * 2.6 + t * 0.13;
+	float arms = sin(spin * 2.0) * 0.5 + 0.5;
+	float neb = vnoise(vec2(spin * 2.2, r * 5.0 - t * 0.10)) * 0.7
+		+ vnoise(vec2(spin * 5.0, r * 9.0 + t * 0.06)) * 0.3;
+	vec3 col = vec3(0.015, 0.010, 0.05);
+	// Spiral arms: magenta-pink and indigo-cyan interleaved.
+	vec3 arm_col = mix(vec3(0.55, 0.20, 0.72), vec3(0.16, 0.42, 0.85), arms);
+	col += arm_col * neb * (0.55 - r * 0.28);
+	// Bright white-gold galactic core.
+	col += vec3(1.0, 0.92, 0.78) * exp(-r * 7.5) * 1.4;
+	// Starfield specks, twinkling.
 	for (int layer = 0; layer < 2; layer++) {
-		vec2 s = suv * (1.0 + float(layer) * 0.7) + vec2(float(layer) * 3.1, t * 0.015);
+		vec2 s = vec2(spin * 3.0 + float(layer) * 9.1, r * 8.0 + float(layer) * 4.3);
 		vec2 cell = floor(s);
-		float h = hash(cell + float(layer) * 17.0);
+		float h = hash(cell + float(layer) * 31.0);
 		vec2 sp = vec2(fract(h * 93.9898), fract(h * 47.4321));
-		float star = step(0.87, h);
+		float star = step(0.90, h);
 		float d = length(s - (cell + sp));
 		float tw = 0.5 + 0.5 * sin(t * (1.0 + h * 3.0) + h * 40.0);
-		col += star * smoothstep(0.35, 0.0, d) * tw * (0.8 + float(layer) * 0.6)
-			* vec3(0.85, 0.9, 1.15);
+		col += star * smoothstep(0.3, 0.0, d) * tw * 0.9 * vec3(0.85, 0.9, 1.15);
 	}
 
-	// ---- Fire-like rim: flickering flame tongues licking the edge ----
-	float flame_noise = sin(yn * 12.0 + t * 4.5) * 0.45
-		+ sin(yn * 23.0 - t * 6.0) * 0.3
-		+ sin(yn * 5.0 + t * 2.2) * 0.25;
-	float rim = 1.0 - smoothstep(0.0, 0.30 + flame_noise * 0.07, edge_dist);
-	vec3 fire = mix(vec3(1.0, 0.5, 0.18), vec3(0.85, 0.25, 1.0),
-		0.5 + 0.5 * sin(yn * 1.5 + t * 0.6));
-	col += rim * fire * (1.0 + flame_noise * 0.5);
-	// Rising smoke-streak highlights just inside the rim.
-	float streak = sin(yn * 30.0 + t * 3.0) * 0.5 + 0.5;
-	col += rim * streak * vec3(0.10, 0.08, 0.14);
-	// Hot white edge line at the very lip of the tear.
-	col += (1.0 - smoothstep(0.0, 0.07, edge_dist)) * vec3(1.3, 1.15, 1.0);
+	// ---- Molten rim: white-hot lip -> gold -> orange -> deep red ----
+	float flick = sin(ang * 11.0 + t * 4.5) * 0.35
+		+ sin(ang * 27.0 - t * 6.0) * 0.25
+		+ vnoise(vec2(ang * 6.0, t * 1.2)) * 0.4;
+	float rim_band = 1.0 - smoothstep(0.0, 0.34 + flick * 0.08, edge);
+	vec3 fire = mix(vec3(1.0, 0.42, 0.12), vec3(1.0, 0.78, 0.35),
+		1.0 - rim_band * 0.6);
+	// White-hot at the very lip, cooling outward.
+	fire = mix(fire, vec3(1.25, 1.1, 0.95), smoothstep(0.06, 0.0, edge));
+	col = mix(col, fire, clamp(rim_band * 1.35, 0.0, 1.0));
+	// Embers clinging to the rim: bright flickering dots.
+	float ember_cell = hash(floor(vec2(ang * 22.0, t * 2.0)) + 5.0);
+	col += step(0.75, ember_cell) * rim_band * vec3(1.1, 0.65, 0.2) * 1.3;
 
-	// ---- Frayed edges: torn threads of reality trailing off the slit ----
-	float fray_zone = (abs(p.x) - half_w) / max(half_w, 0.0001);
-	float threads = sin(yn * 34.0 + t * 1.5) * sin(yn * 6.0 - t * 0.9);
-	float fray = (1.0 - smoothstep(0.0, 1.1, fray_zone))
-		* step(0.45, threads) * (1.0 - abs(yn)) * 0.5;
+	// ---- Light ribbon: pours from the shard's lower point downward ----
+	float ribbon_w = 0.055 + 0.02 * sin(t * 2.0 + yn * 3.0);
+	float ribbon = smoothstep(ribbon_w, 0.0, abs(q.x))
+		* smoothstep(-1.62, -1.0, q.y)   // below the shard's tip
+		* (0.85 + 0.15 * sin(t * 3.0 + q.y * 8.0));
+	col += ribbon * vec3(0.65, 0.85, 1.1) * 0.9;
 
-	// ---- Alpha: opaque inside, flame rim, frayed wisps at the border;
-	// pass-through transparency. Nothing renders beyond the fray. ----
-	float inside = smoothstep(-0.04, 0.13, edge_dist);
-	float alpha = inside + rim * 0.65 + fray * (0.4 + 0.3 * flame_noise);
+	// ---- Alpha: opaque shard, molten rim, ribbon; pass-through when
+	// the player is walking through ----
+	float inside = smoothstep(-0.05, 0.12, edge);
+	float alpha = max(inside, rim_band * 0.85);
+	alpha = max(alpha, ribbon);
+	// Faint frayed wisps just outside the silhouette.
+	float fray = (1.0 - smoothstep(0.0, 0.5, -edge))
+		* step(0.5, sin(ang * 30.0 + t * 1.5)) * 0.18;
+	alpha = max(alpha, fray * inside * 0.0 + fray);
 	alpha *= 1.0 - sway_amt * 0.6;
-	ALBEDO = col + vec3(0.2, 0.1, 0.25) * fray;
-	EMISSION = col * 1.15;
+	ALBEDO = col;
+	EMISSION = col * 1.2;
 	ALPHA = clamp(alpha, 0.0, 1.0);
 }
