@@ -15,8 +15,8 @@
 class_name ForestMap
 extends Node3D
 
-const MUD := Color(0.21, 0.15, 0.09)
-const ROAD := Color(0.30, 0.22, 0.13)
+const MUD := Color(0.13, 0.095, 0.06)
+const ROAD := Color(0.185, 0.135, 0.08)
 const BARK := Color(0.14, 0.09, 0.06)
 const NEEDLE := Color(0.04, 0.09, 0.05)
 const SHRUB := Color(0.06, 0.10, 0.04)
@@ -58,6 +58,7 @@ func _ready() -> void:
 	_build_forest()
 	_build_arena()
 	_build_tear()
+	_build_huntmaster_party()
 
 
 func _physics_process(delta: float) -> void:
@@ -123,28 +124,57 @@ func _box_mesh(size: Vector3, mat: Material) -> BoxMesh:
 
 
 func _build_environment() -> void:
-	# Dark night sky + near-zero base volumetric fog; the forest itself
-	# gets a dense local FogVolume so the mist stays hemmed in there.
+	# Overcast green-grey sky (the concept art's oppressive cover) with
+	# a nebula bleeding through the gaps, plus compatibility-safe
+	# distance fog. A faint moon lights the mist from above.
 	var we := WorldEnvironment.new()
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.01, 0.02, 0.03)
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_mat := ShaderMaterial.new()
+	sky_mat.shader = preload("res://shaders/sky_overcast.gdshader")
+	sky.sky_material = sky_mat
+	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.05, 0.06, 0.08)
+	env.ambient_light_color = Color(0.10, 0.12, 0.13)
 	env.ambient_light_energy = 1.0
 	env.volumetric_fog_enabled = true
 	env.volumetric_fog_density = 0.005
 	env.volumetric_fog_albedo = Color(0.25, 0.3, 0.35)
 	we.environment = env
 	add_child(we)
-	var fv := FogVolume.new()
-	fv.size = Vector3(190, 34, 170)
-	fv.position = Vector3(140, 10, 0)
-	var fm := FogMaterial.new()
-	fm.density = 0.06
-	fm.albedo = Color(0.30, 0.34, 0.38)
-	fv.material = fm
-	add_child(fv)
+	add_to_group("env")
+	# (No FogVolume: "fog" shader volumes are unsupported by the
+	# compatibility renderer and fall back to a giant grey box that
+	# swallows the camera. The mist billboards carry the atmosphere.)
+	# Moonlight: cold, dim, steep — the concept's pale top light.
+	var moon := DirectionalLight3D.new()
+	moon.light_color = Color(0.55, 0.62, 0.68)
+	moon.light_energy = 0.35
+	moon.rotation = Vector3(-0.9, 0.6, 0)
+	moon.shadow_enabled = true
+	add_child(moon)
+	_build_mist()
+
+
+## Drifting mist billboards — big soft quads that sell the thick air
+## (volumetric fog is unavailable in the compatibility renderer).
+func _build_mist() -> void:
+	var mist_shader := preload("res://shaders/mist_quad.gdshader")
+	for i in 16:
+		var m := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(_rng.randf_range(18.0, 34.0), _rng.randf_range(6.0, 10.0))
+		var sm := ShaderMaterial.new()
+		sm.shader = mist_shader
+		sm.set_shader_parameter("drift", _rng.randf_range(0.0, TAU))
+		q.material = sm
+		m.mesh = q
+		m.position = Vector3(_rng.randf_range(60, 200), _rng.randf_range(2.0, 7.0),
+			_rng.randf_range(-70, 70))
+		m.rotation.y = _rng.randf_range(0.0, PI)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(m)
 
 
 func _build_entry_plateau() -> void:
@@ -231,28 +261,28 @@ func _shrub(parent: Node3D, pos: Vector3, r: float, thorny := false) -> void:
 	parent.add_child(body)
 	var cs := CollisionShape3D.new()
 	var sph := SphereShape3D.new()
-	sph.radius = r
+	sph.radius = r * 0.9
 	cs.shape = sph
 	body.add_child(cs)
-	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = r
-	sm.height = r * 1.4
-	sm.material = _mat(THORN if thorny else SHRUB)
-	mi.mesh = sm
-	mi.position.y = r * 0.2
-	body.add_child(mi)
-	# A few spikes on thorn bushes.
-	if thorny:
-		for k in 3:
-			var spike := MeshInstance3D.new()
-			var sb := BoxMesh.new()
-			sb.size = Vector3(0.08, r * 1.6, 0.08)
-			sb.material = _mat(THORN)
-			spike.mesh = sb
-			spike.position = Vector3(_rng.randf_range(-r, r), r * 0.7, _rng.randf_range(-r, r))
-			spike.rotation = Vector3(_rng.randf_range(-0.5, 0.5), 0, _rng.randf_range(-0.5, 0.5))
-			body.add_child(spike)
+	# A cluster of dark needle cones — reads as bramble/thorn from any
+	# angle instead of a smooth dome.
+	var cones := 5 + int(r * 3.0)
+	for k in cones:
+		var cone := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.02
+		cm.bottom_radius = _rng.randf_range(r * 0.22, r * 0.45)
+		cm.height = _rng.randf_range(r * 1.1, r * 2.2)
+		cm.radial_segments = 6
+		cm.material = _mat(THORN if thorny else SHRUB)
+		cone.mesh = cm
+		var ang := TAU * _rng.randf()
+		var rr := _rng.randf_range(0.0, r * 0.6)
+		cone.position = Vector3(cos(ang) * rr, cm.height * 0.4,
+			sin(ang) * rr)
+		cone.rotation = Vector3(_rng.randf_range(-0.35, 0.35), _rng.randf_range(0, PI),
+			_rng.randf_range(-0.35, 0.35))
+		body.add_child(cone)
 
 
 func _fallen_log(pos: Vector3, length := 7.0, yaw := 0.0, tilt := 0.0) -> void:
@@ -307,9 +337,12 @@ func _rock(parent: Node3D, pos: Vector3, r: float, flat := false) -> void:
 		var sm := SphereMesh.new()
 		sm.radius = r
 		sm.height = r * 1.3
-		sm.material = _mat(ROCK)
+		sm.radial_segments = 6 + int(_rng.randf_range(0, 3))
+		sm.rings = 4
+		sm.material = _mat(ROCK if _rng.randf() > 0.4 else Color(0.20, 0.23, 0.19))
 		mi.mesh = sm
 		mi.position.y = -r * 0.25
+		mi.rotation = Vector3(_rng.randf_range(0, PI), _rng.randf_range(0, PI), 0)
 	body.add_child(cs)
 	body.add_child(mi)
 
@@ -445,13 +478,59 @@ func _build_forest() -> void:
 	_fallen_log(Vector3(96, 0.45, road_z(96.0) + 2.5), 5.0, -0.3)
 	_fallen_log(Vector3(150, 0.45, road_z(150.0) + 2.0), 6.5, 0.2)
 	_fallen_log(Vector3(172, 0.45, road_z(172.0) + 3.0), 5.0, -0.1)
+	# Muddy puddles along the road: dark, still, faintly reflective.
+	var puddle_mat := StandardMaterial3D.new()
+	puddle_mat.albedo_color = Color(0.06, 0.08, 0.09)
+	puddle_mat.roughness = 0.08
+	puddle_mat.metallic = 0.35
+	for k in 14:
+		var px := _rng.randf_range(62.0, 196.0)
+		if absf(px - RIVER_X) < 9.0:
+			continue
+		var pd := MeshInstance3D.new()
+		var disc := CylinderMesh.new()
+		disc.top_radius = _rng.randf_range(0.8, 2.0)
+		disc.bottom_radius = disc.top_radius
+		disc.height = 0.02
+		disc.radial_segments = 10
+		disc.material = puddle_mat
+		pd.mesh = disc
+		pd.position = Vector3(px, 0.045, road_z(px) + _rng.randf_range(-1.6, 1.6))
+		add_child(pd)
+	# Old stumps with jagged broken tops.
+	for k in 10:
+		var sx := _rng.randf_range(62.0, 196.0)
+		var sz := road_z(sx) + _rng.randf_range(5.5, 9.0) * (1.0 if _rng.randf() > 0.5 else -1.0)
+		if absf(sx - RIVER_X) < 8.0:
+			continue
+		var stump := MeshInstance3D.new()
+		var sm := CylinderMesh.new()
+		sm.top_radius = _rng.randf_range(0.35, 0.6)
+		sm.bottom_radius = sm.top_radius * 1.25
+		sm.height = _rng.randf_range(0.8, 1.5)
+		sm.radial_segments = 8
+		sm.material = _mat(BARK)
+		stump.mesh = sm
+		stump.position = Vector3(sx, sm.height * 0.5, sz)
+		stump.rotation = Vector3(_rng.randf_range(-0.08, 0.08), 0, _rng.randf_range(-0.08, 0.08))
+		add_child(stump)
+		var top := MeshInstance3D.new()
+		var tm := CylinderMesh.new()
+		tm.top_radius = 0.05
+		tm.bottom_radius = sm.top_radius
+		tm.height = 0.1
+		tm.material = _mat(Color(0.09, 0.06, 0.04))
+		top.mesh = tm
+		top.position = Vector3(0, sm.height * 0.5 + 0.05, 0)
+		stump.add_child(top)
 
 
 func _build_arena() -> void:
-	# Circular clearing in an old impact crater: packed-earth floor ringed
-	# by high, uneven, jagged rock walls (two staggered rings of tilted
-	# slabs + rubble) instead of trees.
-	var floor_mat := _mat(Color(0.26, 0.19, 0.12))
+	# The clearing per the 'Rylm Boss Landscape' concept: packed earth
+	# hemmed by trees and broken rocks, opening onto a CLIFF EDGE on the
+	# east — a sheer drop into a vast misty forest valley (the backdrop
+	# is a painted panorama; falling off kills and returns the player).
+	var floor_mat := _mat(Color(0.14, 0.10, 0.07))
 	var disc := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = ARENA_RADIUS
@@ -461,32 +540,261 @@ func _build_arena() -> void:
 	disc.mesh = cyl
 	disc.position = Vector3(ARENA_CENTER.x, 0.05, ARENA_CENTER.z)
 	add_child(disc)
-	# Two staggered rock rings: tall jagged slabs, random tilt/yaw so the
-	# crater feels broken and ancient, never a smooth circle.
-	for ring in 2:
-		var base_r := ARENA_RADIUS + 2.5 + 2.5 * float(ring)
-		var slots := 16 + ring * 5
-		var a := _rng.randf_range(0.0, 0.3)
-		for k in slots:
-			a += TAU / float(slots) + _rng.randf_range(-0.06, 0.06)
-			var r := base_r + _rng.randf_range(-1.5, 1.5)
-			var pos := Vector3(ARENA_CENTER.x + cos(a) * r, 0.0,
-					ARENA_CENTER.z + sin(a) * r)
-			var h := _rng.randf_range(5.0, 9.5) * (1.0 - 0.25 * float(ring))
-			var w := _rng.randf_range(3.0, 6.0)
-			var d := _rng.randf_range(2.5, 4.5)
-			var slab := _box(self, Vector3(w, h, d),
-					pos + Vector3(0, h * 0.38, 0), _mat(ROCK))
-			slab.rotation = Vector3(
-				_rng.randf_range(-0.12, 0.12),
-				_rng.randf_range(0.0, PI),
-				_rng.randf_range(-0.18, 0.18))
-			# Rubble at the slab's foot.
-			if _rng.randf() < 0.6:
-				_rock(self, pos + Vector3(
-					_rng.randf_range(-2.0, 2.0), -0.4,
-					_rng.randf_range(-2.0, 2.0)),
-					_rng.randf_range(0.7, 1.4))
+	# Broken ring of rocks and dead trees hemming west/north/south.
+	for k in 26:
+		var a := TAU * float(k) / 26.0
+		if cos(a) > 0.45:  # leave the east face open: the cliff
+			continue
+		var r := ARENA_RADIUS + _rng.randf_range(1.0, 6.0)
+		var pos := Vector3(ARENA_CENTER.x + cos(a) * r, 0.0,
+			ARENA_CENTER.z + sin(a) * r)
+		if _rng.randf() < 0.6:
+			var h := _rng.randf_range(14.0, 20.0)
+			_pine(self, pos, h, _rng.randf_range(0.5, 0.8))
+		else:
+			_rock(self, pos, _rng.randf_range(1.2, 2.6))
+	# Scattered dead stumps and rocks across the clearing floor.
+	for k in 9:
+		var a := _rng.randf_range(0.0, TAU)
+		var r := _rng.randf_range(6.0, ARENA_RADIUS - 4.0)
+		var pos := Vector3(ARENA_CENTER.x + cos(a) * r, 0.0,
+			ARENA_CENTER.z + sin(a) * r)
+		if _rng.randf() < 0.5:
+			_rock(self, pos, _rng.randf_range(0.6, 1.3))
+	_build_cliff()
+
+
+func _build_cliff() -> void:
+	# Sheer rock face east of the clearing, dropping 30 m into fog.
+	var lip_x := ARENA_CENTER.x + ARENA_RADIUS + 1.0  # ~232
+	var rock := _mat(Color(0.13, 0.13, 0.15))
+	# The face itself: tall dark slabs, slightly staggered.
+	for k in 7:
+		var z := -84.0 + 24.0 * float(k)
+		var h := _rng.randf_range(26.0, 34.0)
+		var w := _rng.randf_range(2.0, 5.0)
+		_box(self, Vector3(w, h, 26.0), Vector3(lip_x + w * 0.4, -h / 2.0, z),
+			rock, 33, true)
+	# Lip rubble: broken rocks along the edge.
+	for k in 12:
+		var z := _rng.randf_range(-60.0, 60.0)
+		_rock(self, Vector3(lip_x - _rng.randf_range(0.5, 3.0), -0.2, z),
+			_rng.randf_range(0.5, 1.4))
+	# The vast-forest panorama: a huge painted quad hanging in the fog
+	# east of the cliff (receding misty ridges under the overcast).
+	var back := MeshInstance3D.new()
+	# Explicit-UV ArrayMesh (QuadMesh UVs misbehave in the compat
+	# renderer for this shader — two triangles, UVs hand-set).
+	var bq := ArrayMesh.new()
+	var verts := PackedVector3Array([Vector3(-380, 150, 0), Vector3(380, 150, 0),
+		Vector3(-380, -150, 0), Vector3(380, -150, 0)])
+	var uvs := PackedVector2Array([Vector2(0, 0), Vector2(1, 0),
+		Vector2(0, 1), Vector2(1, 1)])
+	var idx := PackedInt32Array([0, 2, 1, 1, 2, 3])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = idx
+	bq.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var bm := ShaderMaterial.new()
+	bm.shader = preload("res://shaders/valley_backdrop.gdshader")
+	bq.surface_set_material(0, bm)
+	back.mesh = bq
+	back.position = Vector3(lip_x + 55.0, 10.0, 0)
+	back.rotation.y = -PI / 2.0  # face west toward the cliff
+	back.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(back)
+	# The vast forest below: REAL 3D silhouette rows descending into
+	# the mist — dark unshaded cones, lighter with distance (fog).
+	var row_specs := [
+		[lip_x + 12.0, -2.5, 0.10, 5.0, 4.0, 7.0],
+		[lip_x + 26.0, -7.0, 0.16, 7.0, 6.0, 10.0],
+		[lip_x + 50.0, -14.0, 0.24, 10.0, 9.0, 15.0],
+		[lip_x + 90.0, -26.0, 0.34, 16.0, 14.0, 22.0],
+	]
+	for rs in row_specs:
+		var rx: float = rs[0]
+		var ry: float = rs[1]
+		var shade: float = rs[2]
+		var spacing: float = rs[3]
+		var hmin: float = rs[4]
+		var hmax: float = rs[5]
+		var z := -170.0
+		while z < 170.0:
+			if _rng.randf() < 0.85:
+				var cone := MeshInstance3D.new()
+				var cm := CylinderMesh.new()
+				cm.top_radius = 0.02
+				cm.bottom_radius = _rng.randf_range(spacing * 0.18, spacing * 0.34)
+				cm.height = _rng.randf_range(hmin, hmax)
+				cm.radial_segments = 7
+				var cmat := StandardMaterial3D.new()
+				cmat.albedo_color = Color(shade, shade + 0.015, shade + 0.02)
+				cmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				cm.material = cmat
+				cone.mesh = cm
+				cone.position = Vector3(rx + _rng.randf_range(-4.0, 4.0),
+					ry + cm.height * 0.5, z)
+				cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(cone)
+			z += spacing
+	# Kill volume below the lip: falling off = death, effigy at the edge.
+	var kill := Area3D.new()
+	kill.position = Vector3(lip_x + 16.0, -16.0, 0)
+	add_child(kill)
+	var ks := CollisionShape3D.new()
+	var kb := BoxShape3D.new()
+	kb.size = Vector3(26.0, 6.0, 340.0)
+	ks.shape = kb
+	kill.add_child(ks)
+	kill.body_entered.connect(_on_fell)
+
+
+func _on_fell(body: Node3D) -> void:
+	if Engine.is_editor_hint() or _player == null or body != _player or _dying:
+		return
+	_dying = true
+	var tree := get_tree()
+	var game := tree.get_first_node_in_group("game") if tree != null else null
+	if game and game.has_method("drown_player"):
+		# The effigy lands at the cliff lip where they went over.
+		var lip := Vector3(ARENA_CENTER.x + ARENA_RADIUS - 2.0, 0.2,
+			clampf(body.global_position.z, -60.0, 60.0))
+		game.drown_player(lip)
+	var timer := tree.create_timer(3.0)
+	timer.timeout.connect(func():
+		_dying = false)
+
+
+func _build_huntmaster_party() -> void:
+	# The Huntmaster's warband staged at the cliff lip — meshes only for
+	# now (AI and combat arrive with the proper enemy pass). Facing west
+	# toward the clearing, as if awaiting the traveler.
+	var base := Vector3(ARENA_CENTER.x + ARENA_RADIUS - 8.0, 0.0, 5.0)
+	_huntmaster(base + Vector3(0, 0, 0))
+	_wolf(base + Vector3(-5.0, 0, -6.5), 0.4)
+	_wolf(base + Vector3(-3.0, 0, 7.5), -0.7)
+	_wolf(base + Vector3(-8.5, 0, 2.0), 0.9)
+	_hunter(base + Vector3(-13.0, 0, -3.5), 0.2)
+	_hunter(base + Vector3(-11.0, 0, 5.5), -0.5)
+
+
+func _huntmaster(base: Vector3) -> void:
+	# Massive black stallion + deathly rider: tricorn, red coat, spear,
+	# pistol at the hip. Facing west (-X): yaw = PI/2.
+	var root := Node3D.new()
+	root.position = base
+	root.rotation.y = PI / 2.0
+	add_child(root)
+	var coat := _mat(Color(0.10, 0.10, 0.11), 0.85)   # stallion black
+	var saddle := _mat(Color(0.09, 0.06, 0.05))
+	var red := _mat(Color(0.34, 0.10, 0.10))
+	var pale := _mat(Color(0.62, 0.58, 0.52))
+	var dark := _mat(Color(0.06, 0.06, 0.07))
+	# Stallion body.
+	_prop(root, Vector3(0, 1.62, 0), Vector3(1.05, 1.15, 2.9), coat)
+	_prop(root, Vector3(0, 2.1, -1.25), Vector3(0.55, 1.0, 0.7), coat, Vector3(0.5, 0, 0))  # neck
+	_prop(root, Vector3(0, 2.62, -1.72), Vector3(0.42, 0.5, 0.95), coat)  # head
+	_prop(root, Vector3(0, 2.95, -1.55), Vector3(0.34, 0.16, 0.7), dark)  # ears/mane crest
+	for i in 4:
+		var sx := 0.38 if i % 2 == 0 else -0.38
+		var sz := -0.95 if i < 2 else 1.0
+		_prop(root, Vector3(sx, 0.78, sz), Vector3(0.26, 1.55, 0.32), coat)
+	_prop(root, Vector3(0, 1.7, 1.62), Vector3(0.14, 0.9, 0.14), coat, Vector3(0.5, 0, 0))  # tail
+	# Saddle blanket.
+	_prop(root, Vector3(0, 2.24, -0.1), Vector3(1.15, 0.16, 1.2), saddle)
+	# Rider.
+	_prop(root, Vector3(0, 2.85, -0.1), Vector3(0.62, 0.85, 0.5), red)  # coat torso
+	_prop(root, Vector3(0, 3.5, -0.1), Vector3(0.3, 0.34, 0.3), pale)  # head
+	var hat := MeshInstance3D.new()
+	var hm := CylinderMesh.new()
+	hm.top_radius = 0.06
+	hm.bottom_radius = 0.46
+	hm.height = 0.26
+	hm.material = dark
+	hat.mesh = hm
+	hat.position = Vector3(0, 3.75, -0.1)
+	root.add_child(hat)
+	for i in 2:
+		var sx := 0.34 if i == 0 else -0.34
+		_prop(root, Vector3(sx, 2.45, -0.12), Vector3(0.24, 0.9, 0.28), dark)  # legs astride
+	# Spear couched in the right hand, angled forward-down.
+	var spear := MeshInstance3D.new()
+	var spm := CylinderMesh.new()
+	spm.top_radius = 0.03
+	spm.bottom_radius = 0.045
+	spm.height = 2.6
+	spm.material = _mat(Color(0.16, 0.12, 0.08))
+	spear.mesh = spm
+	spear.position = Vector3(-0.5, 2.9, -0.55)
+	spear.rotation = Vector3(1.15, 0, 0.25)
+	root.add_child(spear)
+	# Wheel-lock pistol at the hip.
+	_prop(root, Vector3(-0.42, 2.62, -0.3), Vector3(0.09, 0.3, 0.42), dark, Vector3(0.4, 0, 0))
+
+
+func _wolf(pos: Vector3, yaw: float) -> void:
+	var root := Node3D.new()
+	root.position = pos
+	root.rotation.y = yaw
+	add_child(root)
+	var fur := _mat(Color(0.13, 0.11, 0.10), 0.9)
+	# Hunched body: rump high, head low.
+	_prop(root, Vector3(0, 0.72, 0.15), Vector3(0.42, 0.5, 1.15), fur, Vector3(0.18, 0, 0))
+	_prop(root, Vector3(0, 0.6, -0.62), Vector3(0.3, 0.32, 0.42), fur)  # head
+	_prop(root, Vector3(0, 0.52, -0.92), Vector3(0.16, 0.14, 0.3), fur)  # snout
+	for i in 4:
+		var sx := 0.15 if i % 2 == 0 else -0.15
+		var sz := -0.42 if i < 2 else 0.5
+		_prop(root, Vector3(sx, 0.26, sz), Vector3(0.11, 0.52, 0.13), fur)
+	_prop(root, Vector3(0, 0.85, 0.75), Vector3(0.08, 0.5, 0.08), fur, Vector3(0.8, 0, 0))
+
+
+func _hunter(pos: Vector3, yaw: float) -> void:
+	var root := Node3D.new()
+	root.position = pos
+	root.rotation.y = yaw
+	add_child(root)
+	var coat := _mat(Color(0.22, 0.16, 0.10))
+	var dark := _mat(Color(0.07, 0.07, 0.08))
+	for i in 2:
+		var sx := 0.14 if i == 0 else -0.14
+		_prop(root, Vector3(sx, 0.45, 0), Vector3(0.18, 0.9, 0.2), dark)
+	_prop(root, Vector3(0, 1.25, 0), Vector3(0.5, 0.75, 0.34), coat)
+	_prop(root, Vector3(0, 1.82, 0), Vector3(0.26, 0.3, 0.26), _mat(Color(0.55, 0.5, 0.45)))
+	# Cloak: a thin cone behind.
+	var cloak := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.12
+	cm.bottom_radius = 0.55
+	cm.height = 1.1
+	cm.material = dark
+	cloak.mesh = cm
+	cloak.position = Vector3(0, 1.15, 0.18)
+	cloak.rotation.x = 0.16
+	root.add_child(cloak)
+	# Long spear held vertical.
+	var spear := MeshInstance3D.new()
+	var spm := CylinderMesh.new()
+	spm.top_radius = 0.025
+	spm.bottom_radius = 0.04
+	spm.height = 2.4
+	spm.material = _mat(Color(0.16, 0.12, 0.08))
+	spear.mesh = spm
+	spear.position = Vector3(0.34, 1.2, 0.1)
+	root.add_child(spear)
+
+
+## Static prop mesh (no collision — staging visuals only, for now).
+func _prop(parent: Node3D, pos: Vector3, size: Vector3, mat: Material,
+		rot := Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = _box_mesh(size, mat)
+	mi.position = pos
+	mi.rotation = rot
+	parent.add_child(mi)
+	return mi
 
 
 func _build_tear() -> void:

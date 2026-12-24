@@ -106,8 +106,18 @@ var active_tear: Node3D = null
 @onready var tear_cam: Camera3D = $TearCamRig/TearCam
 
 
+## True once the title flow (creator + cutscene placeholder) completes.
+var game_started := false
+
+
 func _ready() -> void:
 	add_to_group("game")
+	# The title screen owns the front door: its flow ends with
+	# game_started = true and the player unfrozen.
+	var TitleScript := preload("res://scripts/title_screen.gd")
+	var title: CanvasLayer = TitleScript.new()
+	add_child(title)
+	title.setup(self)
 	# Body LAYER permanently stays Base (physics + visuals never shift).
 	player.collision_layer = BASE_BIT
 	player.collision_mask = BASE_BIT
@@ -132,6 +142,9 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# The title screen owns input until its flow completes.
+	if not game_started:
+		return
 	# ESC: options <-> inventory <-> close. The game never pauses.
 	if event.is_action_pressed("ui_cancel"):
 		if inv_ui.state == "open":
