@@ -188,6 +188,8 @@ func _build() -> void:
 	# anywhere but Life.
 	_phase_block(self, Vector3(-85.0, 1.6, 0.0), Vector3(1.0, 3.2, 8.2),
 		[RYLM_LIFE], Color(0.2, 0.5, 0.2), true)
+	# A lesson-board by the arch: this room TEACHES the Life gate.
+	_sign(Vector3(-86.5, 1.6, 4.5), "THE LIFE GATE\nPassable in the Real —\nsealed only in Life")
 	# == Corridor B — jumping puzzle (x -82..-76, z -9 .. -60) ==
 	_slab(Vector3(-79.0, 0.0, -15.5), Vector3(6.0, 0.4, 13.0), Color(0.16, 0.15, 0.17))
 	_slab(Vector3(-79.0, WALL_H, -34.5), Vector3(6.0, 0.4, 51.0), Color(0.1, 0.09, 0.11))
@@ -196,24 +198,29 @@ func _build() -> void:
 	# Entry ledge (z -22..-9) and the far ledge (z -60..-56) — the pit
 	# between them (z -56..-22) has NO floor.
 	_slab(Vector3(-79.0, 0.0, -58.0), Vector3(6.0, 0.4, 4.0), Color(0.16, 0.15, 0.17))
+	_sign(Vector3(-80.8, 1.4, -19.5), "TRIAL OF THE PIT\nShift Rylms where the\npath is missing")
 	# Climb-back step stack at the pit's far end (fall near the end can
 	# walk back up; falls mid-pit reset to the start below).
 	_solid(Vector3(-80.9, 0.5, -58.4), Vector3(1.0, 1.0, 2.4), Color(0.2, 0.19, 0.2))
 	_solid(Vector3(-79.9, 1.2, -58.0), Vector3(1.0, 1.4, 2.4), Color(0.2, 0.19, 0.2))
 	_solid(Vector3(-78.9, 1.9, -57.6), Vector3(1.0, 1.8, 2.4), Color(0.2, 0.19, 0.2))
-	# Platforms across the pit; two exist only in one Rylm each.
+	# Platforms across the pit: flat, wide, and close together (the armored
+	# knight has a modest jump). Real platforms alternate with Rylm-only
+	# ones — miss the shift and the gap doubles, so the Rylm does the work.
 	for plat in [
-		[Vector3(-79.0, 1.0, -26.0), 0],
-		[Vector3(-79.0, 1.6, -32.0), RYLM_SUBSTANCE],
-		[Vector3(-79.0, 2.2, -38.0), 0],
-		[Vector3(-79.0, 2.6, -44.0), RYLM_SPIRIT],
-		[Vector3(-79.0, 2.2, -50.0), 0],
-		[Vector3(-79.0, 1.6, -55.0), RYLM_SUBSTANCE],
+		[Vector3(-79.0, 0.2, -25.5), 0],
+		[Vector3(-79.0, 0.6, -29.5), RYLM_SUBSTANCE],
+		[Vector3(-79.0, 0.2, -33.5), 0],
+		[Vector3(-79.0, 0.6, -37.5), RYLM_SPIRIT],
+		[Vector3(-79.0, 0.2, -41.5), 0],
+		[Vector3(-79.0, 0.6, -45.5), RYLM_SUBSTANCE],
+		[Vector3(-79.0, 0.2, -49.5), 0],
+		[Vector3(-79.0, 0.6, -53.5), 0],
 	]:
 		if plat[1] == 0:
-			_solid(plat[0], Vector3(2.4, 0.5, 2.4), Color(0.24, 0.22, 0.25))
+			_solid(plat[0], Vector3(3.0, 0.5, 3.0), Color(0.24, 0.22, 0.25))
 		else:
-			_phase_block(self, plat[0], Vector3(2.4, 0.5, 2.4), [plat[1]],
+			_phase_block(self, plat[0], Vector3(3.0, 0.5, 3.0), [plat[1]],
 				Color(0.35, 0.4, 0.3), true)
 	# == Room 3 — the rotating pillar (x -88..-70, z -79..-61) ==
 	_shell(-79.0, -70.0, 18.0, 18.0, {"S": [[-82.0, -76.0]], "N": [[-82.0, -76.0]]})
@@ -316,6 +323,35 @@ func _physics_process(delta: float) -> void:
 	if p.y < -6.0 and p.z < -18.0 and p.z > -62.0 and absf(p.x + 79.0) < 8.0:
 		_player.global_position = Vector3(-79.0, 1.0, -19.0)
 		_player.velocity = Vector3.ZERO
+
+
+## A wooden lesson-board: post + readable sign for chamber purposes.
+func _sign(pos: Vector3, text: String) -> void:
+	var post := MeshInstance3D.new()
+	var pm := BoxMesh.new()
+	pm.size = Vector3(0.12, 1.4, 0.12)
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.3, 0.22, 0.12)
+	pm.material = wood
+	post.mesh = pm
+	post.position = pos + Vector3(0, -0.7, 0)
+	add_child(post)
+	var board := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(1.5, 0.9, 0.08)
+	bm.material = wood
+	board.mesh = bm
+	board.position = pos + Vector3(0, 0.45, 0)
+	add_child(board)
+	var label := Label3D.new()
+	label.text = text
+	label.modulate = Color(0.95, 0.9, 0.75)
+	label.font_size = 40
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = false
+	label.pixel_size = 0.004
+	label.position = pos + Vector3(0, 0.45, 0.06)
+	add_child(label)
 
 
 ## A wall torch: bracket, an ember-glow flame, and a warm flickering
