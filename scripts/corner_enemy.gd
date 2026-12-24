@@ -15,12 +15,17 @@ extends StaticBody3D
 @export_flags_3d_physics var attack_layers := 1
 
 @export var damage := 5
+## Seconds between damage ticks while the player remains inside the
+## damage volume — standing in (or passing through) the aura re-damages;
+## attacks never make the player invulnerable.
 @export var hit_cooldown := 1.2
 @export var enemy_health := 30
 ## Motes granted to the player when destroyed.
 @export var mote_reward := 60
 
 var dead := false
+var _cooling := false
+var _victim = null  # player whose hitbox is inside the damage volume
 
 @onready var attack_area: Area3D = $AttackArea
 @onready var _mesh: MeshInstance3D = _find_mesh()
@@ -32,8 +37,6 @@ func _find_mesh() -> MeshInstance3D:
 			return child
 	return null
 
-var _cooling := false
-
 
 func _ready() -> void:
 	add_to_group("enemies")
@@ -44,6 +47,7 @@ func _ready() -> void:
 	attack_area.collision_layer = attack_layers
 	attack_area.collision_mask = attack_layers
 	attack_area.area_entered.connect(_on_area_entered)
+	attack_area.area_exited.connect(_on_area_exited)
 
 
 ## Player strikes land here.
@@ -87,14 +91,40 @@ func _die() -> void:
 
 func _on_area_entered(area: Area3D) -> void:
 	if _cooling or dead:
+		# Even while cooling, remember who is inside so the next tick
+		# lands on schedule — being inside the volume always hurts.
+		var v0 := area.get_parent()
+		if _is_valid_victim(v0):
+			_victim = v0
 		return
 	var victim := area.get_parent()
+	if _is_valid_victim(victim):
+		_victim = victim
+		_strike(victim)
+
+
+func _on_area_exited(area: Area3D) -> void:
+	if area.get_parent() == _victim:
+		_victim = null
+
+
+func _is_valid_victim(v) -> bool:
 	# Duck-typed: cross-class_name references need the editor's global
 	# class cache, which headless runs don't build.
-	if victim and victim.has_method("take_damage") and victim.is_in_group("player"):
-		_cooling = true
-		victim.take_damage(damage, global_position)
-		get_tree().create_timer(hit_cooldown).timeout.connect(
-			func(): _cooling = false
-		)
+	return v != null and v.has_method("take_damage") and v.is_in_group("player")
+
+
+## One damage tick; re-arms itself and ticks again the moment the cooldown
+## expires if the victim is STILL inside — attacks never grant immunity,
+## only leaving the volume (or a Rylm shift) avoids damage.
+func _strike(victim) -> void:
+	if dead or not is_instance_valid(victim):
+		_victim = null
+		return
+	_cooling = true
+	victim.take_damage(damage, global_position)
+	get_tree().create_timer(hit_cooldown).timeout.connect(func() -> void:
+		_cooling = false
+		if not dead and _victim != null and is_instance_valid(_victim):
+			_strike(_victim))
 

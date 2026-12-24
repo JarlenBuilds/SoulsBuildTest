@@ -37,7 +37,7 @@ var in_water := false
 ## While in any Rylm the same value again is added on top.
 const LIGHT_DMG := 1
 const HEAVY_DMG := 3
-const HEAVY_CHARGE_TIME := 3.0
+const HEAVY_CHARGE_TIME := 1.95  # full charge, 35% faster than the old 3.0 s
 const HEAVY_MIN_PCT := 0.3
 const LIGHT_WINDUP := 0.12
 const HEAVY_RELEASE_WINDUP := 0.08

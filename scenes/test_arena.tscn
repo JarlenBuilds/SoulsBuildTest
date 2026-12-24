@@ -71,7 +71,7 @@ albedo_color = Color(0.3, 0.06, 0.06, 1)
 size = Vector3(1.2, 2.4, 1.2)
 
 [sub_resource type="SphereShape3D" id="sphere_attack"]
-radius = 2.5
+radius = 1.8
 
 [sub_resource type="BoxMesh" id="mesh_enemy"]
 material = SubResource("mat_enemy")
