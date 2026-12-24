@@ -11,7 +11,7 @@ config/features=PackedStringArray("4.8")
 
 [editor_plugins]
 
-enabled=PackedStringArray("terrain_3d")
+enabled=PackedStringArray("terrain_3d", "modular_builder_en")
 
 [layer_names]
 
