@@ -821,10 +821,38 @@ func _build_magik_page() -> void:
 	art.custom_minimum_size = Vector2(DETAIL_W - 60, 180)
 	art.add_theme_stylebox_override("panel", _slot_style())
 	sv.add_child(art)
+	# Spell cost: two mana bars in a semicircle around the artwork top.
+	var cost_rect := ColorRect.new()
+	cost_rect.material = _spell_cost_material()
+	cost_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cost_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.add_child(cost_rect)
+	magik_detail.set_meta("cost", cost_rect)
 	sv.add_child(_side_label("Name", "", 20))
 	sv.add_child(_side_label("Desc", "", 15))
 	sv.add_child(_side_label("Lore", "", 13))
 	magik_detail.set_meta("art", art)
+
+
+func _spell_cost_material() -> ShaderMaterial:
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shaders/spell_cost.gdshader")
+	return sm
+
+
+## A spell clicked in the Magik list becomes SELECTED; pressing 1-5 then
+## assigns it to that numbered slot.
+var selected_spell: Dictionary = {}
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if state != "open" or player == null or selected_spell.is_empty():
+		return
+	for n in range(1, 6):
+		if event.is_action_pressed("spell_%d" % n):
+			player.assign_spell(selected_spell, n)
+			_refresh_magik()
+			return
 
 
 func _side_label(key: String, text: String, size: int) -> Label:
@@ -850,12 +878,19 @@ func _refresh_magik() -> void:
 		_add_hint(list, "No spells known.")
 	for spell in player.spells:
 		var b := Button.new()
-		b.text = spell.get("name", "?")
+		# Assigned number rides the FAR SIDE of the name.
+		var slot: int = player.spell_slot_of(spell)
+		b.text = spell.get("name", "?") \
+			+ ("    %d" % slot if slot > 0 else "")
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_font_size_override("font_size", 17)
-		b.add_theme_color_override("font_color", PALE)
+		b.add_theme_color_override("font_color",
+			GOLD if spell == selected_spell else PALE)
 		b.add_theme_color_override("font_hover_color", GOLD)
-		b.pressed.connect(_show_spell.bind(spell))
+		b.pressed.connect(func() -> void:
+			selected_spell = spell
+			_show_spell(spell)
+			_refresh_magik())
 		list.add_child(b)
 
 
@@ -863,6 +898,9 @@ func _show_spell(spell: Dictionary) -> void:
 	var art := magik_detail.get_meta("art") as Panel
 	art.add_theme_stylebox_override("panel",
 		_tinted_style(spell.get("art_tint", Color(0.15, 0.2, 0.4))))
+	# The static cost semicircle (two bars) over the artwork.
+	(magik_detail.get_meta("cost") as ColorRect).material.set_shader_parameter(
+		"cost_bars", spell.get("cost", 1.0))
 	for l in _labels_of(magik_detail):
 		match l.get_meta("key"):
 			"Name":

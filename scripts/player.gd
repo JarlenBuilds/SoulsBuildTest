@@ -42,6 +42,15 @@ const DAGGER_LUNGE_SPEED := 9.0
 const HEAVY_CHARGE_TIME := 1.95  # full charge, 35% faster than the old 3.0 s
 const HEAVY_MIN_PCT := 0.3
 const LIGHT_WINDUP := 0.12
+## Attacks cost 5% of max stamina (flat int, so more stamina = more
+## swings), modified by the weapon class. After any attack there is a
+## 0.5 s interval before the next (also scaled by weapon class).
+const ATTACK_STAMINA_PCT := 0.05
+const ATTACK_COOLDOWN := 0.5
+## Weapon classes: stamina-cost and attack-interval multipliers.
+const WEAPON_CLASS_STAM := {"light": 0.5, "finesse": 0.5, "simple": 1.0, "heavy": 1.25}
+const WEAPON_CLASS_CD := {"light": 0.5, "finesse": 1.0, "simple": 1.0, "heavy": 1.25}
+var _attack_cooldown := 0.0
 const HEAVY_RELEASE_WINDUP := 0.08
 const STRIKE_TIME := 0.2
 const LUNGE_SPEED := 4.0
@@ -163,6 +172,7 @@ func make_testing_dagger() -> Dictionary:
 		"lunge": true,
 		"fast_windup": true,
 		"reach": 0.55,
+		"class": "light",
 	}
 
 
@@ -180,7 +190,337 @@ func make_broken_greatsword() -> Dictionary:
 		"icon_shader": "res://shaders/icon_greatsword.gdshader",
 		"tint": Color(0.5, 0.5, 0.55),
 		"w": 3, "h": 1,
+		"class": "heavy",
 	}
+
+
+## --- Magic ---------------------------------------------------------------------
+## Range scale: range 10 crosses the grey sandbox — 5 m per range point.
+const SPELL_RANGE_UNIT := 5.0
+## Five numbered spell slots; active index is the HUD's right box.
+var spell_slots := [null, null, null, null, null]
+var active_spell_index := 0
+var casting: Dictionary = {}  # {"spell", "timer"}
+## Hope (heal-over-time) state.
+var _hope_time := 0.0
+var _hope_rate := 0.0
+var _hope_accum := 0.0  # fractional healing carried between frames
+## Next damage instance reduced by this fraction (Hope's second gift).
+var next_damage_reduct := 0.0
+## Active Rootsheild walls: [{pos, normal, time, node}] — blocks damage
+## arriving from the wall's outward side.
+var active_walls: Array = []
+## Projectile script for bolt/shard.
+const SpellProjectile := preload("res://scripts/spell_projectile.gd")
+
+
+func active_spell():
+	return spell_slots[active_spell_index]
+
+
+## Assign a spell to a numbered slot (1-5); clears the slot's old spell.
+func assign_spell(spell: Dictionary, slot_1to5: int) -> void:
+	var idx: int = clampi(slot_1to5, 1, 5) - 1
+	# Unassign from any other slot first.
+	for i in spell_slots.size():
+		if spell_slots[i] == spell:
+			spell_slots[i] = null
+	spell_slots[idx] = spell
+
+
+func spell_slot_of(spell) -> int:
+	for i in spell_slots.size():
+		if spell_slots[i] == spell:
+			return i + 1
+	return 0
+
+
+## Begin casting the active spell (right mouse button). Consumes mana
+## when the cast completes; range/damage resolve per the spell data.
+func try_cast() -> void:
+	if not casting.is_empty() or _attack_state != "" or not is_on_floor():
+		return
+	var spell = active_spell()
+	if spell == null:
+		return
+	var cost: float = spell.get("cost", 1.0) * MANA_BAR
+	if mana < cost:
+		return
+	casting = {"spell": spell, "timer": spell.get("cast_time", 0.5)}
+
+
+func _update_cast(delta: float) -> void:
+	if casting.is_empty():
+		return
+	casting["timer"] -= delta
+	if casting["timer"] > 0.0:
+		return
+	var spell: Dictionary = casting["spell"]
+	casting = {}
+	var cost: float = spell.get("cost", 1.0) * MANA_BAR
+	if mana < cost:
+		return
+	mana = maxf(mana - cost, 0.0)
+	_regen_delay = MANA_REGEN_DELAY
+	mana_changed.emit(mana)
+	_resolve_spell(spell)
+
+
+func _resolve_spell(spell: Dictionary) -> void:
+	match spell.get("effect", ""):
+		"projectile":
+			_launch_projectile(spell)
+		"nova":
+			_nova(spell)
+		"heal":
+			_cast_hope(spell)
+		"wall":
+			_cast_rootsheild(spell)
+
+
+## Aim: camera forward, or toward the lock target when locked on.
+func _aim_dir() -> Vector3:
+	var game := get_tree().get_first_node_in_group("game")
+	if game and game.get("lock_target") != null and is_instance_valid(game.lock_target):
+		var d: Vector3 = game.lock_target.global_position - global_position
+		d.y = 0.0
+		return d.normalized() if d.length() > 0.01 else -global_transform.basis.z
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		var f := -cam.global_transform.basis.z
+		return f.normalized() if f.length() > 0.01 else -global_transform.basis.z
+	return -global_transform.basis.z
+
+
+func _launch_projectile(spell: Dictionary) -> void:
+	var dir := _aim_dir()
+	var p := Area3D.new()
+	p.set_script(SpellProjectile)
+	p.collision_layer = 0
+	p.collision_mask = 1  # physical bodies on Base
+	var cs := CollisionShape3D.new()
+	var sph := SphereShape3D.new()
+	sph.radius = 0.35
+	cs.shape = sph
+	p.add_child(cs)
+	var m := MeshInstance3D.new()
+	var mm := SphereMesh.new()
+	mm.radius = 0.22
+	mm.height = 0.44
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = spell.get("proj_tint", Color(0.5, 0.4, 0.9))
+	mat.emission_enabled = true
+	mat.emission = spell.get("proj_tint", Color(0.5, 0.4, 0.9))
+	mm.material = mat
+	m.mesh = mm
+	p.add_child(m)
+	get_parent().add_child(p)
+	p.setup(global_position + Vector3.UP * 1.3 + dir * 0.8, dir,
+		spell.get("damage", 0), spell.get("range", 5) * SPELL_RANGE_UNIT,
+		spell.get("school", "Void"), get_tree().get_first_node_in_group("game").lock_target
+			if get_tree().get_first_node_in_group("game") else null,
+		spell.get("keywords", []).has("Homing"),
+		spell.get("keywords", []).has("Pierce"))
+
+
+## Necrotic Wave: an instant sphere of death around the caster.
+func _nova(spell: Dictionary) -> void:
+	var radius: float = spell.get("range", 3) * SPELL_RANGE_UNIT
+	var dmg: int = spell.get("damage", 0)
+	for body in get_tree().get_nodes_in_group("enemies"):
+		if not body.has_method("take_damage"):
+			continue
+		# Rylm-school immunity: never harm a Death-aligned being with
+		# Death magik (hook for future Rylm-bound enemies).
+		if body.get("rylm_alignment") == spell.get("school", ""):
+			continue
+		if body.global_position.distance_to(global_position) <= radius:
+			body.take_damage(dmg, global_position)
+	# Visual: a quick expanding green ring.
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.3
+	tm.outer_radius = radius
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.2, 0.7, 0.3)
+	mat.emission_enabled = true
+	mat.emission = Color(0.2, 0.7, 0.3)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	tm.material = mat
+	ring.mesh = tm
+	ring.position = global_position + Vector3.UP * 0.4
+	get_parent().add_child(ring)
+	var tw := create_tween()
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.7)
+	tw.tween_callback(ring.queue_free)
+
+
+## Hope: heal 10% of max health over 5 s; the next damage instance is
+## reduced by 25%. A faint golden glow wraps the player meanwhile.
+func _cast_hope(spell: Dictionary) -> void:
+	_hope_time = 5.0
+	_hope_rate = max_health * 0.1 / 5.0
+	next_damage_reduct = 0.25
+	if model and model.get("mat_cloth") != null:
+		var mat: StandardMaterial3D = model.mat_cloth
+		mat.emission_enabled = true
+		mat.emission = Color(0.8, 0.65, 0.2) * 0.5
+
+
+func _update_hope(delta: float) -> void:
+	if _hope_time <= 0.0:
+		return
+	_hope_time -= delta
+	# Fractional healing accumulates so int() never eats it.
+	_hope_accum += _hope_rate * delta
+	if _hope_accum >= 1.0:
+		health = mini(health + int(_hope_accum), max_health)
+		_hope_accum = fmod(_hope_accum, 1.0)
+		health_changed.emit(health, max_health)
+	if _hope_time <= 0.0 and model and model.get("mat_cloth") != null:
+		model.mat_cloth.emission_enabled = false
+
+
+## Rootsheild: roots the caster for the cast, then raises a vine wall
+## ahead that blocks damage from that direction for 5 s and pricks
+## anything it touches (1 dmg per tick).
+func _cast_rootsheild(spell: Dictionary) -> void:
+	var fwd := _aim_dir()
+	var wall_pos := global_position + fwd * 4.0
+	# The wall: a vine slab with real collision (blocks enemy bodies).
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 1
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(3.0, 2.4, 0.4)
+	cs.shape = box
+	body.add_child(cs)
+	var m := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(3.0, 2.4, 0.4)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.15, 0.35, 0.12)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.material = mat
+	m.mesh = bm
+	body.add_child(m)
+	body.position = wall_pos + Vector3.UP * 1.2
+	get_parent().add_child(body)
+	body.look_at(body.position + fwd)
+	var wall := {"pos": wall_pos + Vector3.UP * 1.2,
+		"normal": fwd, "time": 5.0, "node": body, "tick": 0.5}
+	active_walls.append(wall)
+	# Vine tick damage: a small area around the wall pricks enemies.
+	var area := Area3D.new()
+	area.collision_layer = 0
+	area.collision_mask = 1
+	var acs := CollisionShape3D.new()
+	var asph := SphereShape3D.new()
+	asph.radius = 1.9
+	acs.shape = asph
+	area.add_child(acs)
+	body.add_child(area)
+	area.body_entered.connect(func(b) -> void:
+		if b != self and b.has_method("take_damage") and wall["time"] > 0.0:
+			b.take_damage(1, wall_pos))
+	var tw := create_tween().set_loops(10)
+	tw.tween_interval(0.5)
+	tw.tween_callback(func() -> void:
+		if wall["time"] > 0.0:
+			for b in area.get_overlapping_bodies():
+				if b != self and b.has_method("take_damage"):
+					b.take_damage(1, wall_pos))
+
+
+## Walls tick down and dissolve when their 5 s is up.
+func _update_walls(delta: float) -> void:
+	for i in range(active_walls.size() - 1, -1, -1):
+		var wall: Dictionary = active_walls[i]
+		wall["time"] -= delta
+		if wall["time"] <= 0.0:
+			var node: Node3D = wall["node"]
+			var tw := create_tween()
+			tw.tween_property(node, "position:y", node.position.y - 2.4, 1.2)
+			tw.parallel().tween_property(node, "visible", false, 0.0).set_delay(1.2)
+			tw.tween_callback(node.queue_free)
+			active_walls.remove_at(i)
+
+
+## --- First spellbook ------------------------------------------------------------
+func make_spells() -> Array:
+	return [
+		{
+			"name": "Magika Bolt",
+			"school": "Void",
+			"cost": 0.5, "cast_time": 0.4, "range": 10,
+			"damage": 10, "damage_type": "standard",
+			"keywords": [], "effect": "projectile",
+			"art_tint": Color(0.4, 0.3, 0.8),
+			"proj_tint": Color(0.6, 0.45, 1.0),
+			"description": "A simple bolt of raw magik sculpted and "
+				+ "launched as a projectile.",
+			"lore": "Before the Rylms were charted, all magik was Void. "
+				+ "It is the ink, and every spell a word written with it.",
+		},
+		{
+			"name": "Necrotic Wave",
+			"school": "Death",
+			"cost": 1.0, "cast_time": 0.6, "range": 3,
+			"damage": 4, "damage_type": "death",
+			"keywords": [], "effect": "nova",
+			"art_tint": Color(0.1, 0.25, 0.15),
+			"description": "A pulse of death that disrupts life around "
+				+ "the caster, as detested as it is all things must "
+				+ "eventually die.",
+			"lore": "Gravediggers whistle while they work, it keeps the "
+				+ "wave from listening for them.",
+		},
+		{
+			"name": "Shard Strike",
+			"school": "Physical",
+			"cost": 1.0, "cast_time": 0.5, "range": 10,
+			"damage": 10, "damage_type": "standard",
+			"keywords": ["Homing"], "effect": "projectile",
+			"art_tint": Color(0.45, 0.35, 0.2),
+			"proj_tint": Color(0.8, 0.6, 0.3),
+			"description": "Physical magic that manipulates the seen "
+				+ "world, this spell gathers dust and loose dirt before "
+				+ "hardening it into a piercing spike that is launched "
+				+ "at the target.",
+			"lore": "The earth resents being asked to fly, so it takes "
+				+ "its resentment out on whatever it lands on.",
+		},
+		{
+			"name": "Hope",
+			"school": "Spiritual",
+			"cost": 0.5, "cast_time": 0.8, "range": 1,
+			"damage": 0, "damage_type": "",
+			"keywords": [], "effect": "heal",
+			"art_tint": Color(0.85, 0.75, 0.4),
+			"description": "Fleeting and ephemeral, the swelling "
+				+ "sensation of hope fills all living things in time. "
+				+ "Restores 10% health over 5 s; the next instance of "
+				+ "damage is reduced by 25%.",
+			"lore": "It costs so little and is so hard to hold onto. "
+				+ "Perhaps that is the lesson of the Spiritual Rylm.",
+		},
+		{
+			"name": "Rootsheild",
+			"school": "Life",
+			"cost": 1.0, "cast_time": 0.5, "range": 1,
+			"damage": 1, "damage_type": "physical",
+			"keywords": [], "effect": "wall",
+			"art_tint": Color(0.2, 0.5, 0.2),
+			"description": "The living world is a complex microcosm of "
+				+ "carefully balanced aspects, it is no surprise then "
+				+ "that Life is the most disruptive of magiks. Roots "
+				+ "the caster for 0.5 s, then raises a vine wall that "
+				+ "blocks damage from that direction for 5 s.",
+			"lore": "Ask a grove for shelter and it will ask what you "
+				+ "have done for the soil lately.",
+		},
+	]
 
 
 ## --- Equipment & status effects ----------------------------------------------
@@ -460,6 +800,7 @@ func _ready() -> void:
 	apply_stats()
 	# Starter gear for testing the bag and equipping.
 	_starter_items()
+	spells.assign(make_spells())
 	# Attack volume: a sphere in front of the body, monitored only during
 	# the strike frames. Detects physical bodies on Base.
 	attack_volume = Area3D.new()
@@ -476,23 +817,44 @@ func _ready() -> void:
 	attack_volume.body_entered.connect(_on_attack_body)
 
 
+## The active weapon's class (light/finesse/simple/heavy); Fists = simple.
+func weapon_class() -> String:
+	var wclass: String = active_weapon_item().get("class", "simple")
+	return wclass if wclass in WEAPON_CLASS_STAM else "simple"
+
+
+## Stamina cost of the next attack: 5% of max stamina as a flat int,
+## scaled by weapon class.
+func attack_stamina_cost() -> int:
+	return maxi(1, int(round(max_stamina * ATTACK_STAMINA_PCT
+		* WEAPON_CLASS_STAM[weapon_class()])))
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not input_enabled:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
-			if _attack_state == "" and is_on_floor():
+			if _attack_state == "" and is_on_floor() and _attack_cooldown <= 0.0:
 				if event.ctrl_pressed:
-					_begin_charge()
-				else:
+					if stamina >= attack_stamina_cost():
+						_begin_charge()
+				elif stamina >= attack_stamina_cost():
 					_begin_attack("light", weapon_strike_damage("light"))
 		elif _attack_state == "charge":
 			# Button released: the heavy swings almost immediately.
 			_release_heavy()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT \
+			and event.pressed and input_enabled:
+		try_cast()
 
 
 func _physics_process(delta: float) -> void:
 	_dash_cd = maxf(_dash_cd - delta, 0.0)
+	_attack_cooldown = maxf(_attack_cooldown - delta, 0.0)
+	_update_hope(delta)
+	_update_cast(delta)
+	_update_walls(delta)
 	# Heavier gravity: armored characters should fall like they weigh something.
 	velocity.y += get_gravity().y * GRAVITY_MULT * delta
 
@@ -554,7 +916,6 @@ func _physics_process(delta: float) -> void:
 
 func _begin_attack(kind: String, dmg: int) -> void:
 	_attack_kind = kind
-	# Might scales physical damage (might 2 = current values).
 	_attack_damage = maxi(1, int(round(float(dmg) * might_damage_mult()))) \
 		if active_weapon_item().is_empty() else dmg
 	_attack_state = "windup"
@@ -564,6 +925,9 @@ func _begin_attack(kind: String, dmg: int) -> void:
 		windup *= 0.5
 	_attack_timer = windup
 	_attack_hits.clear()
+	# Stamina drain + attack interval, scaled by the weapon class.
+	_use_stamina(float(attack_stamina_cost()))
+	_attack_cooldown = ATTACK_COOLDOWN * WEAPON_CLASS_CD[weapon_class()]
 
 
 func _begin_charge() -> void:
@@ -678,6 +1042,15 @@ func _start_dash() -> void:
 func take_damage(amount: int, from_position: Vector3) -> void:
 	if is_dead:
 		return
+	# Rootsheild walls block damage arriving from their outward side.
+	for wall in active_walls:
+		if wall["time"] > 0.0 \
+				and (from_position - wall["pos"]).dot(wall["normal"]) > 0.0:
+			return
+	# Hope's second gift: the next damage instance is reduced by 25%.
+	if next_damage_reduct > 0.0:
+		amount = maxi(1, int(round(float(amount) * (1.0 - next_damage_reduct))))
+		next_damage_reduct = 0.0
 	health = maxi(health - amount, 0)
 	health_changed.emit(health, max_health)
 	if health <= 0:

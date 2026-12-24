@@ -79,6 +79,7 @@ var inv_ui
 ## Equipment slots UI (bottom-left): weapon box + spell box.
 var equip_weapon_box: Panel
 var weapon_caption: Label
+var spell_caption: Label
 ## Pause between weapon swaps (wheel spam guard; room for a swap anim).
 const WEAPON_SWAP_COOLDOWN := 2.0
 var _swap_cd := 0.0
@@ -141,6 +142,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if mode != Mode.IN_GAME or not player.input_enabled:
 		return
+	# Number keys 1-5: swap the active spell (HUD right box).
+	for n in range(1, 6):
+		if event.is_action_pressed("spell_%d" % n):
+			player.active_spell_index = n - 1
+			_update_spell_caption()
 	# Mouse wheel: swap weapons (2 s pause between swaps — room for a swap
 	# animation later, and no white-flash spam).
 	if event is InputEventMouseButton and event.pressed \
@@ -310,9 +316,18 @@ func _build_equip_ui() -> void:
 	fist.set_anchors_preset(Control.PRESET_FULL_RECT)
 	fist.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	equip_weapon_box.add_child(fist)
-	_equip_caption(hud, 12.0, "Fists")
+	weapon_caption = _equip_caption(hud, 12.0, "Fists")
 	var spell_box := _equip_box(hud, 104.0, Color(0.02, 0.03, 0.08, 0.55))
-	_equip_caption(hud, 104.0, "")
+	spell_caption = _equip_caption(hud, 104.0, "—")
+	_update_spell_caption()
+
+
+## The HUD right box shows the active spell (or the em-dash when empty).
+func _update_spell_caption() -> void:
+	if spell_caption == null:
+		return
+	var spell = player.active_spell()
+	spell_caption.text = spell.get("name", "—") if spell != null else "—"
 
 
 func _update_weapon_caption() -> void:
@@ -353,7 +368,7 @@ func _equip_box(parent: Node, x: float, bg: Color) -> Panel:
 	return box
 
 
-func _equip_caption(parent: Node, x: float, text: String) -> void:
+func _equip_caption(parent: Node, x: float, text: String) -> Label:
 	var cap := Panel.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.02, 0.03, 0.08, 0.55)
@@ -380,7 +395,8 @@ func _equip_caption(parent: Node, x: float, text: String) -> void:
 		l.add_theme_color_override("font_color", Color(0.92, 0.90, 0.82))
 		l.set_anchors_preset(Control.PRESET_FULL_RECT)
 		cap.add_child(l)
-		weapon_caption = l
+		return l
+	return null
 
 
 func _fist_material() -> ShaderMaterial:
