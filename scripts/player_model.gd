@@ -137,13 +137,15 @@ func _process(delta: float) -> void:
 	var on_floor: bool = player.is_on_floor()
 
 	# Face movement direction; while attacking face the camera's forward.
+	# NOTE: the model's visual front is its local -Z, so add PI — without
+	# it the knight walks backwards, staring into the camera.
 	var face_dir := flat
-	if _attack_timer > 0.0:
+	if _attack_timer > 0.0 or player.get("_attack_state") == "charge":
 		var cam := get_viewport().get_camera_3d()
 		if cam:
 			face_dir = -cam.global_transform.basis.z
 	if face_dir.length() > 0.2:
-		var target_yaw := atan2(face_dir.x, face_dir.z)
+		var target_yaw := atan2(face_dir.x, face_dir.z) + PI
 		rotation.y = lerp_angle(rotation.y, target_yaw, 10.0 * delta)
 
 	# --- Pose layers (later layers override earlier ones) ---
@@ -188,7 +190,13 @@ func _process(delta: float) -> void:
 		arm_r = 0.9
 
 	# Attack swing overrides the right arm (and adds torso twist).
-	if _attack_timer > 0.0:
+	if player.get("_attack_state") == "charge":
+		# Heavy wind-up: arm rises progressively, trembling as it charges.
+		var frac: float = clampf(player._charge_timer / player.HEAVY_CHARGE_TIME, 0.0, 1.0)
+		arm_r = -0.3 - 1.9 * frac + sin(t * 34.0) * 0.025 * frac
+		elbow_bend = 1.2 - 0.3 * frac
+		torso_pitch += 0.22 * frac
+	elif _attack_timer > 0.0:
 		_attack_timer -= delta
 		var u := 1.0 - _attack_timer / _attack_dur  # 0..1 swing progress
 		if _attack_kind == "light":
@@ -198,7 +206,7 @@ func _process(delta: float) -> void:
 			elbow_bend = 0.9 - thrust * 0.7
 			torso_pitch += thrust * 0.15
 		else:
-			# Heavy: big overhead smash.
+			# Heavy: released smash downward.
 			var lift := smoothstep(0.0, 0.35, u) * (1.0 - smoothstep(0.6, 1.0, u))
 			arm_r = -2.2 * lift
 			elbow_bend = 1.2 - lift * 0.4
@@ -224,7 +232,8 @@ func _on_attack_started(kind: String) -> void:
 	_spawn_slash(kind, _attack_dur)
 
 
-## Crescent slash arc in front of the character, sweeping with the punch.
+## Crescent slash arc ahead of the character, parented to the model so
+## it follows the knight's facing (away from the camera).
 func _spawn_slash(kind: String, dur: float) -> void:
 	var mi := MeshInstance3D.new()
 	var q := QuadMesh.new()
@@ -234,8 +243,8 @@ func _spawn_slash(kind: String, dur: float) -> void:
 	var sm := ShaderMaterial.new()
 	sm.shader = preload("res://shaders/slash.gdshader")
 	mi.material_override = sm
-	mi.position = Vector3(0, 1.25, -0.9)
-	mi.rotation = Vector3(PI * 0.5, PI, 0)  # lie flat, face up-forward
+	mi.position = Vector3(0, 1.25, -0.95)
+	mi.rotation = Vector3(PI * 0.5, 0, 0)  # lie flat, facing up-forward
 	if kind == "light":
 		mi.rotate_object_local(Vector3(0, 0, 1), -0.6)
 	add_child(mi)

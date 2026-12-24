@@ -72,11 +72,18 @@ void fragment() {
 	// Hot white edge line at the very lip of the tear.
 	col += (1.0 - smoothstep(0.0, 0.07, edge_dist)) * vec3(1.3, 1.15, 1.0);
 
-	// ---- Alpha: opaque inside, flame edge; pass-through transparency ----
+	// ---- Frayed edges: torn threads of reality trailing off the slit ----
+	float fray_zone = (abs(p.x) - half_w) / max(half_w, 0.0001);
+	float threads = sin(yn * 34.0 + t * 1.5) * sin(yn * 6.0 - t * 0.9);
+	float fray = (1.0 - smoothstep(0.0, 1.1, fray_zone))
+		* step(0.45, threads) * (1.0 - abs(yn)) * 0.5;
+
+	// ---- Alpha: opaque inside, flame rim, frayed wisps at the border;
+	// pass-through transparency. Nothing renders beyond the fray. ----
 	float inside = smoothstep(-0.04, 0.13, edge_dist);
-	float alpha = inside + rim * 0.65;
+	float alpha = inside + rim * 0.65 + fray * (0.4 + 0.3 * flame_noise);
 	alpha *= 1.0 - sway_amt * 0.6;
-	ALBEDO = col;
+	ALBEDO = col + vec3(0.2, 0.1, 0.25) * fray;
 	EMISSION = col * 1.15;
 	ALPHA = clamp(alpha, 0.0, 1.0);
 }

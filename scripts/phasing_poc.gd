@@ -99,7 +99,7 @@ func _ready() -> void:
 	player.motes_changed.connect(_on_motes_changed)
 	tear_menu.exit_requested.connect(_exit_tear)
 	tear_menu.host = self
-	mote_label.text = "Motes: %d" % player.motes
+	mote_label.text = str(player.motes)
 	last_tear = get_tree().get_first_node_in_group("tears")
 	_apply_rylm(Rylm.REAL)
 	lock_marker.visible = false
@@ -236,7 +236,7 @@ func orbit_tear_camera(delta: float) -> void:
 
 
 func _on_motes_changed(new_motes: int) -> void:
-	mote_label.text = "Motes: %d" % new_motes
+	mote_label.text = str(new_motes)
 
 
 # --- HUD --------------------------------------------------------------------

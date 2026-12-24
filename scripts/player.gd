@@ -31,12 +31,16 @@ var input_enabled := true
 ## ground control and jumps are suspended, the current owns the movement.
 var in_water := false
 
-## Attacks: light punch (1 dmg) and heavy (3 dmg, charged). While in any
-## Rylm the same value again is added on top (Rylm-empowered strikes).
+## Attacks: light punch (1 dmg) and heavy (3 dmg at full charge).
+## Heavy: Ctrl+click starts a wind-up charge; release (or 3 s cap) swings.
+## Damage scales with hold time — 100% at 3 s, 30% on a brief press.
+## While in any Rylm the same value again is added on top.
 const LIGHT_DMG := 1
 const HEAVY_DMG := 3
+const HEAVY_CHARGE_TIME := 3.0
+const HEAVY_MIN_PCT := 0.3
 const LIGHT_WINDUP := 0.12
-const HEAVY_WINDUP := 0.6
+const HEAVY_RELEASE_WINDUP := 0.08
 const STRIKE_TIME := 0.2
 const LUNGE_SPEED := 4.0
 ## Strike volume sits this far ahead of the body center, past the capsule
@@ -141,10 +145,12 @@ var _dash_cd := 0.0
 var _knockback_timer := 0.0
 var _flash_tween: Tween
 
-## Attack state: "" idle / "windup" / "strike".
+## Attack state: "" idle / "charge" / "windup" / "strike".
 var _attack_state := ""
 var _attack_kind := ""
 var _attack_timer := 0.0
+var _charge_timer := 0.0
+var _attack_damage := 0
 var _attack_hits: Array = []
 var attack_volume: Area3D
 
@@ -174,9 +180,16 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not input_enabled:
 		return
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT \
-			and event.pressed and _attack_state == "" and is_on_floor():
-		_begin_attack("heavy" if event.ctrl_pressed else "light")
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			if _attack_state == "" and is_on_floor():
+				if event.ctrl_pressed:
+					_begin_charge()
+				else:
+					_begin_attack("light", LIGHT_DMG)
+		elif _attack_state == "charge":
+			# Button released: the heavy swings almost immediately.
+			_release_heavy()
 
 
 func _physics_process(delta: float) -> void:
@@ -237,15 +250,37 @@ func _physics_process(delta: float) -> void:
 
 ## --- Attacks ---------------------------------------------------------------
 
-func _begin_attack(kind: String) -> void:
+func _begin_attack(kind: String, dmg: int) -> void:
 	_attack_kind = kind
+	_attack_damage = dmg
 	_attack_state = "windup"
-	_attack_timer = HEAVY_WINDUP if kind == "heavy" else LIGHT_WINDUP
+	_attack_timer = HEAVY_RELEASE_WINDUP if kind == "heavy" else LIGHT_WINDUP
 	_attack_hits.clear()
+
+
+func _begin_charge() -> void:
+	_attack_kind = "heavy"
+	_attack_state = "charge"
+	_charge_timer = 0.0
+	_attack_hits.clear()
+
+
+## Release the charged heavy: damage scales with how long it was held
+## (30% on a tap, 100% at the 3 s cap), then a quick windup to the swing.
+func _release_heavy() -> void:
+	var frac := clampf(_charge_timer / HEAVY_CHARGE_TIME, 0.0, 1.0)
+	var pct := HEAVY_MIN_PCT + (1.0 - HEAVY_MIN_PCT) * frac
+	_begin_attack("heavy", maxi(1, int(round(HEAVY_DMG * pct))))
 
 
 func _update_attack(delta: float) -> void:
 	if _attack_state == "":
+		return
+	if _attack_state == "charge":
+		_charge_timer += delta
+		if _charge_timer >= HEAVY_CHARGE_TIME + 0.2:
+			# Held past full charge: auto-release at 100%.
+			_release_heavy()
 		return
 	_attack_timer -= delta
 	if _attack_state == "windup" and _attack_timer <= 0.0:
@@ -274,9 +309,8 @@ func _on_attack_body(body: Node3D) -> void:
 		return
 	if body.has_method("take_damage"):
 		_attack_hits.append(body)
-		var base := HEAVY_DMG if _attack_kind == "heavy" else LIGHT_DMG
 		# Rylm-empowered: the same value again on top while shifted.
-		var dmg := base * (2 if rylm > 0 else 1)
+		var dmg := _attack_damage * (2 if rylm > 0 else 1)
 		body.take_damage(dmg, global_position)
 
 

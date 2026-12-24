@@ -162,6 +162,9 @@ func _build_road() -> void:
 	# to the arena. Slightly lighter, textured mud.
 	var road_mat := _mud_material(ROAD)
 	for i in range(60, 200, 4):
+		# Skip segments over the river — no phantom walkways above water.
+		if absf(float(i) + 2.0 - RIVER_X) < 6.0:
+			continue
 		var z := road_z(float(i))
 		var seg := MeshInstance3D.new()
 		seg.mesh = _box_mesh(Vector3(4.6, 0.06, 5.4), road_mat)
@@ -241,19 +244,19 @@ func _shrub(parent: Node3D, pos: Vector3, r: float, thorny := false) -> void:
 			body.add_child(spike)
 
 
-func _fallen_log(pos: Vector3, length := 7.0, yaw := 0.0) -> void:
+func _fallen_log(pos: Vector3, length := 7.0, yaw := 0.0, tilt := 0.0) -> void:
 	var body := StaticBody3D.new()
 	body.position = pos
-	body.rotation = Vector3(0, yaw, 0)
+	body.rotation = Vector3(0, yaw, tilt)
 	body.collision_layer = 33
 	body.collision_mask = 0
 	add_child(body)
+	# FLAT-TOP box collision so players can balance and walk the log,
+	# instead of rolling off a rounded cylinder surface.
 	var cs := CollisionShape3D.new()
-	var cyl := CylinderShape3D.new()
-	cyl.radius = 0.45
-	cyl.height = length
-	cs.shape = cyl
-	cs.rotation = Vector3(PI / 2, 0, 0)  # lie along X
+	var box := BoxShape3D.new()
+	box.size = Vector3(length, 0.9, 0.8)
+	cs.shape = box
 	body.add_child(cs)
 	var mi := MeshInstance3D.new()
 	var m := CylinderMesh.new()
@@ -266,24 +269,37 @@ func _fallen_log(pos: Vector3, length := 7.0, yaw := 0.0) -> void:
 	body.add_child(mi)
 
 
-func _rock(parent: Node3D, pos: Vector3, r: float) -> void:
+func _rock(parent: Node3D, pos: Vector3, r: float, flat := false) -> void:
 	var body := StaticBody3D.new()
 	body.position = pos
 	body.collision_layer = 33
 	body.collision_mask = 0
 	parent.add_child(body)
 	var cs := CollisionShape3D.new()
-	var sph := SphereShape3D.new()
-	sph.radius = r
-	cs.shape = sph
-	body.add_child(cs)
 	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = r
-	sm.height = r * 1.3
-	sm.material = _mat(ROCK)
-	mi.mesh = sm
-	mi.position.y = -r * 0.25
+	if flat:
+		# Flat-topped boulder: cylinder collision + mesh, standable.
+		var cyl := CylinderShape3D.new()
+		cyl.radius = r
+		cyl.height = r * 1.6
+		cs.shape = cyl
+		var cm := CylinderMesh.new()
+		cm.top_radius = r * 0.9
+		cm.bottom_radius = r * 1.1
+		cm.height = r * 1.6
+		cm.material = _mat(ROCK)
+		mi.mesh = cm
+	else:
+		var sph := SphereShape3D.new()
+		sph.radius = r
+		cs.shape = sph
+		var sm := SphereMesh.new()
+		sm.radius = r
+		sm.height = r * 1.3
+		sm.material = _mat(ROCK)
+		mi.mesh = sm
+		mi.position.y = -r * 0.25
+	body.add_child(cs)
 	body.add_child(mi)
 
 
@@ -328,12 +344,19 @@ func _build_river() -> void:
 	pcs.shape = pbox
 	pane.add_child(pcs)
 	pane.body_entered.connect(_on_death_pane)
-	# Stepping stones at the road crossing + a fallen-tree crossing a
-	# little downstream.
+	# Stepping stones at the road crossing.
 	var rz := road_z(RIVER_X)
 	for k in 6:
 		_rock(self, Vector3(RIVER_X - 3.2 + 1.28 * k, -0.55, rz + _rng.randf_range(-0.7, 0.7)), 0.55 + _rng.randf_range(0.0, 0.15))
-	_fallen_log(Vector3(RIVER_X, -0.35, rz + 7.0), 10.0, PI / 2)
+	# Mid-river boulder with a flat top — a landing to leap across to,
+	# nestled downstream of the crossing.
+	_rock(self, Vector3(RIVER_X, -0.9, rz + 7.0), 1.3, true)
+	_rock(self, Vector3(RIVER_X + 0.8, -1.1, rz + 7.9), 0.6)
+	_rock(self, Vector3(RIVER_X - 0.9, -1.1, rz + 6.2), 0.7)
+	# The fallen tree CRACKED when it struck the boulder: two halves
+	# bent down around the rock from either bank, tilted toward it.
+	_fallen_log(Vector3(RIVER_X - 3.1, -0.35, rz + 7.0), 5.4, 0.0, 0.10)
+	_fallen_log(Vector3(RIVER_X + 3.1, -0.35, rz + 7.0), 5.4, 0.0, -0.10)
 
 
 func _on_water_entered(body: Node3D) -> void:
@@ -380,7 +403,7 @@ func _build_forest() -> void:
 			var road_d := absf(pz - road_z(px))
 			var river_d := absf(px - RIVER_X)
 			var arena_d := (Vector2(px, pz) - Vector2(ARENA_CENTER.x, ARENA_CENTER.z)).length()
-			if road_d < 4.6 or river_d < 6.0 or arena_d < ARENA_RADIUS + 4.0:
+			if road_d < 4.6 or river_d < 6.0 or arena_d < ARENA_RADIUS + 8.5:
 				continue
 			var roll := _rng.randf()
 			if roll < 0.55:
@@ -404,7 +427,9 @@ func _build_forest() -> void:
 
 
 func _build_arena() -> void:
-	# Circular clearing: packed-earth floor, ring of tall pines.
+	# Circular clearing in an old impact crater: packed-earth floor ringed
+	# by high, uneven, jagged rock walls (two staggered rings of tilted
+	# slabs + rubble) instead of trees.
 	var floor_mat := _mat(Color(0.26, 0.19, 0.12))
 	var disc := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
@@ -415,20 +440,32 @@ func _build_arena() -> void:
 	disc.mesh = cyl
 	disc.position = Vector3(ARENA_CENTER.x, 0.05, ARENA_CENTER.z)
 	add_child(disc)
-	# Tree wall ringing the clearing.
-	var a := 0.0
-	while a < TAU:
-		var r := ARENA_RADIUS + 3.0
-		_pine(self, Vector3(ARENA_CENTER.x + cos(a) * r, 0,
-				ARENA_CENTER.z + sin(a) * r), _rng.randf_range(17.0, 23.0))
-		a += TAU / 26.0
-	# Thorn bushes plugging the gaps.
-	a = 0.0
-	while a < TAU:
-		var r := ARENA_RADIUS + 2.2
-		_shrub(self, Vector3(ARENA_CENTER.x + cos(a + 0.12) * r, 0,
-				ARENA_CENTER.z + sin(a + 0.12) * r), 1.5, true)
-		a += TAU / 26.0
+	# Two staggered rock rings: tall jagged slabs, random tilt/yaw so the
+	# crater feels broken and ancient, never a smooth circle.
+	for ring in 2:
+		var base_r := ARENA_RADIUS + 2.5 + 2.5 * float(ring)
+		var slots := 16 + ring * 5
+		var a := _rng.randf_range(0.0, 0.3)
+		for k in slots:
+			a += TAU / float(slots) + _rng.randf_range(-0.06, 0.06)
+			var r := base_r + _rng.randf_range(-1.5, 1.5)
+			var pos := Vector3(ARENA_CENTER.x + cos(a) * r, 0.0,
+					ARENA_CENTER.z + sin(a) * r)
+			var h := _rng.randf_range(5.0, 9.5) * (1.0 - 0.25 * float(ring))
+			var w := _rng.randf_range(3.0, 6.0)
+			var d := _rng.randf_range(2.5, 4.5)
+			var slab := _box(self, Vector3(w, h, d),
+					pos + Vector3(0, h * 0.38, 0), _mat(ROCK))
+			slab.rotation = Vector3(
+				_rng.randf_range(-0.12, 0.12),
+				_rng.randf_range(0.0, PI),
+				_rng.randf_range(-0.18, 0.18))
+			# Rubble at the slab's foot.
+			if _rng.randf() < 0.6:
+				_rock(self, pos + Vector3(
+					_rng.randf_range(-2.0, 2.0), -0.4,
+					_rng.randf_range(-2.0, 2.0)),
+					_rng.randf_range(0.7, 1.4))
 
 
 func _build_tear() -> void:
