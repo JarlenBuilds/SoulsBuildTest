@@ -146,9 +146,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed \
 			and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		if _swap_cd <= 0.0:
+			var prev_slot: String = player.active_weapon_slot
 			player.swap_weapon()
-			_flash_equip_box()
-			_update_weapon_caption()
+			if player.active_weapon_slot != prev_slot:
+				# Draw animation: belt for hip weapons, shoulder for back.
+				if player.model and player.model.has_method("play_draw"):
+					player.model.play_draw(
+						"belt" if player.active_weapon_slot == "hip" else "shoulder")
+				_flash_equip_box()
+				_update_weapon_caption()
 			_swap_cd = WEAPON_SWAP_COOLDOWN
 	if event.is_action_pressed("interact"):
 		var t: Node3D = _nearest_tear()
@@ -312,6 +318,18 @@ func _build_equip_ui() -> void:
 func _update_weapon_caption() -> void:
 	# An empty slot always reads as Fists — the default weapon.
 	weapon_caption.text = player.active_weapon_name()
+	# The equipment-box icon changes with the active weapon.
+	var icon_shader := "res://shaders/icon_fist.gdshader"
+	match player.active_weapon_slot:
+		"hip":
+			icon_shader = "res://shaders/icon_dagger.gdshader"
+		"back":
+			icon_shader = "res://shaders/icon_greatsword.gdshader"
+	for child in equip_weapon_box.get_children():
+		if child is ColorRect:
+			var sm := ShaderMaterial.new()
+			sm.shader = load(icon_shader)
+			child.material = sm
 
 
 func _equip_box(parent: Node, x: float, bg: Color) -> Panel:

@@ -21,6 +21,14 @@ var _swipe_yaw := 0.0
 var _death := false
 var _death_t := 0.0
 var _crackle_tween: Tween
+## Weapon rig: holder at the right hand, drawn weapon + tip marker.
+var weapon_holder: Node3D
+var dagger: Node3D
+var greatsword: Node3D
+var weapon_tip: Node3D
+## Draw animation: "belt" (dagger) or "shoulder" (greatsword).
+var _draw_timer := 0.0
+var _draw_kind := ""
 
 var mat_armor: StandardMaterial3D
 var mat_cloth: StandardMaterial3D
@@ -120,6 +128,62 @@ func _build() -> void:
 	_part(knee_l, _box(Vector3(0.12, 0.07, 0.22)), Vector3(0, -0.24, -0.04), mat_cloth)
 	_part(knee_r, _box(Vector3(0.12, 0.07, 0.22)), Vector3(0, -0.24, -0.04), mat_cloth)
 
+	# Weapon holder at the right hand (end of the forearm).
+	weapon_holder = Node3D.new()
+	weapon_holder.position = Vector3(0, -0.30, 0)
+	elbow_r.add_child(weapon_holder)
+	_build_dagger()
+	_build_greatsword()
+
+
+## A small dagger in the right hand, hidden until drawn.
+func _build_dagger() -> void:
+	dagger = Node3D.new()
+	dagger.visible = false
+	weapon_holder.add_child(dagger)
+	var steel := _mat(STEEL)
+	# Grip in the fist, blade extending along the hand's forward (-Z) so
+	# it reaches out ahead of the character during swings.
+	_part(dagger, _box(Vector3(0.035, 0.05, 0.14)), Vector3(0, 0.02, 0.03), mat_cloth)
+	_part(dagger, _box(Vector3(0.03, 0.13, 0.05)), Vector3(0, 0.02, -0.06), steel)
+	_part(dagger, _box(Vector3(0.022, 0.012, 0.42)), Vector3(0, 0.02, -0.30), steel)
+	# Jagged edge teeth along one side.
+	_part(dagger, _box(Vector3(0.022, 0.05, 0.05)), Vector3(0, 0.10, -0.22), steel)
+	_part(dagger, _box(Vector3(0.022, 0.05, 0.05)), Vector3(0, 0.10, -0.40), steel)
+	var tip := Node3D.new()
+	tip.position = Vector3(0, 0.02, -0.52)
+	dagger.add_child(tip)
+	dagger.set_meta("tip", tip)
+
+
+## The broken greatsword: a long blade with a snapped tip, in the back
+## hand. Hidden until drawn.
+func _build_greatsword() -> void:
+	greatsword = Node3D.new()
+	greatsword.visible = false
+	weapon_holder.add_child(greatsword)
+	var steel := _mat(STEEL)
+	_part(greatsword, _box(Vector3(0.05, 0.06, 0.20)), Vector3(0, 0.02, 0.06), mat_cloth)
+	_part(greatsword, _box(Vector3(0.05, 0.22, 0.06)), Vector3(0, 0.02, -0.12), steel)
+	_part(greatsword, _box(Vector3(0.035, 0.018, 0.85)), Vector3(0, 0.02, -0.60), steel)
+	# The snapped tip: a shorter, offset segment further out.
+	_part(greatsword, _box(Vector3(0.035, 0.018, 0.30)), Vector3(0, 0.02, -1.16), steel)
+	weapon_tip = Node3D.new()
+	weapon_tip.position = Vector3(0, 0.02, -1.32)
+	greatsword.add_child(weapon_tip)
+
+
+## The tip of whichever weapon is currently drawn (null for fists).
+func get_weapon_tip() -> Node3D:
+	if player == null:
+		return null
+	match player.active_weapon_slot:
+		"hip":
+			return dagger.get_meta("tip") if dagger != null and dagger.visible else null
+		"back":
+			return weapon_tip if greatsword != null and greatsword.visible else null
+	return null
+
 
 ## A joint chain: pivot Node3D with a limb mesh hanging below it.
 func _limb(parent: Node3D, pos: Vector3, size: Vector3) -> Node3D:
@@ -203,6 +267,25 @@ func _process(delta: float) -> void:
 		knee_l_rot = -0.5
 		knee_r_rot = -0.2
 
+	# Draw animation: reach for the belt (dagger) or over the shoulder
+	# (greatsword), then the weapon appears in the hand.
+	if _draw_timer > 0.0:
+		_draw_timer -= delta
+		var du := 1.0 - _draw_timer / DRAW_TIME  # 0..1
+		var reach := smoothstep(0.0, 0.6, du) * (1.0 - smoothstep(0.75, 1.0, du))
+		if _draw_kind == "belt":
+			arm_r = lerpf(0.0, 0.95, reach)   # sweep down to the hip
+			elbow_bend = 1.4 * reach
+			_swipe_yaw = 0.25 * reach
+		else:
+			arm_r = lerpf(0.0, -2.3, reach)    # reach up behind the shoulder
+			elbow_bend = 0.5
+			_swipe_yaw = -0.3 * reach
+		if _draw_timer <= 0.0:
+			_show_active_weapon()
+	elif _attack_timer <= 0.0 and player.get("_attack_state") != "charge":
+		# Idle: stow any drawn weapon when it isn't the active one.
+		_show_active_weapon()
 	# Attack swing overrides the right arm (and adds torso twist).
 	if _death:
 		_death_pose(delta)
@@ -216,16 +299,48 @@ func _process(delta: float) -> void:
 	elif _attack_timer > 0.0:
 		_attack_timer -= delta
 		var u := 1.0 - _attack_timer / _attack_dur  # 0..1 swing progress
-		# Both attacks are forward PUNCH thrusts (placeholder for all
-		# conventional attacks): fist cocks back, then drives FORWARD
-		# toward the target (positive rotation swings a limb to -Z).
-		var amp := 1.5 if _attack_kind == "heavy" else 1.1
-		var thrust := smoothstep(0.12, 0.45, u) * (1.0 - smoothstep(0.8, 1.0, u))
-		arm_r = lerpf(-0.6, amp, thrust)
-		elbow_bend = 0.9 - thrust * 0.7
-		torso_pitch += thrust * (0.3 if _attack_kind == "heavy" else 0.15)
-		# Cross-body swipe flavor on the heavy.
-		_swipe_yaw = (thrust * 0.35 if _attack_kind == "heavy" else thrust * 0.12)
+		# Weapon-specific swings. Fists stay the forward PUNCH thrust
+		# (placeholder for all unarmed attacks).
+		var wslot: String = player.active_weapon_slot if player != null else "fists"
+		if wslot == "hip":
+			# Dagger: quick horizontal swipe (light); committed forward
+			# thrust (heavy — the character steps in via player lunge).
+			if _attack_kind == "heavy":
+				var thrust := smoothstep(0.1, 0.4, u) * (1.0 - smoothstep(0.8, 1.0, u))
+				arm_r = lerpf(-0.4, 1.35, thrust)
+				elbow_bend = 0.9 - thrust * 0.85
+				torso_pitch += thrust * 0.25
+				_swipe_yaw = 0.0
+			else:
+				var cut := smoothstep(0.15, 0.5, u) * (1.0 - smoothstep(0.75, 1.0, u))
+				arm_r = 1.1 * cut + 0.2
+				elbow_bend = 0.5
+				_swipe_yaw = lerpf(0.7, -0.7, cut)  # slash across the body
+				torso_pitch += 0.12 * cut
+		elif wslot == "back":
+			# Greatsword: wide sweeping cuts; heavy is a big overhead smash.
+			if _attack_kind == "heavy":
+				var lift := smoothstep(0.0, 0.35, u)
+				var smash := smoothstep(0.45, 0.7, u) * (1.0 - smoothstep(0.85, 1.0, u))
+				arm_r = -2.3 * lift + 1.4 * smash
+				elbow_bend = 0.9 - 0.4 * smash
+				torso_pitch += 0.35 * smash
+				_swipe_yaw = 0.0
+			else:
+				var swing := smoothstep(0.1, 0.5, u) * (1.0 - smoothstep(0.8, 1.0, u))
+				arm_r = 0.2 + 1.1 * swing
+				elbow_bend = 0.4
+				_swipe_yaw = lerpf(-0.9, 0.9, swing)  # broad arc across
+				torso_pitch += 0.2 * swing
+		else:
+			# Fists: cock back, then drive FORWARD toward the target
+			# (positive rotation swings a limb to -Z).
+			var amp := 1.5 if _attack_kind == "heavy" else 1.1
+			var thrust := smoothstep(0.12, 0.45, u) * (1.0 - smoothstep(0.8, 1.0, u))
+			arm_r = lerpf(-0.6, amp, thrust)
+			elbow_bend = 0.9 - thrust * 0.7
+			torso_pitch += thrust * (0.3 if _attack_kind == "heavy" else 0.15)
+			_swipe_yaw = (thrust * 0.35 if _attack_kind == "heavy" else thrust * 0.12)
 	else:
 		_swipe_yaw = lerpf(_swipe_yaw, 0.0, 10.0 * delta)
 
@@ -241,6 +356,27 @@ func _process(delta: float) -> void:
 	shoulder_r.rotation.x = arm_r
 	elbow_l.rotation.x = elbow_bend
 	elbow_r.rotation.x = elbow_bend
+
+
+## Show/hide the weapon matching the player's active slot.
+func _show_active_weapon() -> void:
+	if player == null:
+		return
+	if dagger != null:
+		dagger.visible = player.active_weapon_slot == "hip"
+	if greatsword != null:
+		greatsword.visible = player.active_weapon_slot == "back"
+
+
+## Begin a draw animation: "belt" for hip weapons, "shoulder" for back
+## weapons. Called by the controller on weapon swap.
+func play_draw(kind: String) -> void:
+	_draw_kind = kind
+	_draw_timer = DRAW_TIME
+
+
+## Duration of the weapon-draw reach.
+const DRAW_TIME := 0.45
 
 
 ## --- Death ------------------------------------------------------------------

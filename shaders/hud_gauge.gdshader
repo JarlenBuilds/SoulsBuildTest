@@ -67,8 +67,7 @@ void fragment() {
 	// Each segment fills from its END backward, so all bars drain in the
 	// same rotational direction and read as one linked chain.
 	float arc = (1.0 - smoothstep(0.355, 0.37, r)) * smoothstep(0.26, 0.275, r);
-	float halo = (1.0 - smoothstep(0.37, 0.42, r)) * smoothstep(0.34, 0.37, r);
-	if (arc > 0.0 || halo > 0.0) {
+	if (arc > 0.0) {
 		float a = atan(p.x, -p.y);
 		if (a < 0.0) {
 			a += TAU;
@@ -89,17 +88,23 @@ void fragment() {
 				* (1.0 - smoothstep(tail + 0.03, tail + 0.06, local)) * step(0.02, f);
 			mcol = mix(mcol, vec4(mana_color.rgb * 1.5, 1.0), tip);
 			if (glowing) {
-				float pulse = 0.75 + 0.25 * sin(TIME * 3.0);
-				mcol.rgb = mix(mcol.rgb, min(mana_color.rgb * 1.8, vec3(1.0)), 0.45 * pulse);
+				// Purple lightning crackles INSIDE the bar — contained
+				// to the band, no spill onto other stats.
+				float t = floor(TIME * 16.0);
+				float n1 = fract(sin((idx * 13.7 + t * 7.31)) * 43758.55);
+				float center = tail + n1 * f;
+				float jag = sin(r * 90.0 + t * 3.0) * 0.015;
+				float d = abs(local - center - jag);
+				float bolt = (1.0 - smoothstep(0.004, 0.02, d)) * step(0.02, f);
+				float flicker = 0.6 + 0.4 * sin(TIME * 40.0 + idx);
+				mcol.rgb = mix(mcol.rgb, vec3(0.68, 0.3, 1.0), bolt * flicker);
+				float n2 = fract(sin((idx * 29.1 + t * 3.7)) * 12543.7);
+				float d2 = abs(local - (tail + n2 * f) + jag);
+				float bolt2 = (1.0 - smoothstep(0.003, 0.014, d2)) * step(0.05, f);
+				mcol.rgb = mix(mcol.rgb, vec3(0.55, 0.2, 0.95), bolt2 * 0.5 * flicker);
 			}
 			col = mcol;
 			alpha = arc;
-		}
-		// Soft halo ring around the glowing bars.
-		if (glowing && halo > 0.0) {
-			float pulse = 0.6 + 0.4 * sin(TIME * 3.0);
-			col = mix(vec4(0.0), mana_color * 1.4, halo * 0.45 * pulse);
-			alpha = halo * pulse;
 		}
 	}
 

@@ -37,6 +37,8 @@ var in_water := false
 ## While in any Rylm the same value again is added on top.
 const LIGHT_DMG := 1
 const HEAVY_DMG := 3
+## Dagger heavies lunge the character forward a step.
+const DAGGER_LUNGE_SPEED := 6.0
 const HEAVY_CHARGE_TIME := 1.95  # full charge, 35% faster than the old 3.0 s
 const HEAVY_MIN_PCT := 0.3
 const LIGHT_WINDUP := 0.12
@@ -95,29 +97,162 @@ var level := 1
 ## Inventory data model ----------------------------------------------------
 ## Bag slots (carry capacity — upgradable later), key items (no space),
 ## and known spells. Item dicts: name/description/tint (+lore for spells).
-var bag_capacity := 20
+## Bag: a positional grid (Resident Evil style item shapes). Items carry
+## gx/gy (grid cell) + w/h (cells spanned). Capacity = BAG_COLS x BAG_ROWS.
+const BAG_COLS := 6
+const BAG_ROWS := 4
+var bag_capacity := BAG_COLS * BAG_ROWS
 var bag: Array = []
 var key_items: Array = []
 var spells: Array = []
 
 ## Two weapon slots; an empty slot means FISTS (the default weapon).
-var equipped_weapons := ["Fists", ""]
-var active_weapon := 0
+## The active weapon is one of: "fists", "hip", "back".
+var active_weapon_slot := "fists"
 
 
-func active_weapon_name() -> String:
-	var w: String = equipped_weapons[active_weapon]
-	return w if w != "" else "Fists"
+## Starter gear for testing the bag and equipping.
+func _starter_items() -> void:
+	if not bag.is_empty():
+		return
+	var tal := make_testing_talisman()
+	tal["gx"] = 0
+	tal["gy"] = 0
+	bag.append(tal)
+	var dag := make_testing_dagger()
+	dag["gx"] = 2
+	dag["gy"] = 0
+	bag.append(dag)
+	var sword := make_broken_greatsword()
+	sword["gx"] = 0
+	sword["gy"] = 3
+	bag.append(sword)
 
 
-func swap_weapon() -> void:
-	active_weapon = 1 - active_weapon
+## The Testing Talisman — our first equipment item.
+func make_testing_talisman() -> Dictionary:
+	return {
+		"name": "Testing Talisman",
+		"branch": "Equipment - Talisman",
+		"slot": "talisman",
+		"description": "A basic talisman for the performance of the much "
+			+ "frowned upon sorceries of Rylmspace, simply holding it "
+			+ "feels like blasphamy.",
+		"requirements": {"life": 5, "death": 5, "matter": 5, "spirit": 5},
+		"effects": [{"id": "bolster", "rank": 1, "kind": "buff"}],
+		"icon_shader": "res://shaders/icon_talisman.gdshader",
+		"tint": Color(0.55, 0.45, 0.2),
+		"w": 1, "h": 1,
+	}
+
+
+## The Testing Dagger — first hip weapon (1x2 vertical in the bag).
+func make_testing_dagger() -> Dictionary:
+	return {
+		"name": "Testing Dagger",
+		"branch": "Equipment - Hip, Melee",
+		"slot": "hip",
+		"description": "A standard dagger, used by cutthroats and "
+			+ "pickpockets everywhere, rust grits it's jagged edge.",
+		"requirements": {"dexterity": 2, "death": 5},
+		"damage": {"light": 5, "heavy": 7, "bonus": 3, "bonus_stat": "death"},
+		"effects": [],
+		"icon_shader": "res://shaders/icon_dagger.gdshader",
+		"tint": Color(0.45, 0.42, 0.38),
+		"w": 1, "h": 2,
+		"lunge": true,
+	}
+
+
+## The Broken Greatsword — first back weapon (3x1 horizontal in the bag).
+func make_broken_greatsword() -> Dictionary:
+	return {
+		"name": "Broken Greatsword",
+		"branch": "Equipment - Back, Melee",
+		"slot": "back",
+		"description": "Broken Greatsword of a fallen soldier, only the "
+			+ "most desperate would resort to weilding it.",
+		"requirements": {"might": 4, "dexterity": 2},
+		"damage": {"light": 5, "heavy": 10, "bonus": 0, "bonus_stat": ""},
+		"effects": [],
+		"icon_shader": "res://shaders/icon_greatsword.gdshader",
+		"tint": Color(0.5, 0.5, 0.55),
+		"w": 3, "h": 1,
+	}
 
 
 ## --- Equipment & status effects ----------------------------------------------
 ## Equipped gear per slot: "hip", "back", "talisman" (item dicts or null).
 var equipped := {"hip": null, "back": null, "talisman": null}
 signal equipment_changed
+
+
+## Weapon cycling: Fists + any equipped hip/back weapon. Left-box weapons
+## (mouse wheel) replace each other.
+func available_weapon_slots() -> Array:
+	var out := ["fists"]
+	if equipped.hip != null:
+		out.append("hip")
+	if equipped.back != null:
+		out.append("back")
+	return out
+
+
+func active_weapon_item() -> Dictionary:
+	var item = null
+	match active_weapon_slot:
+		"hip":
+			item = equipped.hip
+		"back":
+			item = equipped.back
+	if item == null:
+		return {}
+	return item
+
+
+func active_weapon_name() -> String:
+	var item: Dictionary = active_weapon_item()
+	if item.is_empty():
+		return "Fists"
+	return item.get("name", "Fists")
+
+
+func swap_weapon() -> void:
+	var slots := available_weapon_slots()
+	var idx := slots.find(active_weapon_slot)
+	active_weapon_slot = slots[(idx + 1) % slots.size()]
+
+
+## Is the player at DOUBLE a requirement (tooltip gold-outline rule)?
+func stat_doubled(stat: String, need: int) -> bool:
+	return stats.get(stat, 0) >= need * 2
+
+
+## Overcharge: every point in a required stat above its requirement adds
+## that fraction of damage (each stat counts progress toward double),
+## capped at double damage. 3 Dex/5 Death vs req 2/5 = +50%.
+func overcharge_mult(item: Dictionary) -> float:
+	var reqs: Dictionary = item.get("requirements", {})
+	var total := 0.0
+	for stat in reqs:
+		var need: int = reqs[stat]
+		if need > 0:
+			total += float(stats.get(stat, 0) - need) / float(need)
+	return 1.0 + minf(total, 1.0)
+
+
+## Damage for the current strike. Fists scale with Might; weapons use
+## their own base/bonus scaled by the overcharge multiplier (floored).
+func weapon_strike_damage(kind: String) -> int:
+	var item: Dictionary = active_weapon_item()
+	if item.is_empty() or not item.has("damage"):
+		var base := LIGHT_DMG if kind == "light" else HEAVY_DMG
+		return maxi(1, int(round(float(base) * might_damage_mult())))
+	var dmg: Dictionary = item["damage"]
+	var mult := overcharge_mult(item)
+	var base: int = dmg.get("light" if kind == "light" else "heavy", 1)
+	var bonus: int = int(float(dmg.get("bonus", 0)) * mult)
+	return maxi(1, int(float(base) * mult)) + bonus
 
 ## Does the player meet the item's Rylm stat requirements?
 func meets_requirements(item: Dictionary) -> bool:
@@ -157,6 +292,8 @@ func unequip_slot(slot: String) -> String:
 		return "Your bag is full."
 	equipped[slot] = null
 	bag.append(item)
+	if slot == active_weapon_slot:
+		active_weapon_slot = "fists"
 	equipment_changed.emit()
 	return ""
 
@@ -181,22 +318,6 @@ func bolster_rank() -> int:
 		if eff.get("id", "") == "bolster":
 			best = maxi(best, eff.get("rank", 1))
 	return mini(best, 5)
-
-
-## The Testing Talisman — our first equipment item.
-func make_testing_talisman() -> Dictionary:
-	return {
-		"name": "Testing Talisman",
-		"branch": "Equipment - Talisman",
-		"slot": "talisman",
-		"description": "A basic talisman for the performance of the much "
-			+ "frowned upon sorceries of Rylmspace, simply holding it "
-			+ "feels like blasphamy.",
-		"requirements": {"life": 5, "death": 5, "matter": 5, "spirit": 5},
-		"effects": [{"id": "bolster", "rank": 1}],
-		"icon_shader": "res://shaders/icon_talisman.gdshader",
-		"tint": Color(0.55, 0.45, 0.2),
-	}
 
 
 var stats := {
@@ -336,8 +457,7 @@ func _ready() -> void:
 	add_to_group("player")
 	apply_stats()
 	# Starter gear for testing the bag and equipping.
-	if bag.is_empty():
-		bag.append(make_testing_talisman())
+	_starter_items()
 	# Attack volume: a sphere in front of the body, monitored only during
 	# the strike frames. Detects physical bodies on Base.
 	attack_volume = Area3D.new()
@@ -363,7 +483,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if event.ctrl_pressed:
 					_begin_charge()
 				else:
-					_begin_attack("light", LIGHT_DMG)
+					_begin_attack("light", weapon_strike_damage("light"))
 		elif _attack_state == "charge":
 			# Button released: the heavy swings almost immediately.
 			_release_heavy()
@@ -451,7 +571,12 @@ func _begin_charge() -> void:
 func _release_heavy() -> void:
 	var frac := clampf(_charge_timer / HEAVY_CHARGE_TIME, 0.0, 1.0)
 	var pct := HEAVY_MIN_PCT + (1.0 - HEAVY_MIN_PCT) * frac
-	_begin_attack("heavy", maxi(1, int(round(HEAVY_DMG * pct))))
+	var item: Dictionary = active_weapon_item()
+	_begin_attack("heavy", maxi(1, int(round(float(weapon_strike_damage("heavy")) * pct))))
+	# A dagger heavy is a committed thrust: step forward on release,
+	# no matter how long it was charged.
+	if not item.is_empty() and item.get("lunge", false):
+		velocity += -global_transform.basis.z * DAGGER_LUNGE_SPEED
 
 
 func _update_attack(delta: float) -> void:
@@ -474,7 +599,13 @@ func _update_attack(delta: float) -> void:
 			fwd = -cam.global_transform.basis.z
 			fwd.y = 0.0
 			fwd = fwd.normalized() if fwd.length() > 0.01 else fwd
-		attack_volume.position = Vector3(0, 1.2, 0) + fwd * STRIKE_REACH
+		# The damage hitbox rides the weapon's tip when a weapon is
+		# drawn (dagger/greatsword) — otherwise it floats ahead of fists.
+		if model and model.get("weapon_tip") != null and model.has_method("get_weapon_tip") \
+				and model.get_weapon_tip() != null:
+			attack_volume.position = to_local(model.get_weapon_tip().global_position)
+		else:
+			attack_volume.position = Vector3(0, 1.2, 0) + fwd * STRIKE_REACH
 		attack_volume.monitoring = true
 		attack_started.emit(_attack_kind)
 		velocity.x += fwd.x * LUNGE_SPEED
