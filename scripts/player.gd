@@ -39,6 +39,10 @@ const LIGHT_WINDUP := 0.12
 const HEAVY_WINDUP := 0.6
 const STRIKE_TIME := 0.2
 const LUNGE_SPEED := 4.0
+## Strike volume sits this far ahead of the body center, past the capsule
+## (0.4), so hits connect while the player stays just outside most
+## enemy damage auras.
+const STRIKE_REACH := 1.35
 
 ## Armored, heavy movement tuning — light jog in armor.
 const SPEED := 5.0
@@ -54,10 +58,10 @@ const DASH_SPEED := 11.0
 const DASH_TIME := 0.22
 const DASH_COOLDOWN := 0.8
 
-## Knockback when struck: lofted AWAY from the strike point, hard enough
-## to clear the attacker's damage volume — no death spirals.
-const KNOCKBACK_SPEED := 9.0
-const KNOCKBACK_UP := 4.5
+## Knockback when struck: lofted AWAY from the strike point — softened so
+## the player isn't flung huge distances on every hit.
+const KNOCKBACK_SPEED := 6.5
+const KNOCKBACK_UP := 3.8
 const KNOCKBACK_TIME := 0.4
 
 const MAX_HEALTH_BASE := 50
@@ -254,7 +258,7 @@ func _update_attack(delta: float) -> void:
 			fwd = -cam.global_transform.basis.z
 			fwd.y = 0.0
 			fwd = fwd.normalized() if fwd.length() > 0.01 else fwd
-		attack_volume.position = Vector3(0, 1.2, 0) + fwd * 0.9
+		attack_volume.position = Vector3(0, 1.2, 0) + fwd * STRIKE_REACH
 		attack_volume.monitoring = true
 		attack_started.emit(_attack_kind)
 		velocity.x += fwd.x * LUNGE_SPEED
@@ -345,6 +349,19 @@ func _flash_red() -> void:
 		_flash_tween.kill()
 	_flash_tween = create_tween()
 	_flash_tween.tween_property(mat, "albedo_color", orig, 0.45)
+
+
+## Full restore — used by Reality Tear activation (and later, any full
+## heal): tops up vitals AND clears the mana consumption cap.
+func restore_vitals() -> void:
+	_mana_consumed = 0.0
+	health = max_health
+	mana = max_mana
+	stamina = max_stamina
+	_regen_delay = 0.0
+	health_changed.emit(health, max_health)
+	mana_changed.emit(mana)
+	stamina_changed.emit(stamina)
 
 
 ## --- Stamina ---------------------------------------------------------------

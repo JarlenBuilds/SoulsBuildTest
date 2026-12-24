@@ -62,6 +62,9 @@ var current_rylm: Rylm = Rylm.REAL
 var lock_target: Node3D = null
 var mode: Mode = Mode.IN_GAME
 var _tear_orbit := 0.0
+## The last Reality Tear the player used (bonfire to return to on death).
+var last_tear: Node3D = null
+var _dying := false
 
 ## NOTE: intentionally untyped — cross-class_name references require the
 ## editor's global class cache, which headless runs don't build.
@@ -97,6 +100,7 @@ func _ready() -> void:
 	tear_menu.exit_requested.connect(_exit_tear)
 	tear_menu.host = self
 	mote_label.text = "Motes: %d" % player.motes
+	last_tear = get_tree().get_first_node_in_group("tears")
 	_apply_rylm(Rylm.REAL)
 	lock_marker.visible = false
 
@@ -128,6 +132,24 @@ func _physics_process(delta: float) -> void:
 			_apply_rylm(Rylm.REAL)
 	else:
 		player.regen_mana(delta)
+	# Fell out of the world (sandbox edge, glitches): force a death return.
+	if mode == Mode.IN_GAME and player.global_position.y < -20.0:
+		drown_player()
+
+
+## Death state: fade to black, return the player to the last-used Tear.
+func drown_player() -> void:
+	if _dying or mode != Mode.IN_GAME:
+		return
+	_dying = true
+	tear_menu.transition(func() -> void:
+		if last_tear == null:
+			last_tear = get_tree().get_first_node_in_group("tears")
+		player.global_position = last_tear.global_position + Vector3(2.5, 0.2, 0)
+		player.velocity = Vector3.ZERO
+		player.in_water = false
+		_dying = false
+	)
 
 
 func _process(_delta: float) -> void:
@@ -151,6 +173,10 @@ func _nearest_tear():
 
 func _enter_tear() -> void:
 	mode = Mode.TEAR
+	last_tear = active_tear
+	# Activating a Tear fully restores the character (vitals + mana cap);
+	# future negative effects will be cleared here too.
+	player.restore_vitals()
 	tear_menu.transition(func() -> void:
 		# Under cover of the fade: hide the player, freeze them, hand the
 		# camera to the tear orbit, open the menu.

@@ -373,6 +373,7 @@ shape = SubResource("box_exitramp")
 mesh = SubResource("mesh_exitramp")
 
 [node name="RealityTear" type="MeshInstance3D" parent="."]
+cast_shadow = 0
 position = Vector3(0, 1.7, 0)
 mesh = SubResource("quad_tear")
 script = ExtResource("9_tear")

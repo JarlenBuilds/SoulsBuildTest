@@ -28,6 +28,7 @@ const REST_POINT := Vector3(112.0, 1.0, -13.0)
 var _rng := RandomNumberGenerator.new()
 var _player
 var _in_water := false
+var _water_time := 0.0
 var _dying := false
 
 
@@ -58,9 +59,23 @@ func _physics_process(delta: float) -> void:
 		var push: float = (8.0 - _player.velocity.z) * 6.0
 		_player.velocity.z += push * delta
 		_player.velocity.x *= 1.0 - 3.0 * delta
+		# Out-of-control watchdog: sliding/falling with no control for more
+		# than 7 s (pinned against a log, stuck, washed) = death state.
+		_water_time += delta
+		if _water_time > 7.0:
+			_death()
+	else:
+		_water_time = 0.0
 
 
 # --- builders ----------------------------------------------------------------
+
+func _mud_material(c: Color) -> ShaderMaterial:
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shaders/ground_mud.gdshader")
+	sm.set_shader_parameter("base_color", c)
+	return sm
+
 
 func _mat(c: Color, rough := 0.95) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -84,6 +99,7 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material,
 		body.add_child(cs)
 	var mi := MeshInstance3D.new()
 	mi.mesh = _box_mesh(size, mat)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.add_child(mi)
 	return body
 
@@ -131,9 +147,9 @@ func _build_entry_plateau() -> void:
 
 func _build_ground() -> void:
 	# Forest floor in two slabs with an 8 m gap where the river runs.
-	var mud := _mat(MUD)
-	_box(self, Vector3(66, 1.0, 170), Vector3(83, -0.5, 0), mud)
-	_box(self, Vector3(106, 1.0, 170), Vector3(177, -0.5, 0), mud)
+	# Textured mud so it reads as wet dirt, not flat boxes.
+	_box(self, Vector3(66, 1.0, 170), Vector3(83, -0.5, 0), _mud_material(MUD))
+	_box(self, Vector3(106, 1.0, 170), Vector3(177, -0.5, 0), _mud_material(MUD))
 
 
 func road_z(x: float) -> float:
@@ -143,8 +159,8 @@ func road_z(x: float) -> float:
 
 func _build_road() -> void:
 	# Dirt ribbon following the winding center line, from the slope's base
-	# to the arena.
-	var road_mat := _mat(ROAD)
+	# to the arena. Slightly lighter, textured mud.
+	var road_mat := _mud_material(ROAD)
 	for i in range(60, 200, 4):
 		var z := road_z(float(i))
 		var seg := MeshInstance3D.new()
@@ -169,25 +185,27 @@ func _pine(parent: Node3D, pos: Vector3, height: float, trunk_r := 0.45) -> void
 	body.add_child(cs)
 	var bark := MeshInstance3D.new()
 	var trunk := CylinderMesh.new()
-	trunk.top_radius = trunk_r * 0.7
-	trunk.bottom_radius = trunk_r
-	trunk.height = height * 0.35
+	trunk.top_radius = trunk_r * 0.6
+	trunk.bottom_radius = trunk_r * 1.15
+	trunk.radial_segments = 7
+	trunk.height = height * 0.48
 	trunk.material = _mat(BARK)
 	bark.mesh = trunk
-	bark.position = Vector3(0, height * 0.175, 0)
+	bark.position = Vector3(0, height * 0.24, 0)
 	body.add_child(bark)
-	# Stacked cones of needles fill the sky overhead.
-	var cones := 3
+	# Stacked needle cones: WIDEST at the bottom of the foliage,
+	# tapering narrower toward the top — proper pine silhouette.
+	var cones := 4
 	for c in cones:
 		var cone := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
-		var t := float(c) / float(cones)
-		cm.top_radius = 0.05
-		cm.bottom_radius = 1.6 + t * 1.8
-		cm.height = height * 0.30
+		cm.top_radius = 0.04
+		cm.bottom_radius = 3.0 - 0.55 * float(c)
+		cm.radial_segments = 8
+		cm.height = height * 0.26
 		cm.material = _mat(NEEDLE)
 		cone.mesh = cm
-		cone.position = Vector3(0, height * (0.25 + 0.24 * float(c)), 0)
+		cone.position = Vector3(0, height * (0.40 + 0.185 * float(c)), 0)
 		body.add_child(cone)
 
 
@@ -273,11 +291,8 @@ func _build_river() -> void:
 	# A channel cut north-south across the forest floor at RIVER_X.
 	# Sunken bed + banks + water plane + current area + death pane.
 	_box(self, Vector3(8, 0.4, 170), Vector3(RIVER_X, -1.4, 0), _mat(Color(0.12, 0.09, 0.06)))
-	# Banks: gentle ramps on both sides.
-	var west := _box(self, Vector3(3, 0.4, 170), Vector3(RIVER_X - 5.0, -0.75, 0), _mat(MUD))
-	west.rotation = Vector3(0, 0, -0.34)
-	var east := _box(self, Vector3(3, 0.4, 170), Vector3(RIVER_X + 5.0, -0.75, 0), _mat(MUD))
-	east.rotation = Vector3(0, 0, 0.34)
+	# No flat bank squares — the floor slabs simply end at the channel and
+	# the sunken bed catches anyone who falls in. Cross via stones or log.
 	# Water plane (visual only; the current Area sits on top).
 	var water := MeshInstance3D.new()
 	var wm := BoxMesh.new()
@@ -336,25 +351,23 @@ func _on_water_exited(body: Node3D) -> void:
 
 
 func _on_death_pane(body: Node3D) -> void:
-	if body != _player or _dying:
+	if body == _player:
+		_death()
+
+
+## Fade to black and return the player to the last-used Reality Tear.
+func _death() -> void:
+	if _dying:
 		return
 	_dying = true
-	# Fade to black, wash the player back to the rest point. (Full death
-	# mechanics come later.)
 	var game := get_tree().get_first_node_in_group("game")
-	var menu = game.get_node("TearMenu") if game else null
-	var do_teleport := func() -> void:
-		_player.velocity = Vector3.ZERO
-		_player.global_position = REST_POINT
-		_in_water = false
-	if menu and menu.has_method("transition"):
-		menu.transition(func() -> void:
-			do_teleport.call()
-			_dying = false
-		)
-	else:
-		do_teleport.call()
+	if game and game.has_method("drown_player"):
+		game.drown_player()
+	# Re-arm once the player is out of the water.
+	var timer := get_tree().create_timer(3.0)
+	timer.timeout.connect(func():
 		_dying = false
+		_water_time = 0.0)
 
 
 func _build_forest() -> void:
@@ -427,6 +440,7 @@ func _build_tear() -> void:
 	sm.shader = preload("res://shaders/tear.gdshader")
 	q.material = sm
 	tear.mesh = q
+	tear.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	tear.position = Vector3(ARENA_CENTER.x, 1.8, ARENA_CENTER.z)
 	tear.script = preload("res://scripts/reality_tear.gd")
 	add_child(tear)

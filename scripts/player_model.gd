@@ -37,6 +37,9 @@ var _flash_tween: Tween
 
 func _ready() -> void:
 	player = get_parent()
+	# The physics capsule is 1.8 m tall centered on the body origin, so
+	# the model's feet must hang 0.9 m below to actually touch the floor.
+	position.y = -0.9
 	mat_armor = _mat(ARMOR)
 	mat_cloth = _mat(CLOTH)
 	_build()
@@ -77,6 +80,13 @@ func _build() -> void:
 	torso_pivot = Node3D.new()
 	hips.add_child(torso_pivot)
 	torso = _part(torso_pivot, _box(Vector3(0.42, 0.55, 0.26)), Vector3(0, 0.36, 0), mat_armor)
+	# Chest ridge + belt + tabard for a little armored flair.
+	_part(torso_pivot, _box(Vector3(0.10, 0.34, 0.04)), Vector3(0, 0.38, -0.14), _mat(STEEL))
+	_part(torso_pivot, _box(Vector3(0.36, 0.06, 0.24)), Vector3(0, 0.10, 0), mat_cloth)
+	_part(torso_pivot, _box(Vector3(0.22, 0.42, 0.04)), Vector3(0, -0.14, -0.13), mat_cloth)
+	# Sheathed sword across the back.
+	_part(torso_pivot, _box(Vector3(0.07, 0.85, 0.07)), Vector3(0, 0.32, 0.17), _mat(STEEL))
+	_part(torso_pivot, _box(Vector3(0.22, 0.06, 0.10)), Vector3(0, -0.06, 0.17), mat_cloth)
 	# Shoulder pauldrons.
 	_part(torso_pivot, _box(Vector3(0.16, 0.14, 0.28)), Vector3(-0.26, 0.58, 0), mat_armor)
 	_part(torso_pivot, _box(Vector3(0.16, 0.14, 0.28)), Vector3(0.26, 0.58, 0), mat_armor)
@@ -89,6 +99,7 @@ func _build() -> void:
 	h.height = 0.30
 	_part(head, h, Vector3.ZERO, mat_armor)
 	_part(head, _box(Vector3(0.14, 0.05, 0.02)), Vector3(0, 0.02, -0.115), mat_cloth)
+	_part(head, _box(Vector3(0.04, 0.10, 0.24)), Vector3(0, 0.10, 0), _mat(STEEL))
 
 	# Arms: shoulder pivot -> upper arm -> elbow pivot -> forearm.
 	shoulder_l = _limb(torso_pivot, Vector3(-0.27, 0.52, 0), Vector3(0.10, 0.30, 0.10))

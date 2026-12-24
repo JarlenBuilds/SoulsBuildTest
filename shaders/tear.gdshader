@@ -26,49 +26,57 @@ void vertex() {
 void fragment() {
 	vec2 p = UV - vec2(0.5);
 	float yn = p.y * 2.0;
-	// Thinner teardrop: narrow slit, pointed tips.
-	float half_w = 0.20 * sqrt(max(1.0 - yn * yn, 0.0));
-	float edge_dist = (half_w - abs(p.x)) / max(half_w, 0.0001);
 	float t = TIME;
 
+	// Organic wobbled teardrop edge — layered sines, thinner slit.
+	float wobble = 0.12 * sin(yn * 9.0 + t * 1.7)
+		+ 0.07 * sin(yn * 17.0 - t * 2.6)
+		+ 0.05 * sin(yn * 4.0 + t * 0.8);
+	float half_w = (0.19 + 0.03 * wobble) * sqrt(max(1.0 - yn * yn, 0.0));
+	float edge_dist = (half_w - abs(p.x)) / max(half_w, 0.0001);
+
 	// ---- Starry expanse interior (opaque — no see-through) ----
-	vec2 duv = UV * vec2(4.0, 9.0);
-	duv += vec2(t * 0.02, -t * 0.05);  // slow parallax drift
-	vec3 col = vec3(0.01, 0.015, 0.05);
-	// Two starfield layers for depth.
+	// Coordinates swirl slowly around the tear's heart.
+	vec2 suv = p * vec2(6.0, 3.2);
+	float ang = t * 0.08;
+	mat2 rot = mat2(vec2(cos(ang), -sin(ang)), vec2(sin(ang), cos(ang)));
+	suv = rot * suv + vec2(t * 0.02, -t * 0.03);
+	vec3 col = vec3(0.008, 0.012, 0.04);
+	// Nebula haze: hue slowly cycling through the expanse.
+	vec3 neb = 0.5 + 0.5 * cos(vec3(0.0, 2.1, 4.2) + t * 0.12 + suv.y * 1.5);
+	col += neb * vec3(0.06, 0.05, 0.11) * (1.0 - abs(yn) * 0.6);
+	// Two starfield layers, twinkle and drift with the swirl.
 	for (int layer = 0; layer < 2; layer++) {
-		float speed = 0.03 + float(layer) * 0.05;
-		vec2 s = duv * (1.0 + float(layer) * 0.8) + vec2(t * speed, -t * speed * 0.5);
+		vec2 s = suv * (1.0 + float(layer) * 0.7) + vec2(float(layer) * 3.1, t * 0.015);
 		vec2 cell = floor(s);
 		float h = hash(cell + float(layer) * 17.0);
 		vec2 sp = vec2(fract(h * 93.9898), fract(h * 47.4321));
-		float star = step(0.88, h);
+		float star = step(0.87, h);
 		float d = length(s - (cell + sp));
 		float tw = 0.5 + 0.5 * sin(t * (1.0 + h * 3.0) + h * 40.0);
-		col += star * smoothstep(0.4, 0.0, d) * tw * (0.7 + float(layer) * 0.5)
-			* vec3(0.85, 0.9, 1.1);
+		col += star * smoothstep(0.35, 0.0, d) * tw * (0.8 + float(layer) * 0.6)
+			* vec3(0.85, 0.9, 1.15);
 	}
-	// Faint nebula hue shift — the expanse slowly changes color.
-	vec3 neb = 0.5 + 0.5 * cos(vec3(0.0, 2.1, 4.2) + t * 0.15 + UV.y * 2.0);
-	col += neb * vec3(0.05, 0.04, 0.10) * (1.0 - abs(yn));
 
-	// ---- Fire-like rim: flickering tongues of flame along the edge ----
-	float flame_noise = sin(UV.y * 22.0 + t * 4.0) * 0.5
-		+ sin(UV.y * 47.0 - t * 6.5) * 0.3
-		+ sin(UV.y * 13.0 + t * 2.0) * 0.2;
-	float rim = 1.0 - smoothstep(0.0, 0.35 + flame_noise * 0.08, edge_dist);
-	vec3 fire = mix(vec3(1.0, 0.45, 0.15), vec3(0.9, 0.2, 1.0),
-		0.5 + 0.5 * sin(UV.y * 3.0 + t * 0.7));
-	col += rim * fire * (1.1 + flame_noise * 0.4);
-	// Hot white edge line.
-	col += (1.0 - smoothstep(0.0, 0.08, edge_dist)) * vec3(1.2, 1.1, 1.0);
+	// ---- Fire-like rim: flickering flame tongues licking the edge ----
+	float flame_noise = sin(yn * 12.0 + t * 4.5) * 0.45
+		+ sin(yn * 23.0 - t * 6.0) * 0.3
+		+ sin(yn * 5.0 + t * 2.2) * 0.25;
+	float rim = 1.0 - smoothstep(0.0, 0.30 + flame_noise * 0.07, edge_dist);
+	vec3 fire = mix(vec3(1.0, 0.5, 0.18), vec3(0.85, 0.25, 1.0),
+		0.5 + 0.5 * sin(yn * 1.5 + t * 0.6));
+	col += rim * fire * (1.0 + flame_noise * 0.5);
+	// Rising smoke-streak highlights just inside the rim.
+	float streak = sin(yn * 30.0 + t * 3.0) * 0.5 + 0.5;
+	col += rim * streak * vec3(0.10, 0.08, 0.14);
+	// Hot white edge line at the very lip of the tear.
+	col += (1.0 - smoothstep(0.0, 0.07, edge_dist)) * vec3(1.3, 1.15, 1.0);
 
-	// ---- Alpha: opaque inside, soft flame edge; player pass-through ----
-	// makes the whole tear translucent (sway_amt drives it).
-	float inside = smoothstep(-0.05, 0.15, edge_dist);
-	float alpha = inside + rim * 0.6;
-	alpha *= 1.0 - sway_amt * 0.65;
+	// ---- Alpha: opaque inside, flame edge; pass-through transparency ----
+	float inside = smoothstep(-0.04, 0.13, edge_dist);
+	float alpha = inside + rim * 0.65;
+	alpha *= 1.0 - sway_amt * 0.6;
 	ALBEDO = col;
-	EMISSION = col;
+	EMISSION = col * 1.15;
 	ALPHA = clamp(alpha, 0.0, 1.0);
 }
