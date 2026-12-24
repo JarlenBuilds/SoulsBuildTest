@@ -39,7 +39,7 @@ const LIGHT_DMG := 1
 const HEAVY_DMG := 3
 ## Dagger heavies lunge the character forward a committed step.
 const DAGGER_LUNGE_SPEED := 9.0
-const HEAVY_CHARGE_TIME := 1.95  # full charge, 35% faster than the old 3.0 s
+const HEAVY_CHARGE_TIME := 0.95  # fast-paced combat: another full second off
 const HEAVY_MIN_PCT := 0.3
 const LIGHT_WINDUP := 0.12
 ## Attacks cost 5% of max stamina (flat int, so more stamina = more
@@ -235,10 +235,23 @@ func spell_slot_of(spell) -> int:
 	return 0
 
 
-## Begin casting the active spell (right mouse button). Consumes mana
-## when the cast completes; range/damage resolve per the spell data.
+## Universal spell timing: every spell charges 0.5 s before resolving
+## (Rootsheild adds its 0.7 s root on top). Between casts, the same
+## 2 s cooldown as weapon swaps — no spam.
+const UNIVERSAL_CAST_TIME := 0.5
+const CAST_COOLDOWN := 2.0
+var _cast_cooldown := 0.0
+var _spark_timer := 0.0
+
+
+## Begin casting the active spell (right mouse button). Requires an
+## equipped TALISMAN — the channel through which all magik flows.
 func try_cast() -> void:
 	if not casting.is_empty() or _attack_state != "" or not is_on_floor():
+		return
+	if _cast_cooldown > 0.0:
+		return
+	if equipped.talisman == null:
 		return
 	var spell = active_spell()
 	if spell == null:
@@ -246,17 +259,29 @@ func try_cast() -> void:
 	var cost: float = spell.get("cost", 1.0) * MANA_BAR
 	if mana < cost:
 		return
-	casting = {"spell": spell, "timer": spell.get("cast_time", 0.5)}
+	casting = {"spell": spell, "timer": UNIVERSAL_CAST_TIME + spell.get("cast_time", 0.0)}
 
 
 func _update_cast(delta: float) -> void:
+	_cast_cooldown = maxf(_cast_cooldown - delta, 0.0)
 	if casting.is_empty():
 		return
+	var spell: Dictionary = casting["spell"]
+	# Rootsheild roots the caster for the whole channel.
+	if spell.get("effect", "") == "wall":
+		velocity.x = 0.0
+		velocity.z = 0.0
+	# Casting glamor: sparks of the spell's color flicker around the
+	# caster while the spell charges.
+	_spark_timer -= delta
+	if _spark_timer <= 0.0:
+		_spark_timer = 0.07
+		_spawn_cast_spark(spell)
 	casting["timer"] -= delta
 	if casting["timer"] > 0.0:
 		return
-	var spell: Dictionary = casting["spell"]
 	casting = {}
+	_cast_cooldown = CAST_COOLDOWN
 	var cost: float = spell.get("cost", 1.0) * MANA_BAR
 	if mana < cost:
 		return
@@ -264,6 +289,34 @@ func _update_cast(delta: float) -> void:
 	_regen_delay = MANA_REGEN_DELAY
 	mana_changed.emit(mana)
 	_resolve_spell(spell)
+
+
+## One spark: a tiny glowing mote of the spell's color that rises and
+## fades around the caster's chest.
+func _spawn_cast_spark(spell: Dictionary) -> void:
+	if model == null:
+		return
+	var tint: Color = spell.get("proj_tint", spell.get("art_tint", Color(0.6, 0.5, 1.0)))
+	var spark := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.045
+	sm.height = 0.09
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = tint
+	mat.emission_enabled = true
+	mat.emission = tint
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.material = mat
+	spark.mesh = sm
+	var offset := Vector3(randf_range(-0.5, 0.5), randf_range(0.8, 1.6),
+		randf_range(-0.5, 0.5))
+	spark.position = model.global_position + offset
+	get_parent().add_child(spark)
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(spark, "position:y", spark.position.y + randf_range(0.2, 0.5), 0.45)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.45)
+	tw.chain().tween_callback(spark.queue_free)
 
 
 func _resolve_spell(spell: Dictionary) -> void:
@@ -336,23 +389,25 @@ func _nova(spell: Dictionary) -> void:
 			continue
 		if body.global_position.distance_to(global_position) <= radius:
 			body.take_damage(dmg, global_position)
-	# Visual: a quick expanding green ring.
-	var ring := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.3
-	tm.outer_radius = radius
+	# Visual: an expanding SPHERE centered on the caster (no collision —
+	# damage already resolved as a sphere pulse).
+	var sphere := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.4
+	sm.height = 0.8
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.2, 0.7, 0.3)
+	mat.albedo_color = Color(0.2, 0.7, 0.3, 0.45)
 	mat.emission_enabled = true
 	mat.emission = Color(0.2, 0.7, 0.3)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	tm.material = mat
-	ring.mesh = tm
-	ring.position = global_position + Vector3.UP * 0.4
-	get_parent().add_child(ring)
-	var tw := create_tween()
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.7)
-	tw.tween_callback(ring.queue_free)
+	sm.material = mat
+	sphere.mesh = sm
+	sphere.position = global_position + Vector3.UP * 0.9
+	get_parent().add_child(sphere)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(sphere, "scale", Vector3.ONE * radius, 0.6)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.6)
+	tw.chain().tween_callback(sphere.queue_free)
 
 
 ## Hope: heal 10% of max health over 5 s; the next damage instance is
@@ -381,12 +436,20 @@ func _update_hope(delta: float) -> void:
 		model.mat_cloth.emission_enabled = false
 
 
-## Rootsheild: roots the caster for the cast, then raises a vine wall
-## ahead that blocks damage from that direction for 5 s and pricks
-## anything it touches (1 dmg per tick).
+## Rootsheild: roots the caster through the channel (0.7 s extra), then
+## raises a vine wall. An invisible line is drawn to max range first —
+## the wall sprouts where it HITS terrain, so it can never spawn inside
+## geometry or beyond it. Blocks damage from its outward side for 5 s
+## and pricks anything it touches (1 dmg per tick).
 func _cast_rootsheild(spell: Dictionary) -> void:
 	var fwd := _aim_dir()
-	var wall_pos := global_position + fwd * 4.0
+	# Ray from chest height out to max range; the wall roots at the hit.
+	var from := global_position + Vector3.UP * 1.2
+	var to := from + fwd * 4.0
+	var query := PhysicsRayQueryParameters3D.create(from, to, 1 | 32)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var wall_pos: Vector3 = hit.get("position", to) if not hit.is_empty() else to
 	# The wall: a vine slab with real collision (blocks enemy bodies).
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
@@ -453,7 +516,7 @@ func make_spells() -> Array:
 		{
 			"name": "Magika Bolt",
 			"school": "Void",
-			"cost": 0.5, "cast_time": 0.4, "range": 10,
+			"cost": 0.5, "cast_time": 0.0, "range": 10,
 			"damage": 10, "damage_type": "standard",
 			"keywords": [], "effect": "projectile",
 			"art_tint": Color(0.4, 0.3, 0.8),
@@ -465,8 +528,9 @@ func make_spells() -> Array:
 		},
 		{
 			"name": "Necrotic Wave",
+			"short": "N. Wave",
 			"school": "Death",
-			"cost": 1.0, "cast_time": 0.6, "range": 3,
+			"cost": 1.0, "cast_time": 0.0, "range": 3,
 			"damage": 4, "damage_type": "death",
 			"keywords": [], "effect": "nova",
 			"art_tint": Color(0.1, 0.25, 0.15),
@@ -478,8 +542,9 @@ func make_spells() -> Array:
 		},
 		{
 			"name": "Shard Strike",
+			"short": "S. Strike",
 			"school": "Physical",
-			"cost": 1.0, "cast_time": 0.5, "range": 10,
+			"cost": 1.0, "cast_time": 0.0, "range": 10,
 			"damage": 10, "damage_type": "standard",
 			"keywords": ["Homing"], "effect": "projectile",
 			"art_tint": Color(0.45, 0.35, 0.2),
@@ -494,7 +559,7 @@ func make_spells() -> Array:
 		{
 			"name": "Hope",
 			"school": "Spiritual",
-			"cost": 0.5, "cast_time": 0.8, "range": 1,
+			"cost": 0.5, "cast_time": 0.0, "range": 1,
 			"damage": 0, "damage_type": "",
 			"keywords": [], "effect": "heal",
 			"art_tint": Color(0.85, 0.75, 0.4),
@@ -508,7 +573,7 @@ func make_spells() -> Array:
 		{
 			"name": "Rootsheild",
 			"school": "Life",
-			"cost": 1.0, "cast_time": 0.5, "range": 1,
+			"cost": 1.0, "cast_time": 0.7, "range": 1,
 			"damage": 1, "damage_type": "physical",
 			"keywords": [], "effect": "wall",
 			"art_tint": Color(0.2, 0.5, 0.2),
@@ -760,9 +825,9 @@ const MANA_BAR := 5.0
 const RYLM_DRAIN_RATE := 1.0
 const RYLM_UPKEEP_MIN := 0.1
 const RYLM_STAT_DISCOUNT := 0.05
-## Mana regen: a normal bar fully recovers in 6 s; a Bolstered bar in 4 s.
+## Mana regen: a normal bar fully recovers in 6 s; a Bolstered bar in 3 s.
 const MANA_REGEN_RATE := 5.0 / 6.0
-const MANA_BOLSTER_REGEN_RATE := 5.0 / 4.0
+const MANA_BOLSTER_REGEN_RATE := 5.0 / 3.0
 const MANA_REGEN_DELAY := 1.0
 
 var health := MAX_HEALTH_BASE

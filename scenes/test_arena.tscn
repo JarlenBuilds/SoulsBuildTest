@@ -400,6 +400,7 @@ script = ExtResource("14_forest")
 [node name="Enemy_NE" type="StaticBody3D" parent="."]
 position = Vector3(14, 1.2, -14)
 script = ExtResource("6_enemy")
+eternal = true
 attack_layers = 25
 
 [node name="EnemyShape_NE" type="CollisionShape3D" parent="Enemy_NE"]
@@ -432,6 +433,7 @@ shape = SubResource("sphere_attack")
 [node name="Enemy_SW" type="StaticBody3D" parent="."]
 position = Vector3(-14, 1.2, 14)
 script = ExtResource("6_enemy")
+eternal = true
 attack_layers = 7
 
 [node name="EnemyShape_SW" type="CollisionShape3D" parent="Enemy_SW"]

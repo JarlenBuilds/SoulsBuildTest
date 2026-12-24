@@ -218,6 +218,11 @@ func _enter_tear() -> void:
 	# Activating a Tear fully restores the character (vitals + mana cap);
 	# future negative effects will be cleared here too.
 	player.restore_vitals()
+	# Resting at a Tear resurrects any fallen ETERNAL enemies.
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy.get("eternal") == true and enemy.get("dead") == true \
+				and enemy.has_method("reset"):
+			enemy.reset()
 	tear_menu.transition(func() -> void:
 		# Under cover of the fade: hide the player, freeze them, hand the
 		# camera to the tear orbit, open the menu.
@@ -322,12 +327,16 @@ func _build_equip_ui() -> void:
 	_update_spell_caption()
 
 
-## The HUD right box shows the active spell (or the em-dash when empty).
+## The HUD right box shows the active spell (abbreviated to fit the
+## rectangle), or the em-dash when empty.
 func _update_spell_caption() -> void:
 	if spell_caption == null:
 		return
 	var spell = player.active_spell()
-	spell_caption.text = spell.get("name", "—") if spell != null else "—"
+	if spell == null:
+		spell_caption.text = "—"
+	else:
+		spell_caption.text = spell.get("short", spell.get("name", "—"))
 
 
 func _update_weapon_caption() -> void:

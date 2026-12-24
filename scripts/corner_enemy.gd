@@ -22,6 +22,9 @@ extends StaticBody3D
 @export var enemy_health := 30
 ## Motes granted to the player when destroyed.
 @export var mote_reward := 60
+## Eternal enemies respawn (full reset) whenever the player rests at a
+## Reality Tear; the rest stay down until the player dies.
+@export var eternal := false
 
 var dead := false
 var _cooling := false
