@@ -25,6 +25,9 @@ var _player = null
 var _game: Node
 var _pivot: Node3D
 var _boss: Node3D
+## Wall torches: [{light, flame_mat, phase}] — flickered centrally.
+var _torches: Array = []
+var _flicker_t := 0.0
 
 
 func _ready() -> void:
@@ -263,14 +266,49 @@ func _build() -> void:
 	trigger.body_entered.connect(func(b) -> void:
 		if b.is_in_group("player") and _boss != null:
 			_boss.activate())
+	# == Torches: warm light through every room and corridor ==
+	_torch(Vector3(-64.4, 3.0, -5.0), Vector3(1, 0, 0))
+	_torch(Vector3(-64.4, 3.0, 5.0), Vector3(1, 0, 0))
+	_torch(Vector3(-45.6, 3.0, -5.0), Vector3(-1, 0, 0))
+	_torch(Vector3(-58.0, 3.0, 9.6), Vector3(0, 0, -1))
+	_torch(Vector3(-67.0, 3.0, -3.0), Vector3(0, 0, 1))
+	_torch(Vector3(-71.0, 3.0, 3.0), Vector3(0, 0, -1))
+	_torch(Vector3(-93.6, 3.0, 0.0), Vector3(1, 0, 0))
+	_torch(Vector3(-76.4, 3.0, -4.0), Vector3(-1, 0, 0))
+	_torch(Vector3(-85.0, 3.0, -8.6), Vector3(0, 0, 1))
+	_torch(Vector3(-85.0, 3.0, 8.6), Vector3(0, 0, -1))
+	for tz in [-12.0, -20.0, -28.0, -40.0, -50.0, -58.0]:
+		_torch(Vector3(-81.7, 3.0, tz), Vector3(1, 0, 0))
+	_torch(Vector3(-76.3, 3.0, -18.0), Vector3(-1, 0, 0))
+	_torch(Vector3(-87.6, 3.0, -70.0), Vector3(1, 0, 0))
+	_torch(Vector3(-70.4, 3.0, -70.0), Vector3(-1, 0, 0))
+	_torch(Vector3(-79.0, 3.0, -78.6), Vector3(0, 0, 1))
+	_torch(Vector3(-79.0, 3.0, -61.4), Vector3(0, 0, -1))
+	_torch(Vector3(-81.7, 3.0, -82.0), Vector3(1, 0, 0))
+	_torch(Vector3(-76.3, 3.0, -88.0), Vector3(-1, 0, 0))
+	_torch(Vector3(-81.7, 3.0, -97.0), Vector3(1, 0, 0))
+	# The arena: braziers ringing the fight.
+	for ang in [0.0, 0.7, 1.4, 2.1, 2.8, 3.5, 4.2, 4.9]:
+		var ring := Vector3(-79.0 + cos(ang) * 13.0, 3.0, -125.0 + sin(ang) * 13.0)
+		var inward: Vector3 = (Vector3(-79.0, 3.0, -125.0) - ring).normalized()
+		_torch(ring, inward)
 
 
-## Slow rotation for the pillar trap + pit climb-back reset.
+## Slow rotation for the pillar trap + pit climb-back reset + torch flicker.
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	if _pivot != null:
 		_pivot.rotate_y(0.55 * delta)
+	# Torch flicker: two layered sines per torch, each with its own phase
+	# so no two flames dance alike.
+	_flicker_t += delta
+	for torch in _torches:
+		var ph: float = torch["phase"]
+		var e: float = 0.9 + 0.22 * sin(_flicker_t * 7.0 + ph) \
+			+ 0.1 * sin(_flicker_t * 13.0 + ph * 2.0)
+		(torch["light"] as OmniLight3D).light_energy = 1.15 * e
+		(torch["fmat"] as StandardMaterial3D).emission = Color(1.0, 0.55, 0.15) * e
 	if _player == null:
 		return
 	var p: Vector3 = _player.global_position
@@ -280,7 +318,43 @@ func _physics_process(delta: float) -> void:
 		_player.velocity = Vector3.ZERO
 
 
-## The corridor's own Reality Tear ('Trial Run').
+## A wall torch: bracket, an ember-glow flame, and a warm flickering
+## point of light. `normal` is the wall's inward direction (the flame
+## sits slightly off the wall along it).
+func _torch(pos: Vector3, normal: Vector3) -> void:
+	# Iron bracket.
+	var bracket := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.16, 0.7, 0.16)
+	var bmat := StandardMaterial3D.new()
+	bmat.albedo_color = Color(0.15, 0.13, 0.12)
+	bm.material = bmat
+	bracket.mesh = bm
+	bracket.position = pos
+	add_child(bracket)
+	# The flame: a small glowing ember-blob on the bracket tip.
+	var flame := MeshInstance3D.new()
+	var fm := SphereMesh.new()
+	fm.radius = 0.13
+	fm.height = 0.26
+	var fmat := StandardMaterial3D.new()
+	fmat.albedo_color = Color(1.0, 0.62, 0.2)
+	fmat.emission_enabled = true
+	fmat.emission = Color(1.0, 0.55, 0.15)
+	fm.material = fmat
+	flame.mesh = fm
+	flame.position = pos + Vector3(0, 0.45, 0) + normal * 0.12
+	add_child(flame)
+	# The light itself.
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.72, 0.4)
+	light.omni_range = 9.0
+	light.light_energy = 1.15
+	light.position = pos + Vector3(0, 0.6, 0) + normal * 0.2
+	add_child(light)
+	_torches.append({"light": light, "fmat": fmat, "phase": randf() * TAU})
+
+
 func _spawn_tear(pos: Vector3, dest_name: String) -> void:
 	var tear := MeshInstance3D.new()
 	tear.set_script(load("res://scripts/reality_tear.gd"))
