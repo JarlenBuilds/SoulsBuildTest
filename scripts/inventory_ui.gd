@@ -1,7 +1,8 @@
 ## InventoryUI — souls-style inventory: 2D knight silhouette with three
 ## equipment squares (hip / back / talisman), tabbed content (Bag / Key
-## Items / Magik), a scrollable slot grid for the bag, right-click Inspect
-## windows, and a spell sidebar with artwork + lore space.
+## Items / Magik), a scrollable slot grid for the bag, rich item tooltips
+## (branch + stat requirements), right-click Inspect with Equip, and
+## status-effect icons on the knight box.
 class_name InventoryUI
 extends CanvasLayer
 
@@ -9,17 +10,31 @@ signal closed
 
 const GOLD := Color(0.80, 0.70, 0.44)
 const PALE := Color(0.92, 0.90, 0.82)
+const GREY := Color(0.55, 0.55, 0.55)
+const RED := Color(0.85, 0.25, 0.25)
 const DIM := Color(0.0, 0.0, 0.0, 0.6)
 const SLOT := 64
+const ROMAN := ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
+## Equipment square caption -> player slot key.
+const EQ_SLOTS := {"Back": "back", "Hip": "hip", "Talisman": "talisman"}
+## Status effect tooltips on the status boxes.
+const STATUS_INFO := {
+	"bolster": "Adds additional magika channels with which you can draw upon",
+}
 
 var player
 var state := "closed"
 var dim: ColorRect
 var root: Control
-var tab_btns: Dictionary = {}
 var pages: Dictionary = {}
 var inspect_panel: PanelContainer
-var inv_button: Button
+var inspect_icon: PanelContainer
+var inspect_equip_btn: Button
+var inspect_msg: Label
+var inspect_item: Dictionary = {}
+var item_tooltip: PanelContainer
+var equip_squares: Dictionary = {}  # player slot key -> {box, label}
+var status_row: HBoxContainer
 
 
 func _ready() -> void:
@@ -35,11 +50,13 @@ func _ready() -> void:
 	root.visible = false
 	add_child(root)
 	_build_character_panel()
+	_build_status_row()
 	_build_tabs()
 	_build_bag_page()
 	_build_keyitems_page()
 	_build_magik_page()
 	_build_inspect_window()
+	_build_item_tooltip()
 
 
 func open(for_player) -> void:
@@ -47,9 +64,7 @@ func open(for_player) -> void:
 	state = "open"
 	dim.visible = true
 	root.visible = true
-	_refresh_bag()
-	_refresh_keyitems()
-	_refresh_magik()
+	_refresh_all()
 	_show_page("Bag")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -59,7 +74,15 @@ func close() -> void:
 	dim.visible = false
 	root.visible = false
 	inspect_panel.visible = false
+	item_tooltip.visible = false
 	closed.emit()
+
+
+func _refresh_all() -> void:
+	_refresh_bag()
+	_refresh_keyitems()
+	_refresh_magik()
+	_refresh_character_panel()
 
 
 # --- character panel ----------------------------------------------------------
@@ -89,28 +112,94 @@ func _build_character_panel() -> void:
 	panel.add_child(sil)
 	# Back weapon: over the (viewer's right) shoulder. Hip weapon: at the
 	# hip. Talisman: by the right hand — the LEFT side of the 2D model.
-	_overlay_eq_slot(panel, Vector2(258, 52), "Back")
-	_overlay_eq_slot(panel, Vector2(248, 330), "Hip")
-	_overlay_eq_slot(panel, Vector2(30, 300), "Talisman")
+	for entry in [["Back", Vector2(258, 52)], ["Hip", Vector2(248, 330)],
+			["Talisman", Vector2(30, 300)]]:
+		var caption: String = entry[0]
+		var pos: Vector2 = entry[1]
+		var box := PanelContainer.new()
+		box.custom_minimum_size = Vector2(58, 58)
+		box.add_theme_stylebox_override("panel", _tinted_style(Color(0.05, 0.06, 0.1, 0.75)))
+		box.position = pos
+		box.mouse_filter = Control.MOUSE_FILTER_STOP
+		box.gui_input.connect(_on_equip_square_input.bind(EQ_SLOTS[caption]))
+		panel.add_child(box)
+		var c := Label.new()
+		c.text = caption
+		c.add_theme_font_size_override("font_size", 12)
+		c.add_theme_color_override("font_color", PALE)
+		c.position = pos + Vector2(0, 60)
+		panel.add_child(c)
+		equip_squares[EQ_SLOTS[caption]] = {"box": box, "label": c}
 
 
-func _overlay_eq_slot(panel: PanelContainer, pos: Vector2, caption: String) -> void:
-	var box := PanelContainer.new()
-	box.custom_minimum_size = Vector2(58, 58)
-	box.add_theme_stylebox_override("panel", _tinted_style(Color(0.05, 0.06, 0.1)))
-	box.position = pos
-	panel.add_child(box)
-	var c := Label.new()
-	c.text = caption
-	c.add_theme_font_size_override("font_size", 12)
-	c.add_theme_color_override("font_color", PALE)
-	c.position = pos + Vector2(0, 60)
-	panel.add_child(c)
+func _refresh_character_panel() -> void:
+	for slot in equip_squares:
+		var box: PanelContainer = equip_squares[slot]["box"]
+		var item = player.equipped.get(slot)
+		if item != null:
+			_set_icon(box, item, Color(0.07, 0.08, 0.14, 0.85))
+		else:
+			_clear_icon(box, Color(0.05, 0.06, 0.1, 0.75))
+	# Status effects on the corner of the knight box.
+	for child in status_row.get_children():
+		status_row.remove_child(child)
+		child.queue_free()
+	for eff in player.status_effects():
+		var icon := PanelContainer.new()
+		icon.custom_minimum_size = Vector2(34, 34)
+		icon.add_theme_stylebox_override("panel", _tinted_style(Color(0.05, 0.06, 0.1, 0.85)))
+		var ic := ColorRect.new()
+		ic.material = _bolster_material()
+		ic.set_anchors_preset(Control.PRESET_FULL_RECT)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.add_child(ic)
+		var rank: int = eff.get("rank", 1)
+		var roman := Label.new()
+		roman.text = ROMAN[clampi(rank, 1, 10)]
+		roman.add_theme_font_size_override("font_size", 13)
+		roman.add_theme_color_override("font_color", GOLD)
+		icon.add_child(roman)
+		var tip: String = STATUS_INFO.get(eff.get("id", ""), "")
+		if tip != "":
+			icon.tooltip_text = tip
+		icon.mouse_filter = Control.MOUSE_FILTER_STOP
+		status_row.add_child(icon)
+
+
+## Click an occupied equipment square to unequip it back to the bag.
+func _on_equip_square_input(event: InputEvent, slot: String) -> void:
+	if player == null or player.equipped.get(slot) == null:
+		return
+	if event is InputEventMouseButton and event.pressed \
+			and event.button_index == MOUSE_BUTTON_LEFT:
+		var err: String = player.unequip_slot(slot)
+		if err == "":
+			_refresh_all()
+		else:
+			inspect_msg.text = err
+
+
+func _build_status_row() -> void:
+	status_row = HBoxContainer.new()
+	status_row.anchor_left = 0.0
+	status_row.anchor_top = 0.0
+	status_row.offset_left = 44.0
+	status_row.offset_top = 528.0
+	status_row.offset_right = 328.0
+	status_row.offset_bottom = 566.0
+	status_row.add_theme_constant_override("separation", 8)
+	root.add_child(status_row)
 
 
 func _silhouette_material() -> ShaderMaterial:
 	var sm := ShaderMaterial.new()
 	sm.shader = preload("res://shaders/char_silhouette.gdshader")
+	return sm
+
+
+func _bolster_material() -> ShaderMaterial:
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shaders/icon_bolster.gdshader")
 	return sm
 
 
@@ -135,12 +224,34 @@ func _build_tabs() -> void:
 		b.add_theme_color_override("font_focus_color", GOLD)
 		b.pressed.connect(_show_page.bind(tab))
 		h.add_child(b)
-		tab_btns[tab] = b
 
 
 func _show_page(tab: String) -> void:
 	for key in pages:
 		(pages[key] as Control).visible = key == tab
+
+
+# --- item icons -------------------------------------------------------------------
+## Render an item's icon shader inside a container; plain tint fallback.
+func _set_icon(box: PanelContainer, item: Dictionary, bg: Color) -> void:
+	_clear_icon(box, bg)
+	var path: String = item.get("icon_shader", "")
+	if path != "" and ResourceLoader.exists(path):
+		var ic := ColorRect.new()
+		var sm := ShaderMaterial.new()
+		sm.shader = load(path)
+		ic.material = sm
+		ic.set_anchors_preset(Control.PRESET_FULL_RECT)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(ic)
+
+
+func _clear_icon(box: PanelContainer, bg: Color) -> void:
+	box.add_theme_stylebox_override("panel", _tinted_style(bg))
+	for child in box.get_children():
+		if child is ColorRect:
+			box.remove_child(child)
+			child.queue_free()
 
 
 # --- bag ------------------------------------------------------------------------
@@ -167,10 +278,9 @@ func _build_bag_page() -> void:
 		var slot := PanelContainer.new()
 		slot.custom_minimum_size = Vector2(SLOT, SLOT)
 		slot.add_theme_stylebox_override("panel", _slot_style())
-		var icon := ColorRect.new()
-		icon.color = Color(0, 0, 0, 0)
-		slot.add_child(icon)
 		slot.gui_input.connect(_on_slot_input.bind(i))
+		slot.mouse_entered.connect(_on_slot_hover.bind(i))
+		slot.mouse_exited.connect(func() -> void: item_tooltip.visible = false)
 		grid.add_child(slot)
 
 
@@ -180,16 +290,12 @@ func _refresh_bag() -> void:
 	var count: int = player.bag_capacity
 	for i in grid.get_child_count():
 		var slot := grid.get_child(i) as PanelContainer
-		var icon := slot.get_child(0) as ColorRect
 		slot.visible = i < count
 		slot.mouse_filter = Control.MOUSE_FILTER_STOP if i < count else Control.MOUSE_FILTER_IGNORE
 		if i < player.bag.size():
-			var item: Dictionary = player.bag[i]
-			icon.color = item.get("tint", Color(0.4, 0.5, 0.6))
-			slot.tooltip_text = item.get("name", "")
+			_set_icon(slot, player.bag[i], Color(0.07, 0.08, 0.14, 0.85))
 		else:
-			icon.color = Color(0, 0, 0, 0)
-			slot.tooltip_text = ""
+			_clear_icon(slot, Color(0.05, 0.06, 0.1, 0.75))
 
 
 func _on_slot_input(event: InputEvent, index: int) -> void:
@@ -198,6 +304,100 @@ func _on_slot_input(event: InputEvent, index: int) -> void:
 	if event is InputEventMouseButton and event.pressed \
 			and event.button_index == MOUSE_BUTTON_RIGHT:
 		_open_inspect(player.bag[index])
+
+
+func _on_slot_hover(index: int) -> void:
+	if state != "open" or player == null or index >= player.bag.size():
+		return
+	_show_item_tooltip(player.bag[index])
+
+
+# --- item tooltip ------------------------------------------------------------------
+## Shared tooltip for equipment: grey branch line at the top (the branch
+## that decides which slot an item may equip into), gold name, and a neat
+## requirements box (red values when unmet).
+func _build_item_tooltip() -> void:
+	item_tooltip = _panel()
+	item_tooltip.visible = false
+	item_tooltip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	item_tooltip.z_index = 50
+	root.add_child(item_tooltip)
+	var branch := _tip_label(GREY, 13)
+	item_tooltip.set_meta("branch", branch)
+	item_tooltip.add_child(branch)
+	var name_l := _tip_label(GOLD, 17)
+	item_tooltip.set_meta("name", name_l)
+	item_tooltip.add_child(name_l)
+	var reqs := GridContainer.new()
+	reqs.columns = 2
+	reqs.add_theme_constant_override("h_separation", 14)
+	reqs.add_theme_constant_override("v_separation", 2)
+	var req_box := PanelContainer.new()
+	req_box.add_theme_stylebox_override("panel", _req_box_style())
+	req_box.add_child(reqs)
+	item_tooltip.set_meta("reqs", reqs)
+	item_tooltip.set_meta("req_box", req_box)
+	item_tooltip.add_child(req_box)
+
+
+func _tip_label(color: Color, size: int) -> Label:
+	var l := Label.new()
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_font_size_override("font_size", size)
+	return l
+
+
+func _req_box_style() -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.03, 0.04, 0.08, 0.9)
+	sb.border_color = Color(0.5, 0.45, 0.3, 0.8)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 10.0
+	sb.content_margin_right = 10.0
+	sb.content_margin_top = 6.0
+	sb.content_margin_bottom = 6.0
+	return sb
+
+
+func _show_item_tooltip(item: Dictionary) -> void:
+	(item_tooltip.get_meta("branch") as Label).text = item.get("branch", "")
+	(item_tooltip.get_meta("name") as Label).text = item.get("name", "")
+	var reqs: GridContainer = item_tooltip.get_meta("reqs")
+	for child in reqs.get_children():
+		reqs.remove_child(child)
+		child.queue_free()
+	var req_map: Dictionary = item.get("requirements", {})
+	for stat in req_map:
+		var need: int = req_map[stat]
+		var title := Label.new()
+		title.text = _stat_title(stat)
+		title.add_theme_font_size_override("font_size", 13)
+		var val := Label.new()
+		val.text = str(need)
+		val.add_theme_font_size_override("font_size", 13)
+		if player != null and player.stats.get(stat, 0) >= need:
+			title.add_theme_color_override("font_color", PALE)
+			val.add_theme_color_override("font_color", PALE)
+		else:
+			title.add_theme_color_override("font_color", RED)
+			val.add_theme_color_override("font_color", RED)
+		reqs.add_child(title)
+		reqs.add_child(val)
+	(item_tooltip.get_meta("req_box") as PanelContainer).visible = not req_map.is_empty()
+	item_tooltip.reset_size()
+	var mouse: Vector2 = root.get_global_mouse_position()
+	var tip_size: Vector2 = item_tooltip.get_combined_minimum_size()
+	item_tooltip.position = mouse + Vector2(18, -tip_size.y - 8)
+	item_tooltip.visible = true
+
+
+func _stat_title(stat: String) -> String:
+	return {
+		"life": "Life Rylm", "death": "Death Rylm",
+		"matter": "Matter Rylm", "spirit": "Spiritual Rylm",
+		"might": "Might", "dexterity": "Dexterity",
+	}.get(stat, stat.capitalize())
 
 
 # --- key items -----------------------------------------------------------------
@@ -266,8 +466,7 @@ func _show_keyitem(item: Dictionary) -> void:
 	for child in h.get_children():
 		if child is PanelContainer:
 			side = child
-	(side.get_meta("icon") as PanelContainer).add_theme_stylebox_override(
-		"panel", _tinted_style(item.get("tint", Color(0.3, 0.35, 0.45))))
+	_set_icon(side.get_meta("icon"), item, Color(0.07, 0.08, 0.14, 0.85))
 	(side.get_meta("name") as Label).text = item.get("name", "")
 	(side.get_meta("desc") as Label).text = item.get("description", "")
 
@@ -347,7 +546,8 @@ func _show_spell(spell: Dictionary) -> void:
 		if child is PanelContainer:
 			side = child
 	var art := side.get_meta("art") as PanelContainer
-	art.add_theme_stylebox_override("panel", _tinted_style(spell.get("art_tint", Color(0.15, 0.2, 0.4))))
+	art.add_theme_stylebox_override("panel",
+		_tinted_style(spell.get("art_tint", Color(0.15, 0.2, 0.4))))
 	for l in _labels_of(side):
 		match l.get_meta("key"):
 			"Name":
@@ -373,19 +573,18 @@ func _labels_of(node: Node) -> Array:
 func _build_inspect_window() -> void:
 	inspect_panel = _panel()
 	inspect_panel.offset_left = 500.0
-	inspect_panel.offset_top = 200.0
-	inspect_panel.offset_right = 860.0
-	inspect_panel.offset_bottom = 520.0
+	inspect_panel.offset_top = 180.0
+	inspect_panel.offset_right = 880.0
+	inspect_panel.offset_bottom = 560.0
 	inspect_panel.visible = false
 	root.add_child(inspect_panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	inspect_panel.add_child(v)
-	var icon := PanelContainer.new()
-	icon.custom_minimum_size = Vector2(120, 120)
-	icon.add_theme_stylebox_override("panel", _slot_style())
-	v.add_child(icon)
-	inspect_panel.set_meta("icon", icon)
+	inspect_icon = PanelContainer.new()
+	inspect_icon.custom_minimum_size = Vector2(120, 120)
+	inspect_icon.add_theme_stylebox_override("panel", _slot_style())
+	v.add_child(inspect_icon)
 	var name_l := Label.new()
 	name_l.add_theme_font_size_override("font_size", 20)
 	name_l.add_theme_color_override("font_color", GOLD)
@@ -397,14 +596,38 @@ func _build_inspect_window() -> void:
 	desc_l.add_theme_color_override("font_color", PALE)
 	v.add_child(desc_l)
 	inspect_panel.set_meta("desc", desc_l)
+	# Equip action (equipment items only) + message line.
+	inspect_equip_btn = Button.new()
+	inspect_equip_btn.text = "Equip"
+	inspect_equip_btn.add_theme_font_size_override("font_size", 16)
+	inspect_equip_btn.add_theme_color_override("font_color", GOLD)
+	inspect_equip_btn.pressed.connect(_on_equip_pressed)
+	v.add_child(inspect_equip_btn)
+	inspect_msg = Label.new()
+	inspect_msg.add_theme_font_size_override("font_size", 14)
+	inspect_msg.add_theme_color_override("font_color", RED)
+	v.add_child(inspect_msg)
 
 
 func _open_inspect(item: Dictionary) -> void:
-	(inspect_panel.get_meta("icon") as PanelContainer).add_theme_stylebox_override(
-		"panel", _tinted_style(item.get("tint", Color(0.3, 0.35, 0.45))))
+	inspect_item = item
+	_set_icon(inspect_icon, item, Color(0.07, 0.08, 0.14, 0.85))
 	(inspect_panel.get_meta("name") as Label).text = item.get("name", "")
 	(inspect_panel.get_meta("desc") as Label).text = item.get("description", "")
+	inspect_msg.text = ""
+	inspect_equip_btn.visible = item.get("slot", "") != ""
 	inspect_panel.visible = true
+
+
+func _on_equip_pressed() -> void:
+	if inspect_item.is_empty():
+		return
+	var err: String = player.equip_item(inspect_item)
+	if err == "":
+		inspect_panel.visible = false
+		_refresh_all()
+	else:
+		inspect_msg.text = err
 
 
 # --- shared widgets ---------------------------------------------------------------
@@ -441,10 +664,6 @@ func _tinted_style(tint: Color) -> StyleBoxFlat:
 	var sb := _slot_style()
 	sb.bg_color = Color(tint.r, tint.g, tint.b, 0.85)
 	return sb
-
-
-func _style_line(c: ColorRect) -> void:
-	c.add_theme_stylebox_override("panel", _slot_style())
 
 
 func _add_hint(parent: Node, text: String) -> void:

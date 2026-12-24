@@ -114,6 +114,91 @@ func swap_weapon() -> void:
 	active_weapon = 1 - active_weapon
 
 
+## --- Equipment & status effects ----------------------------------------------
+## Equipped gear per slot: "hip", "back", "talisman" (item dicts or null).
+var equipped := {"hip": null, "back": null, "talisman": null}
+signal equipment_changed
+
+## Does the player meet the item's Rylm stat requirements?
+func meets_requirements(item: Dictionary) -> bool:
+	var reqs: Dictionary = item.get("requirements", {})
+	for stat in reqs:
+		if stats.get(stat, 0) < reqs[stat]:
+			return false
+	return true
+
+
+## Equip into the item's slot. Returns "" on success or an error message.
+func equip_item(item: Dictionary) -> String:
+	var slot: String = item.get("slot", "")
+	if slot == "" or not equipped.has(slot):
+		return "Cannot be equipped."
+	if not meets_requirements(item):
+		return "You do not meet the requirements."
+	var idx := bag.find(item)
+	if idx < 0:
+		return "Not in your bag."
+	# Swap out anything already in the slot.
+	var old = equipped[slot]
+	if old != null:
+		bag.append(old)
+	bag.remove_at(idx)
+	equipped[slot] = item
+	equipment_changed.emit()
+	return ""
+
+
+## Unequip back to the bag (needs a free slot). Returns "" or an error.
+func unequip_slot(slot: String) -> String:
+	var item = equipped[slot]
+	if item == null:
+		return ""
+	if bag.size() >= bag_capacity:
+		return "Your bag is full."
+	equipped[slot] = null
+	bag.append(item)
+	equipment_changed.emit()
+	return ""
+
+
+## Active status effects from all equipped gear: [{id, rank}].
+func status_effects() -> Array:
+	var out: Array = []
+	for slot in equipped:
+		var item = equipped[slot]
+		if item == null:
+			continue
+		for eff in item.get("effects", []):
+			out.append(eff)
+	return out
+
+
+## Bolster rank (0-5): makes that many first mana bars glow; a glowing
+## bar refills twice as fast while it is the bar being refilled.
+func bolster_rank() -> int:
+	var best := 0
+	for eff in status_effects():
+		if eff.get("id", "") == "bolster":
+			best = maxi(best, eff.get("rank", 1))
+	return mini(best, 5)
+
+
+## The Testing Talisman — our first equipment item.
+func make_testing_talisman() -> Dictionary:
+	return {
+		"name": "Testing Talisman",
+		"branch": "Equipment - Talisman",
+		"slot": "talisman",
+		"description": "A basic talisman for the performance of the much "
+			+ "frowned upon sorceries of Rylmspace, simply holding it "
+			+ "feels like blasphamy.",
+		"requirements": {"life": 5, "death": 5, "matter": 5, "spirit": 5},
+		"effects": [{"id": "bolster", "rank": 1}],
+		"icon_shader": "res://shaders/icon_talisman.gdshader",
+		"tint": Color(0.55, 0.45, 0.2),
+	}
+
+
 var stats := {
 	"health": 5,
 	"magika": 5,
@@ -152,13 +237,15 @@ func change_stat(stat: String, delta: int) -> void:
 
 
 ## Rylm shift upkeep: every 5 points in the matching Rylm stat discounts
-## the drain by 0.2 mana/s (floor 0).
+## the drain by 0.05 mana/s — but shifting ALWAYS costs at least
+## RYLM_UPKEEP_MIN (0.1/s), no matter the investment.
 func rylm_upkeep(rylm_index: int) -> float:
 	if rylm_index <= 0:
 		return 0.0
 	var stat_name: String = ["", "life", "death", "matter", "spirit"][rylm_index]
 	var pts: int = stats.get(stat_name, 5)
-	return maxf(0.0, RYLM_DRAIN_RATE - 0.2 * float(pts / 5))
+	var upkeep := RYLM_DRAIN_RATE - RYLM_STAT_DISCOUNT * float(pts / 5)
+	return maxf(upkeep, RYLM_UPKEEP_MIN)
 
 
 ## Might scales physical damage (might 2 = current values).
@@ -201,11 +288,15 @@ const SPRINT_SPEED_MULT := 1.25
 const STAMINA_REGEN := 3.0
 const STAMINA_REGEN_DELAY := 0.5
 
-## Mana: base 20, four 5-mana bars. Being in a Rylm costs 1 per 2 s;
-## the physical world regens 1 per 3 s after a 1 s pause — but only up
-## to the regen cap (see mana_cap()).
+## Mana: base 20, four 5-mana bars. Being in a Rylm costs 1 per 1 s at
+## base (doubled — shifts stay brief early on); every 5 points in the
+## matching Rylm stat discounts upkeep by 0.05/s, NEVER below 0.1/s.
+## The physical world regens 1 per 3 s after a 1 s pause, capped by the
+## consumption rule (see mana_cap()).
 const MANA_BAR := 5.0
-const RYLM_DRAIN_RATE := 0.5
+const RYLM_DRAIN_RATE := 1.0
+const RYLM_UPKEEP_MIN := 0.1
+const RYLM_STAT_DISCOUNT := 0.05
 const MANA_REGEN_RATE := 1.0 / 3.0
 const MANA_REGEN_DELAY := 1.0
 ## Dipping up to a quarter-bar into the next bar keeps it recoverable.
@@ -244,6 +335,9 @@ var attack_volume: Area3D
 func _ready() -> void:
 	add_to_group("player")
 	apply_stats()
+	# Starter gear for testing the bag and equipping.
+	if bag.is_empty():
+		bag.append(make_testing_talisman())
 	# Attack volume: a sphere in front of the body, monitored only during
 	# the strike frames. Detects physical bodies on Base.
 	attack_volume = Area3D.new()
@@ -526,13 +620,20 @@ func consume_mana(amount: float) -> bool:
 
 
 ## Regain mana while in the physical world, after the regen delay.
+## Bolstered bars (the first bolster_rank bars) refill twice as fast —
+## but only while that bar is the one currently being refilled.
 func regen_mana(delta: float) -> void:
 	if _regen_delay > 0.0:
 		_regen_delay -= delta
 		return
 	var cap := mana_cap()
 	if mana < cap:
-		mana = minf(mana + MANA_REGEN_RATE * delta, cap)
+		var rate := MANA_REGEN_RATE
+		var bar_being_refilled: int = clampi(
+			int((max_mana - mana) / MANA_BAR), 0, int(max_mana / MANA_BAR) - 1)
+		if bar_being_refilled < bolster_rank():
+			rate *= 2.0
+		mana = minf(mana + rate * delta, cap)
 		mana_changed.emit(mana)
 
 

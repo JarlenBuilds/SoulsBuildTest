@@ -111,6 +111,8 @@ func _ready() -> void:
 	player.collision_layer = BASE_BIT
 	player.collision_mask = BASE_BIT
 	player.health_changed.connect(_on_health_changed)
+	player.equipment_changed.connect(func() -> void:
+		gauge.material.set_shader_parameter("glow_count", float(player.bolster_rank())))
 	player.mana_changed.connect(_on_mana_changed)
 	player.stamina_changed.connect(_on_stamina_changed)
 	player.motes_changed.connect(_on_motes_changed)
@@ -540,6 +542,7 @@ func _on_mana_changed(new_mana: float) -> void:
 	# mana [MAX - 5*(i+1), MAX - 5*i]; fill0..3 wired now, 4..6 ready
 	# for the level-up arc expansions.
 	gauge.material.set_shader_parameter("bar_count", float(player.max_mana / player.MANA_BAR))
+	gauge.material.set_shader_parameter("glow_count", float(player.bolster_rank()))
 	var bars := mini(int(player.max_mana / player.MANA_BAR), 7)
 	for i in bars:
 		var lo: float = player.max_mana - player.MANA_BAR * float(i + 1)

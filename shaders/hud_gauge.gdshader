@@ -14,6 +14,7 @@ uniform float health_fill : hint_range(0.0, 1.0) = 1.0;
 uniform vec4 mana_color : source_color = vec4(0.25, 0.5, 0.95, 1.0);
 uniform vec4 mana_empty : source_color = vec4(0.02, 0.03, 0.08, 0.4);
 uniform float bar_count : hint_range(1.0, 7.0) = 4.0;
+uniform float glow_count = 0.0;  // first N bars glow (Bolster ranks 1-5)
 uniform float fill0 : hint_range(0.0, 1.0) = 1.0;
 uniform float fill1 : hint_range(0.0, 1.0) = 1.0;
 uniform float fill2 : hint_range(0.0, 1.0) = 1.0;
@@ -66,7 +67,8 @@ void fragment() {
 	// Each segment fills from its END backward, so all bars drain in the
 	// same rotational direction and read as one linked chain.
 	float arc = (1.0 - smoothstep(0.355, 0.37, r)) * smoothstep(0.26, 0.275, r);
-	if (arc > 0.0) {
+	float halo = (1.0 - smoothstep(0.37, 0.42, r)) * smoothstep(0.34, 0.37, r);
+	if (arc > 0.0 || halo > 0.0) {
 		float a = atan(p.x, -p.y);
 		if (a < 0.0) {
 			a += TAU;
@@ -76,7 +78,8 @@ void fragment() {
 		float local = fract(seg);
 		float gap = 0.16;  // fraction of each segment left empty
 		float avail = 1.0 - gap;
-		if (local < avail) {
+		bool glowing = idx < glow_count;
+		if (arc > 0.0 && local < avail) {
 			float f = bar_frac(idx) * avail;
 			float tail = avail - f;  // filled span is [tail, avail]
 			float filled = smoothstep(tail - 0.01, tail + 0.01, local);
@@ -85,8 +88,18 @@ void fragment() {
 			float tip = smoothstep(tail, tail + 0.03, local)
 				* (1.0 - smoothstep(tail + 0.03, tail + 0.06, local)) * step(0.02, f);
 			mcol = mix(mcol, vec4(mana_color.rgb * 1.5, 1.0), tip);
+			if (glowing) {
+				float pulse = 0.75 + 0.25 * sin(TIME * 3.0);
+				mcol.rgb = mix(mcol.rgb, min(mana_color.rgb * 1.8, vec3(1.0)), 0.45 * pulse);
+			}
 			col = mcol;
 			alpha = arc;
+		}
+		// Soft halo ring around the glowing bars.
+		if (glowing && halo > 0.0) {
+			float pulse = 0.6 + 0.4 * sin(TIME * 3.0);
+			col = mix(vec4(0.0), mana_color * 1.4, halo * 0.45 * pulse);
+			alpha = halo * pulse;
 		}
 	}
 
