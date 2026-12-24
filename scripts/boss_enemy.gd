@@ -21,7 +21,7 @@ extends StaticBody3D
 ## active only while the player is inside them.
 @export var room_bounds: Array = []
 
-enum State { DORMANT, IDLE, WINDUP, TRACKING, SLAMMING, SPINNING, DEAD }
+enum State { DORMANT, IDLE, WINDUP, TRACKING, SLAMMING, SPINNING, RECOVERING, DEAD }
 
 var health: int = max_health
 var state: State = State.DORMANT
@@ -33,7 +33,7 @@ var _game: Node
 var _player = null
 var _t := 0.0
 var _misses := 0
-var _spin_rotations := 0
+var _spin_rotations := 0.0  # FLOAT — an int here eats the per-frame fraction and the spin never ends
 var _target_pos := Vector3.ZERO
 var _fist_area: Area3D
 var _fist_mat: StandardMaterial3D
@@ -211,6 +211,20 @@ func _physics_process(delta: float) -> void:
 			_shoulder.rotation.x = 1.1
 			_spin_rotations += 7.0 * delta
 			if _spin_rotations >= TAU * 2.5:
+				# Spin over: RESET the missed-hit counter and re-roll the
+				# rampage threshold, regardless of whether it landed.
+				_misses = 0
+				_spin_threshold = randi_range(2, 4)
+				_fist_mat.emission = Color(0.0, 0.0, 0.0)
+				state = State.RECOVERING
+				_t = 0.0
+		State.RECOVERING:
+			# Brief recovery after the rampage: the arm winds down and
+			# the boss catches its bearings before resuming the normal
+			# idle -> slam rotation (no immediate re-trigger).
+			_shoulder.rotation.x = lerpf(_shoulder.rotation.x, 0.0, 2.0 * delta)
+			_face(delta, to_player)
+			if _t > 1.2:
 				state = State.IDLE
 				_t = 0.0
 
@@ -246,18 +260,24 @@ func _resolve_slam() -> void:
 		if in_radius and can_see():
 			_player.take_damage(damage, fist_pos)
 			hit_anyone = in_radius
-	if not hit_anyone:
-		_misses += 1
-		if _misses >= _spin_threshold:
-			# Frustrated after (a random few) missed slams: sweep the room
-			# with a spinning rampage, then settle back into slams.
-			_misses = 0
-			_spin_threshold = randi_range(2, 4)
-			_spin_rotations = 0.0
-			state = State.SPINNING
-			_t = 0.0
-			_fist_mat.emission = Color(0.9, 0.5, 0.05)
-			return
+	# Misses count ATTEMPTS SINCE THE LAST HIT — a landed slam clears
+	# the frustration meter entirely.
+	if hit_anyone:
+		_misses = 0
+		state = State.IDLE
+		_t = 0.0
+		return
+	_misses += 1
+	if _misses >= _spin_threshold:
+		# Frustrated after (a random few) missed slams: sweep the room
+		# with a spinning rampage, then settle back into slams.
+		_misses = 0
+		_spin_threshold = randi_range(2, 4)
+		_spin_rotations = 0.0
+		state = State.SPINNING
+		_t = 0.0
+		_fist_mat.emission = Color(0.9, 0.5, 0.05)
+		return
 	state = State.IDLE
 	_t = 0.0
 
