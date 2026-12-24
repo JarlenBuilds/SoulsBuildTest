@@ -66,6 +66,10 @@ var _tear_orbit := 0.0
 var last_tear: Node3D = null
 var _dying := false
 
+## Death overlay UI (built in code): black curtain + centered words.
+var death_black: ColorRect
+var death_text: Label
+
 ## NOTE: intentionally untyped — cross-class_name references require the
 ## editor's global class cache, which headless runs don't build.
 @onready var player = $Player
@@ -101,6 +105,7 @@ func _ready() -> void:
 	tear_menu.host = self
 	mote_label.text = str(player.motes)
 	last_tear = get_tree().get_first_node_in_group("tears")
+	_build_death_overlay()
 	_apply_rylm(Rylm.REAL)
 	lock_marker.visible = false
 
@@ -135,21 +140,6 @@ func _physics_process(delta: float) -> void:
 	# Fell out of the world (sandbox edge, glitches): force a death return.
 	if mode == Mode.IN_GAME and player.global_position.y < -20.0:
 		drown_player()
-
-
-## Death state: fade to black, return the player to the last-used Tear.
-func drown_player() -> void:
-	if _dying or mode != Mode.IN_GAME:
-		return
-	_dying = true
-	tear_menu.transition(func() -> void:
-		if last_tear == null:
-			last_tear = get_tree().get_first_node_in_group("tears")
-		player.global_position = last_tear.global_position + Vector3(2.5, 0.2, 0)
-		player.velocity = Vector3.ZERO
-		player.in_water = false
-		_dying = false
-	)
 
 
 func _process(_delta: float) -> void:
@@ -233,6 +223,151 @@ func orbit_tear_camera(delta: float) -> void:
 	tear_cam.look_at(active_tear.global_position + Vector3.UP * 1.6)
 	# Nudge the aim left so the tear sits right-of-center on screen.
 	tear_cam.rotate_y(-0.32)
+
+
+# --- Death --------------------------------------------------------------------
+
+func _build_death_overlay() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 40
+	add_child(layer)
+	death_black = ColorRect.new()
+	death_black.color = Color(0, 0, 0)
+	death_black.modulate.a = 0.0
+	death_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	death_black.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(death_black)
+	death_text = Label.new()
+	death_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	death_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	death_text.set_anchors_preset(Control.PRESET_FULL_RECT)
+	death_text.modulate.a = 0.0
+	death_text.add_theme_font_size_override("font_size", 96)
+	death_text.add_theme_color_override("font_color", Color(0.85, 0.8, 0.55))
+	layer.add_child(death_text)
+
+
+## Centered overlay text with a dust-dissolve exit. Async; safe to ignore.
+func _play_text(text: String, color: Color, size: int, hold: float) -> void:
+	death_text.text = text
+	death_text.add_theme_font_size_override("font_size", size)
+	death_text.add_theme_color_override("font_color", color)
+	death_text.scale = Vector2.ONE
+	death_text.modulate = Color(color.r, color.g, color.b, 0.0)
+	var tw := create_tween()
+	tw.tween_property(death_text, "modulate:a", 1.0, 0.5)
+	# Starlight shimmer while held.
+	for i in 3:
+		tw.tween_property(death_text, "modulate", Color(0.95, 0.95, 1.0, 1.0), hold / 6.0)
+		tw.tween_property(death_text, "modulate", color, hold / 6.0)
+	# Turn to dust: bloom outward and vanish.
+	tw.tween_property(death_text, "scale", Vector2(1.25, 1.25), 0.8)
+	tw.parallel().tween_property(death_text, "modulate:a", 0.0, 0.8)
+	await tw.finished
+
+
+## Player health hit zero (called from player.take_damage).
+func player_died() -> void:
+	_do_death(player.global_position)
+
+
+## Environmental death (river pane, out-of-control watchdog, world fall).
+## `death_pos` overrides where the effigy lands (e.g. the river bank).
+func drown_player(death_pos := Vector3.INF) -> void:
+	var pos: Vector3 = player.global_position if death_pos == Vector3.INF else death_pos
+	_do_death(pos)
+
+
+func _do_death(dpos: Vector3) -> void:
+	if _dying:
+		return
+	_dying = true
+	var dropped: int = player.motes
+	# Strip the damage box and freeze the body — no knockback flinging
+	# during the death animation.
+	hitbox.collision_layer = 0
+	hitbox.collision_mask = 0
+	player.velocity = Vector3.ZERO
+	player.input_enabled = false
+	player.set_physics_process(false)
+	mode = Mode.TEAR
+	# Kneel + crackle...
+	if player.model and player.model.has_method("play_death"):
+		player.model.play_death()
+	await get_tree().create_timer(1.0).timeout
+	# ...then the singularity swallows the knight (spin + shrink).
+	if player.model:
+		var tw := create_tween().set_parallel(true)
+		tw.tween_property(player.model, "scale",
+			Vector3(0.01, 0.01, 0.01), 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_property(player.model, "rotation:y", player.model.rotation.y + TAU * 3.0, 0.9)
+	# Fade to black, then the words.
+	var fade := create_tween()
+	fade.tween_property(death_black, "modulate:a", 1.0, 0.8)
+	await fade.finished
+	_play_text("Inane Relegatus", Color(0.85, 0.8, 0.55), 96, 2.4)
+	await get_tree().create_timer(0.4).timeout
+	# -- Under cover of black: the world resets --
+	dpos.y = maxf(dpos.y, 0.35)
+	_spawn_death_effigy(dpos, dropped)
+	player.motes = 0
+	player.motes_changed.emit(0)
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy.has_method("reset"):
+			enemy.reset()
+	# Respawn at the NEAREST tear to where the player fell.
+	var t := _nearest_tear_to(dpos)
+	player.global_position = t.global_position + Vector3(2.5, 0.2, 0)
+	last_tear = t
+	player.is_dead = false
+	player.restore_vitals()
+	if player.model and player.model.has_method("reset_after_death"):
+		player.model.reset_after_death()
+	player.set_physics_process(true)
+	player.input_enabled = true
+	camera_rig.get_node("SpringArm3D/CameraOffset/Camera3D").current = true
+	mode = Mode.IN_GAME
+	# Fade back in.
+	var fade2 := create_tween()
+	fade2.tween_property(death_black, "modulate:a", 0.0, 0.9)
+	await fade2.finished
+	_dying = false
+
+
+func _nearest_tear_to(pos: Vector3) -> Node3D:
+	var best: Node3D = last_tear
+	var best_d := INF
+	if best == null:
+		best = get_tree().get_first_node_in_group("tears")
+		return best
+	for t in get_tree().get_nodes_in_group("tears"):
+		var d: float = pos.distance_to(t.global_position)
+		if d < best_d:
+			best = t
+			best_d = d
+	return best
+
+
+func _spawn_death_effigy(pos: Vector3, amount: int) -> void:
+	if amount <= 0:
+		return
+	var e := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.35, 0.55)
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shaders/tear.gdshader")
+	q.material = sm
+	e.mesh = q
+	e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	e.position = pos
+	e.set_script(preload("res://scripts/death_effigy.gd"))
+	add_child(e)
+	e.setup(amount)
+
+
+## Brief pale-blue flash used when collecting a death effigy.
+func flash_effigy_text() -> void:
+	_play_text("temporum collapsa", Color(0.55, 0.75, 1.0), 54, 1.2)
 
 
 func _on_motes_changed(new_motes: int) -> void:

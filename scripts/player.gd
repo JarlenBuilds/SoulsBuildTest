@@ -107,10 +107,11 @@ func mote_cost_at_level(lvl: int) -> int:
 
 
 ## Recompute engine stats from soul stats (call after any stat change).
+## Per-point gains are deliberately modest: 5 HP / 2 mana / 2.5 stamina.
 func apply_stats() -> void:
-	max_health = MAX_HEALTH_BASE + 10 * (stats.health - 5)
-	max_mana = MAX_MANA_BASE + 5.0 * (stats.magika - 5)
-	max_stamina = MAX_STAMINA_BASE + 5.0 * (stats.stamina - 5)
+	max_health = MAX_HEALTH_BASE + 5 * (stats.health - 5)
+	max_mana = MAX_MANA_BASE + 2.0 * (stats.magika - 5)
+	max_stamina = MAX_STAMINA_BASE + 2.5 * (stats.stamina - 5)
 	health = mini(health, max_health)
 	mana = minf(mana, max_mana)
 	stamina = minf(stamina, max_stamina)
@@ -142,6 +143,10 @@ var stamina := MAX_STAMINA_BASE
 var _mana_consumed := 0.0
 var _regen_delay := 0.0
 var _stam_delay := 0.0
+
+## True between reaching 0 health and respawning — suppresses further
+## damage/knockback and gates the death sequence.
+var is_dead := false
 
 var _dash_timer := 0.0
 var _dash_cd := 0.0
@@ -361,8 +366,17 @@ func _start_dash() -> void:
 
 ## Called by enemies/areas that land a hit on this player.
 func take_damage(amount: int, from_position: Vector3) -> void:
+	if is_dead:
+		return
 	health = maxi(health - amount, 0)
 	health_changed.emit(health, max_health)
+	if health <= 0:
+		# DEATH: no knockback, no damage box — hand off to the controller.
+		is_dead = true
+		var game := get_tree().get_first_node_in_group("game")
+		if game and game.has_method("player_died"):
+			game.player_died()
+		return
 	# Knockback: shoved AWAY from the strike point, lofted like a
 	# backwards jump — far enough to exit the attacker's damage volume.
 	var away := global_position - from_position

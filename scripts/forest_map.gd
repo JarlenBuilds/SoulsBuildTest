@@ -36,6 +36,7 @@ var _rng := RandomNumberGenerator.new()
 var _player
 var _in_water := false
 var _water_time := 0.0
+var _water_entry_pos := Vector3.ZERO
 var _dying := false
 
 
@@ -372,6 +373,10 @@ func _build_river() -> void:
 func _on_water_entered(body: Node3D) -> void:
 	if Engine.is_editor_hint() or _player == null or body != _player:
 		return
+	if not _in_water:
+		# Remember where they fell in — the death effigy lands here, on
+		# the bank, rather than mid-current.
+		_water_entry_pos = body.global_position
 	_in_water = true
 	_player.in_water = true
 
@@ -400,7 +405,8 @@ func _death() -> void:
 		return
 	var game := tree.get_first_node_in_group("game")
 	if game and game.has_method("drown_player"):
-		game.drown_player()
+		# Full death mechanics: the effigy lands where they fell in.
+		game.drown_player(_water_entry_pos)
 	# Re-arm once the player is out of the water.
 	var timer := tree.create_timer(3.0)
 	timer.timeout.connect(func():

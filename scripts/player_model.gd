@@ -17,6 +17,10 @@ var _phase := 0.0
 var _attack_timer := 0.0
 var _attack_kind := ""
 var _attack_dur := 0.35
+var _swipe_yaw := 0.0
+var _death := false
+var _death_t := 0.0
+var _crackle_tween: Tween
 
 var mat_armor: StandardMaterial3D
 var mat_cloth: StandardMaterial3D
@@ -191,7 +195,10 @@ func _process(delta: float) -> void:
 		arm_r = 0.9
 
 	# Attack swing overrides the right arm (and adds torso twist).
-	if player.get("_attack_state") == "charge":
+	if _death:
+		_death_pose(delta)
+		return
+	elif player.get("_attack_state") == "charge":
 		# Heavy wind-up: arm rises progressively, trembling as it charges.
 		var frac: float = clampf(player._charge_timer / player.HEAVY_CHARGE_TIME, 0.0, 1.0)
 		arm_r = -0.3 - 1.9 * frac + sin(t * 34.0) * 0.025 * frac
@@ -200,22 +207,22 @@ func _process(delta: float) -> void:
 	elif _attack_timer > 0.0:
 		_attack_timer -= delta
 		var u := 1.0 - _attack_timer / _attack_dur  # 0..1 swing progress
-		if _attack_kind == "light":
-			# Quick windup then punch forward.
-			var thrust := smoothstep(0.15, 0.5, u) * (1.0 - smoothstep(0.8, 1.0, u))
-			arm_r = -0.6 - thrust * 1.2
-			elbow_bend = 0.9 - thrust * 0.7
-			torso_pitch += thrust * 0.15
-		else:
-			# Heavy: released smash downward.
-			var lift := smoothstep(0.0, 0.35, u) * (1.0 - smoothstep(0.6, 1.0, u))
-			arm_r = -2.2 * lift
-			elbow_bend = 1.2 - lift * 0.4
-			torso_pitch += lift * 0.35
+		# Both attacks are forward PUNCH thrusts (placeholder for all
+		# conventional attacks): pull back, then drive the fist through.
+		var amp := 1.7 if _attack_kind == "heavy" else 1.2
+		var thrust := smoothstep(0.12, 0.45, u) * (1.0 - smoothstep(0.8, 1.0, u))
+		arm_r = -0.6 - thrust * amp
+		elbow_bend = 0.9 - thrust * 0.7
+		torso_pitch += thrust * (0.3 if _attack_kind == "heavy" else 0.15)
+		# Cross-body swipe flavor on the heavy.
+		_swipe_yaw = (thrust * 0.35 if _attack_kind == "heavy" else thrust * 0.12)
+	else:
+		_swipe_yaw = lerpf(_swipe_yaw, 0.0, 10.0 * delta)
 
 	# Apply pose.
 	hips.position.y = 0.98 + bob
 	torso_pivot.rotation.x = torso_pitch
+	torso_pivot.rotation.y = _swipe_yaw
 	hip_l.rotation.x = hip_l_rot
 	hip_r.rotation.x = hip_r_rot
 	knee_l.rotation.x = knee_l_rot
@@ -224,6 +231,59 @@ func _process(delta: float) -> void:
 	shoulder_r.rotation.x = arm_r
 	elbow_l.rotation.x = elbow_bend
 	elbow_r.rotation.x = elbow_bend
+
+
+## --- Death ------------------------------------------------------------------
+
+## Kneel, crackle with magic, and hold — the controller handles the
+## singularity swallow, fade and respawn.
+func play_death() -> void:
+	_death = true
+	_death_t = 0.0
+	# Magic crackle: flickering emissive pulses across the armor.
+	mat_armor.emission_enabled = true
+	mat_cloth.emission_enabled = true
+	if _crackle_tween and _crackle_tween.is_valid():
+		_crackle_tween.kill()
+	_crackle_tween = create_tween().set_loops()
+	_crackle_tween.tween_property(mat_armor, "emission", Color(0.35, 0.1, 0.8), 0.12)
+	_crackle_tween.tween_property(mat_armor, "emission", Color(0.05, 0.0, 0.15), 0.09)
+	_crackle_tween.tween_property(mat_cloth, "emission", Color(0.5, 0.15, 0.9), 0.11)
+	_crackle_tween.tween_property(mat_cloth, "emission", Color(0.03, 0.0, 0.1), 0.1)
+
+
+func _death_pose(_delta: float) -> void:
+	_death_t += _delta
+	var k: float = clampf(_death_t / 0.9, 0.0, 1.0)  # kneel progress
+	k = smoothstep(0.0, 1.0, k)
+	hips.position.y = lerpf(0.98, 0.52, k)
+	torso_pivot.rotation.x = lerpf(0.0, 0.5, k)  # slump forward
+	torso_pivot.rotation.y = 0.0
+	# Right knee to the ground, left leg planted forward.
+	hip_l.rotation.x = 1.05 * k
+	knee_l.rotation.x = -0.4 * k
+	hip_r.rotation.x = -0.5 * k
+	knee_r.rotation.x = -1.5 * k
+	# Arms droop.
+	shoulder_l.rotation.x = 0.15 * k
+	shoulder_r.rotation.x = 0.15 * k
+	elbow_l.rotation.x = 0.2
+	elbow_r.rotation.x = 0.2
+
+
+## Restore the model after the respawn (called by the controller).
+func reset_after_death() -> void:
+	_death = false
+	_death_t = 0.0
+	_swipe_yaw = 0.0
+	if _crackle_tween and _crackle_tween.is_valid():
+		_crackle_tween.kill()
+	mat_armor.emission_enabled = false
+	mat_cloth.emission_enabled = false
+	mat_armor.emission = Color.BLACK
+	mat_cloth.emission = Color.BLACK
+	scale = Vector3.ONE
+	rotation.y = 0.0
 
 
 func _on_attack_started(kind: String) -> void:

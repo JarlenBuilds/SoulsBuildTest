@@ -63,6 +63,8 @@ void fragment() {
 	alpha = ring;
 
 	// --- Mana arcs (segmented band, flush inside the ring) -----------------
+	// Each segment fills from its END backward, so all bars drain in the
+	// same rotational direction and read as one linked chain.
 	float arc = (1.0 - smoothstep(0.355, 0.37, r)) * smoothstep(0.26, 0.275, r);
 	if (arc > 0.0) {
 		float a = atan(p.x, -p.y);
@@ -73,12 +75,15 @@ void fragment() {
 		float idx = floor(seg);
 		float local = fract(seg);
 		float gap = 0.16;  // fraction of each segment left empty
-		if (local < (1.0 - gap)) {
-			float f = bar_frac(idx) * (1.0 - gap);
-			float filled = 1.0 - smoothstep(f - 0.01, f + 0.01, local);
+		float avail = 1.0 - gap;
+		if (local < avail) {
+			float f = bar_frac(idx) * avail;
+			float tail = avail - f;  // filled span is [tail, avail]
+			float filled = smoothstep(tail - 0.01, tail + 0.01, local);
 			vec4 mcol = mix(mana_empty, mana_color, filled);
-			// Bright tips on the filled span.
-			float tip = (1.0 - smoothstep(f - 0.03, f, local)) * step(0.02, f);
+			// Bright tip on the retreating fill frontier.
+			float tip = smoothstep(tail, tail + 0.03, local)
+				* (1.0 - smoothstep(tail + 0.03, tail + 0.06, local)) * step(0.02, f);
 			mcol = mix(mcol, vec4(mana_color.rgb * 1.5, 1.0), tip);
 			col = mcol;
 			alpha = arc;

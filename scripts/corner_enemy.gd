@@ -26,6 +26,8 @@ extends StaticBody3D
 var dead := false
 var _cooling := false
 var _victim = null  # player whose hitbox is inside the damage volume
+var _initial_pos: Vector3
+var _initial_health := 0
 
 @onready var attack_area: Area3D = $AttackArea
 @onready var _mesh: MeshInstance3D = _find_mesh()
@@ -48,6 +50,25 @@ func _ready() -> void:
 	attack_area.collision_mask = attack_layers
 	attack_area.area_entered.connect(_on_area_entered)
 	attack_area.area_exited.connect(_on_area_exited)
+	_initial_pos = global_position
+	_initial_health = enemy_health
+
+
+## Full reset after the player dies: restore position, health and all
+## activity — used by the death system.
+func reset() -> void:
+	dead = false
+	enemy_health = _initial_health
+	global_position = _initial_pos
+	_cooling = false
+	_victim = null
+	collision_layer = 1
+	attack_area.collision_layer = attack_layers
+	attack_area.collision_mask = attack_layers
+	attack_area.monitoring = true
+	visible = true
+	if _mesh:
+		_mesh.transparency = 0.0
 
 
 ## Player strikes land here.
@@ -78,15 +99,16 @@ func _die() -> void:
 	collision_layer = 0
 	# Grant motes to the player.
 	var p := get_tree().get_first_node_in_group("player")
-	if p and p.get("motes") != null:
+	if p and p.get("motes") != null and not p.is_dead:
 		p.motes += mote_reward
 		p.motes_changed.emit(p.motes)
-	# Crumble: sink and fade, then free.
+	# Crumble: sink and fade, then hide — the node SURVIVES so the death
+	# system's reset() can resurrect it.
 	var tw := create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(self, "position:y", position.y - 1.5, 1.2)
 	tw.tween_property(_mesh, "transparency", 1.0, 1.2)
-	tw.chain().tween_callback(queue_free)
+	tw.chain().tween_callback(func(): visible = false)
 
 
 func _on_area_entered(area: Area3D) -> void:
