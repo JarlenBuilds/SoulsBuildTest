@@ -140,11 +140,15 @@ func _process(delta: float) -> void:
 	var speed := flat.length()
 	var on_floor: bool = player.is_on_floor()
 
-	# Face movement direction; while attacking face the camera's forward.
+	# Face movement direction; while attacking face the camera's forward;
+	# while locked on, face the TARGET so movement reads as strafing.
 	# NOTE: the model's visual front is its local -Z, so add PI — without
 	# it the knight walks backwards, staring into the camera.
 	var face_dir := flat
-	if _attack_timer > 0.0 or player.get("_attack_state") == "charge":
+	var game := get_tree().get_first_node_in_group("game")
+	if game and game.get("lock_target") != null and is_instance_valid(game.lock_target):
+		face_dir = (game.lock_target.global_position - global_position)
+	elif _attack_timer > 0.0 or player.get("_attack_state") == "charge":
 		var cam := get_viewport().get_camera_3d()
 		if cam:
 			face_dir = -cam.global_transform.basis.z
@@ -188,11 +192,16 @@ func _process(delta: float) -> void:
 		arm_r = -0.7
 		torso_pitch = 0.12
 
-	# Dash lean.
+	# Dash: dynamic forward lunge — torso leans in, arms swept back, legs
+	# driving. Not a panicked flail.
 	if player.get("_dash_timer") and player._dash_timer > 0.0:
-		torso_pitch = 0.4
-		arm_l = 0.9
-		arm_r = 0.9
+		torso_pitch = 0.45
+		arm_l = -0.7
+		arm_r = -0.7
+		hip_l_rot = 0.5
+		hip_r_rot = -0.3
+		knee_l_rot = -0.5
+		knee_r_rot = -0.2
 
 	# Attack swing overrides the right arm (and adds torso twist).
 	if _death:
@@ -208,10 +217,11 @@ func _process(delta: float) -> void:
 		_attack_timer -= delta
 		var u := 1.0 - _attack_timer / _attack_dur  # 0..1 swing progress
 		# Both attacks are forward PUNCH thrusts (placeholder for all
-		# conventional attacks): pull back, then drive the fist through.
-		var amp := 1.7 if _attack_kind == "heavy" else 1.2
+		# conventional attacks): fist cocks back, then drives FORWARD
+		# toward the target (positive rotation swings a limb to -Z).
+		var amp := 1.5 if _attack_kind == "heavy" else 1.1
 		var thrust := smoothstep(0.12, 0.45, u) * (1.0 - smoothstep(0.8, 1.0, u))
-		arm_r = -0.6 - thrust * amp
+		arm_r = lerpf(-0.6, amp, thrust)
 		elbow_bend = 0.9 - thrust * 0.7
 		torso_pitch += thrust * (0.3 if _attack_kind == "heavy" else 0.15)
 		# Cross-body swipe flavor on the heavy.

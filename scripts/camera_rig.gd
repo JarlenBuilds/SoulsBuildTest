@@ -46,11 +46,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		var dir := 1.0 if invert_pitch else -1.0
 		_pitch = clampf(_pitch + dir * event.relative.y * mouse_sensitivity, pitch_min, pitch_max)
 		spring.rotation.x = _pitch
-	elif event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = (
-			Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-			else Input.MOUSE_MODE_CAPTURED
-		)
 
 
 func _exit_tree() -> void:

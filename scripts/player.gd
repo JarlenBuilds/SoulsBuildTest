@@ -91,6 +91,14 @@ const MOTE_COST_GROWTH := 1.4
 
 var motes := 0
 var level := 1
+
+## --- Inventory data model ----------------------------------------------------
+## Bag slots (carry capacity — upgradable later), key items (no space),
+## and known spells. Item dicts: name/description/tint (+lore for spells).
+var bag_capacity := 20
+var bag: Array = []
+var key_items: Array = []
+var spells: Array = []
 var stats := {
 	"health": 5,
 	"magika": 5,

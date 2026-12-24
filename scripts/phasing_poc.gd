@@ -70,6 +70,15 @@ var _dying := false
 var death_black: ColorRect
 var death_text: Label
 
+## ESC options menu + inventory (built in code). NOTE: preload + untyped
+## — cross-class_name references don't resolve in headless runs.
+const OptionsMenuScript := preload("res://scripts/options_menu.gd")
+const InventoryUIScript := preload("res://scripts/inventory_ui.gd")
+var options_menu
+var inv_ui
+## Equipment slots UI (bottom-left): weapon box + spell box.
+var equip_weapon_box: Panel
+
 ## NOTE: intentionally untyped — cross-class_name references require the
 ## editor's global class cache, which headless runs don't build.
 @onready var player = $Player
@@ -106,13 +115,30 @@ func _ready() -> void:
 	mote_label.text = str(player.motes)
 	last_tear = get_tree().get_first_node_in_group("tears")
 	_build_death_overlay()
+	_build_menus()
+	_build_equip_ui()
 	_apply_rylm(Rylm.REAL)
 	lock_marker.visible = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if mode != Mode.IN_GAME:
+	# ESC: options <-> inventory <-> close. The game never pauses.
+	if event.is_action_pressed("ui_cancel"):
+		if inv_ui.state == "open":
+			inv_ui.close()
+			_after_menu_closed()
+		elif options_menu.state == "open":
+			options_menu.close()
+			_after_menu_closed()
+		elif mode == Mode.IN_GAME and not _dying:
+			_open_options()
 		return
+	if mode != Mode.IN_GAME or not player.input_enabled:
+		return
+	# Mouse wheel: weapon swap flash on the equipment box.
+	if event is InputEventMouseButton and event.pressed \
+			and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		_flash_equip_box()
 	if event.is_action_pressed("interact"):
 		var t: Node3D = _nearest_tear()
 		if t != null:
@@ -223,6 +249,114 @@ func orbit_tear_camera(delta: float) -> void:
 	tear_cam.look_at(active_tear.global_position + Vector3.UP * 1.6)
 	# Nudge the aim left so the tear sits right-of-center on screen.
 	tear_cam.rotate_y(-0.32)
+
+
+# --- Menus (ESC: options / inventory) ---------------------------------------
+
+func _build_menus() -> void:
+	options_menu = OptionsMenuScript.new()
+	add_child(options_menu)
+	options_menu.exit_requested.connect(func() -> void: get_tree().quit())
+	options_menu.inventory_requested.connect(_open_inventory)
+	inv_ui = InventoryUIScript.new()
+	add_child(inv_ui)
+	inv_ui.closed.connect(_after_menu_closed)
+
+
+func _open_options() -> void:
+	options_menu.open()
+	player.input_enabled = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _open_inventory() -> void:
+	options_menu.close()
+	inv_ui.open(player)
+
+
+func _after_menu_closed() -> void:
+	player.input_enabled = true
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+# --- Equipment slots UI (bottom-left) ----------------------------------------
+
+func _build_equip_ui() -> void:
+	var hud := $HUD
+	# Two semi-transparent boxes flush with the corner, each with a small
+	# text rectangle above it: left = weapon (fist for now), right = spell.
+	equip_weapon_box = _equip_box(hud, 12.0, Color(0.02, 0.03, 0.08, 0.55))
+	var fist := ColorRect.new()
+	fist.material = _fist_material()
+	fist.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fist.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	equip_weapon_box.add_child(fist)
+	_equip_caption(hud, 12.0, "Fists")
+	var spell_box := _equip_box(hud, 104.0, Color(0.02, 0.03, 0.08, 0.55))
+	_equip_caption(hud, 104.0, "")
+
+
+func _equip_box(parent: Node, x: float, bg: Color) -> Panel:
+	var box := Panel.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = Color(0.8, 0.7, 0.44, 0.8)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(4)
+	box.add_theme_stylebox_override("panel", sb)
+	box.anchor_left = 0.0
+	box.anchor_top = 1.0
+	box.anchor_right = 0.0
+	box.anchor_bottom = 1.0
+	box.offset_left = x
+	box.offset_top = -98.0
+	box.offset_right = x + 80.0
+	box.offset_bottom = -14.0
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(box)
+	return box
+
+
+func _equip_caption(parent: Node, x: float, text: String) -> void:
+	var cap := Panel.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.02, 0.03, 0.08, 0.55)
+	sb.border_color = Color(0.8, 0.7, 0.44, 0.5)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	cap.add_theme_stylebox_override("panel", sb)
+	cap.anchor_left = 0.0
+	cap.anchor_top = 1.0
+	cap.anchor_right = 0.0
+	cap.anchor_bottom = 1.0
+	cap.offset_left = x
+	cap.offset_top = -124.0
+	cap.offset_right = x + 80.0
+	cap.offset_bottom = -102.0
+	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(cap)
+	if text != "":
+		var l := Label.new()
+		l.text = text
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", 14)
+		l.add_theme_color_override("font_color", Color(0.92, 0.90, 0.82))
+		l.set_anchors_preset(Control.PRESET_FULL_RECT)
+		cap.add_child(l)
+
+
+func _fist_material() -> ShaderMaterial:
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shaders/icon_fist.gdshader")
+	return sm
+
+
+## White flash on the weapon box when the wheel swaps weapons.
+func _flash_equip_box() -> void:
+	var tw := create_tween()
+	tw.tween_property(equip_weapon_box, "self_modulate", Color(2.5, 2.5, 2.5), 0.08)
+	tw.tween_property(equip_weapon_box, "self_modulate", Color(1, 1, 1), 0.25)
 
 
 # --- Death --------------------------------------------------------------------
