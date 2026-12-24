@@ -227,20 +227,22 @@ func _build() -> void:
 	_pivot = Node3D.new()
 	_pivot.position = Vector3(-79.0, 0.0, -70.0)
 	add_child(_pivot)
-	# Wall A: solid in Real + Death. Wall B: solid in Real + Life +
-	# Substance + Spirit. In any Rylm exactly one wall is "there" —
-	# shift with the rotation to slip past.
-	var wa := _phase_block(_pivot, Vector3(0, 1.6, 0), Vector3(1.0, 3.2, 7.0),
+	# Two walls on OPPOSITE sides of the pillar, opposite-aligned:
+	# A solid in Real + Death, B solid in Real + Life + Substance +
+	# Spirit — in any Rylm exactly one of the pair exists, so shifting
+	# with the rotation lets you slip each wall in turn.
+	var wa := _phase_block(_pivot, Vector3(0, 1.6, -4.2), Vector3(1.0, 3.2, 7.0),
 		[0, RYLM_DEATH], Color(0.32, 0.28, 0.24))
-	var wb := _phase_block(_pivot, Vector3(0, 1.6, 0), Vector3(1.0, 3.2, 7.0),
+	var wb := _phase_block(_pivot, Vector3(0, 1.6, 4.2), Vector3(1.0, 3.2, 7.0),
 		[0, RYLM_LIFE, RYLM_SUBSTANCE, RYLM_SPIRIT], Color(0.28, 0.3, 0.32))
 	# A central column the walls sweep from.
 	_solid(Vector3(-79.0, 2.0, -70.0), Vector3(1.4, 4.0, 1.4), Color(0.25, 0.23, 0.2))
-	# == Corridor C — traps (x -82..-76, z -79..-104) ==
-	_slab(Vector3(-79.0, 0.0, -92.0), Vector3(6.0, 0.4, 26.0), Color(0.16, 0.15, 0.17))
-	_slab(Vector3(-79.0, WALL_H, -92.0), Vector3(6.0, 0.4, 26.0), Color(0.1, 0.09, 0.11))
-	_seg_wall_z(-104.0, -79.0, -82.0, [])
-	_seg_wall_z(-104.0, -79.0, -76.0, [])
+	# == Corridor C — traps (x -82..-76, z -79..-110; runs right up to
+	# the boss room's south wall so there is no floorless seam) ==
+	_slab(Vector3(-79.0, 0.0, -94.5), Vector3(6.0, 0.4, 31.0), Color(0.16, 0.15, 0.17))
+	_slab(Vector3(-79.0, WALL_H, -94.5), Vector3(6.0, 0.4, 31.0), Color(0.1, 0.09, 0.11))
+	_seg_wall_z(-110.0, -79.0, -82.0, [])
+	_seg_wall_z(-110.0, -79.0, -76.0, [])
 	for z in [-86.0, -94.0]:
 		var axe := Node3D.new()
 		axe.set_script(AxeTrap)
