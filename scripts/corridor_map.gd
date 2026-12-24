@@ -85,9 +85,11 @@ func _deco(pos: Vector3, size: Vector3, col: Color) -> void:
 ## A floor+ceiling box with walls on four sides, each wall optionally
 ## split by door gaps. gaps: {"N": [[a1,b1],...], "S": ..., "E": ..., "W": ...}
 ## Gap coordinates are along the wall's running axis (x for N/S, z for E/W).
-func _shell(cx: float, cz: float, w: float, d: float, gaps: Dictionary = {}) -> void:
+func _shell(cx: float, cz: float, w: float, d: float, gaps: Dictionary = {},
+		roofed := true) -> void:
 	_slab(Vector3(cx, 0.0, cz), Vector3(w, 0.4, d), Color(0.16, 0.15, 0.17))
-	_slab(Vector3(cx, WALL_H, cz), Vector3(w, 0.4, d), Color(0.1, 0.09, 0.11))
+	if roofed:
+		_slab(Vector3(cx, WALL_H, cz), Vector3(w, 0.4, d), Color(0.1, 0.09, 0.11))
 	_seg_wall_x(cx - w / 2.0, cx + w / 2.0, cz - d / 2.0, gaps.get("N", []))
 	_seg_wall_x(cx - w / 2.0, cx + w / 2.0, cz + d / 2.0, gaps.get("S", []))
 	_seg_wall_z(cz - d / 2.0, cz + d / 2.0, cx - w / 2.0, gaps.get("W", []))
@@ -255,11 +257,14 @@ func _build() -> void:
 		totem.position = Vector3(-79.0 + x_off, 1.1, -101.0)
 		totem.rylm_index = RYLM_DEATH
 		add_child(totem)
-	# == Room 4 — the boss arena (x -94..-64, z -140..-110) ==
-	_shell(-79.0, -125.0, 30.0, 30.0, {"S": [[-82.0, -76.0]]})
+	# == Room 4 — the boss arena (x -94..-64, z -140..-110), OPEN to
+	# the sky for light and scale ==
+	_shell(-79.0, -125.0, 30.0, 30.0, {"S": [[-82.0, -76.0]]}, false)
 	_boss = StaticBody3D.new()
 	_boss.set_script(BossBrute)
-	_boss.position = Vector3(-79.0, 1.8, -125.0)
+	# Grounded: legs meet the floor top (y = 0.2).
+	_boss.position = Vector3(-79.0, 0.2, -125.0)
+	_boss.room_bounds = [-94.0, -64.0, -140.0, -110.0]
 	add_child(_boss)
 	# Wake-up trigger at the entrance.
 	var trigger := Area3D.new()

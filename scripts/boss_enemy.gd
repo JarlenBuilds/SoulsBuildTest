@@ -16,7 +16,10 @@ extends StaticBody3D
 @export var sight_rylms: Array[int] = [0, 1, 2]  # Real, Life, Death
 @export var eternal := true
 @export var track_time := 2.6
-@export var slam_radius := 3.2
+@export var slam_radius := 5.0
+## Arena interior bounds [x_min, x_max, z_min, z_max] — the boss stays
+## active only while the player is inside them.
+@export var room_bounds: Array = []
 
 enum State { DORMANT, IDLE, WINDUP, TRACKING, SLAMMING, SPINNING, DEAD }
 
@@ -24,6 +27,8 @@ var health: int = max_health
 var state: State = State.DORMANT
 ## Compatibility with the enemy reset/rest systems (reads `dead`).
 var dead := false
+## How many whiffed slams before a rampage — re-rolled after every spin.
+var _spin_threshold := 3
 var _game: Node
 var _player = null
 var _t := 0.0
@@ -58,72 +63,81 @@ func _build_body() -> void:
 	_body_mat.albedo_color = Color(0.28, 0.26, 0.3)
 	_fist_mat = StandardMaterial3D.new()
 	_fist_mat.albedo_color = Color(0.4, 0.32, 0.28)
+	# A big hittable body — without this the player's strikes pass
+	# straight through.
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(3.2, 5.4, 2.2)
+	cs.shape = shape
+	cs.position = Vector3(0, 2.7, 0)
+	add_child(cs)
 	# Torso: a massive slab.
 	var torso := MeshInstance3D.new()
 	var tm := BoxMesh.new()
-	tm.size = Vector3(2.6, 3.4, 1.8)
+	tm.size = Vector3(3.2, 4.2, 2.2)
 	tm.material = _body_mat
 	torso.mesh = tm
-	torso.position = Vector3(0, 2.2, 0)
+	torso.position = Vector3(0, 2.8, 0)
 	add_child(torso)
 	# Head lump.
 	var head := MeshInstance3D.new()
 	var hm := BoxMesh.new()
-	hm.size = Vector3(1.0, 0.9, 0.9)
+	hm.size = Vector3(1.3, 1.1, 1.1)
 	hm.material = _body_mat
 	head.mesh = hm
-	head.position = Vector3(0, 4.3, 0)
+	head.position = Vector3(0, 5.5, 0)
 	add_child(head)
 	# A single eye that flares when it sees you.
 	var eye := MeshInstance3D.new()
 	var em := SphereMesh.new()
-	em.radius = 0.16
-	em.height = 0.32
+	em.radius = 0.2
+	em.height = 0.4
 	var emat := StandardMaterial3D.new()
 	emat.albedo_color = Color(0.9, 0.2, 0.1)
 	emat.emission_enabled = true
 	emat.emission = Color(0.9, 0.2, 0.1)
 	em.material = emat
 	eye.mesh = em
-	eye.position = Vector3(0, 4.3, -0.5)
+	eye.position = Vector3(0, 5.5, -0.6)
 	add_child(eye)
 	# Stumpy legs.
 	for side in [-1.0, 1.0]:
 		var leg := MeshInstance3D.new()
 		var lm := BoxMesh.new()
-		lm.size = Vector3(0.9, 1.1, 1.0)
+		lm.size = Vector3(1.1, 1.4, 1.2)
 		lm.material = _body_mat
 		leg.mesh = lm
-		leg.position = Vector3(side * 0.7, 0.55, 0)
+		leg.position = Vector3(side * 0.85, 0.7, 0)
 		add_child(leg)
-	# THE ARM: shoulder pivot -> upper arm -> fist.
+	# THE ARM: shoulder pivot -> long arm -> heavy fist. The reach
+	# covers a good slice of the arena floor.
 	_shoulder = Node3D.new()
-	_shoulder.position = Vector3(1.7, 3.6, 0)
+	_shoulder.position = Vector3(2.2, 4.6, 0)
 	add_child(_shoulder)
 	var arm := MeshInstance3D.new()
 	var am := BoxMesh.new()
-	am.size = Vector3(0.6, 2.6, 0.6)
+	am.size = Vector3(0.7, 3.4, 0.7)
 	am.material = _body_mat
 	arm.mesh = am
-	arm.position = Vector3(0, -1.3, 0)
+	arm.position = Vector3(0, -1.7, 0)
 	_shoulder.add_child(arm)
 	_fist = Node3D.new()
-	_fist.position = Vector3(0, -2.9, 0)
+	_fist.position = Vector3(0, -3.9, 0)
 	_shoulder.add_child(_fist)
 	var fist_mesh := MeshInstance3D.new()
 	var fm := BoxMesh.new()
-	fm.size = Vector3(1.3, 1.3, 1.3)
+	fm.size = Vector3(1.7, 1.7, 1.7)
 	fm.material = _fist_mat
 	fist_mesh.mesh = fm
 	_fist.add_child(fist_mesh)
 	_fist_area = Area3D.new()
 	_fist_area.collision_layer = 0
 	_fist_area.collision_mask = 1
-	var cs := CollisionShape3D.new()
+	var fcs := CollisionShape3D.new()
 	var sph := SphereShape3D.new()
-	sph.radius = 1.4
-	cs.shape = sph
-	_fist_area.add_child(cs)
+	sph.radius = 1.7
+	fcs.shape = sph
+	_fist_area.add_child(fcs)
 	_fist_area.body_entered.connect(_on_fist_body)
 	_fist.add_child(_fist_area)
 
@@ -149,6 +163,16 @@ func _physics_process(delta: float) -> void:
 		_player = _game.player
 	if state in [State.DORMANT, State.DEAD]:
 		return
+	# Room discipline: leave the arena and the Sentinel goes back to
+	# sleep (and its health bar with it).
+	if not room_bounds.is_empty() and _player != null:
+		var pp: Vector3 = _player.global_position
+		if pp.x < room_bounds[0] or pp.x > room_bounds[1] \
+				or pp.z < room_bounds[2] or pp.z > room_bounds[3]:
+			state = State.DORMANT
+			_shoulder.rotation.x = 0.0
+			boss_health_changed.emit(0, max_health)
+			return
 	_t += delta
 	var to_player: Vector3 = _player.global_position - global_position if _player != null \
 		else Vector3.ZERO
@@ -156,7 +180,7 @@ func _physics_process(delta: float) -> void:
 		State.IDLE:
 			_shoulder.rotation.x = lerpf(_shoulder.rotation.x, 0.0, 3.0 * delta)
 			_face(delta, to_player)
-			if can_see() and to_player.length() < 14.0:
+			if can_see() and to_player.length() < 17.0:
 				state = State.WINDUP
 				_t = 0.0
 				_telegraph()
@@ -224,9 +248,11 @@ func _resolve_slam() -> void:
 			hit_anyone = in_radius
 	if not hit_anyone:
 		_misses += 1
-		if _misses >= 3:
-			# Frustrated: sweep the room with a spinning rampage instead.
+		if _misses >= _spin_threshold:
+			# Frustrated after (a random few) missed slams: sweep the room
+			# with a spinning rampage, then settle back into slams.
 			_misses = 0
+			_spin_threshold = randi_range(2, 4)
 			_spin_rotations = 0.0
 			state = State.SPINNING
 			_t = 0.0
