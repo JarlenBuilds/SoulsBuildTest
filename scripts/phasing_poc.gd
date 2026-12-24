@@ -78,6 +78,10 @@ var options_menu
 var inv_ui
 ## Equipment slots UI (bottom-left): weapon box + spell box.
 var equip_weapon_box: Panel
+var weapon_caption: Label
+## Pause between weapon swaps (wheel spam guard; room for a swap anim).
+const WEAPON_SWAP_COOLDOWN := 2.0
+var _swap_cd := 0.0
 
 ## NOTE: intentionally untyped — cross-class_name references require the
 ## editor's global class cache, which headless runs don't build.
@@ -135,10 +139,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if mode != Mode.IN_GAME or not player.input_enabled:
 		return
-	# Mouse wheel: weapon swap flash on the equipment box.
+	# Mouse wheel: swap weapons (2 s pause between swaps — room for a swap
+	# animation later, and no white-flash spam).
 	if event is InputEventMouseButton and event.pressed \
 			and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		_flash_equip_box()
+		if _swap_cd <= 0.0:
+			player.swap_weapon()
+			_flash_equip_box()
+			_update_weapon_caption()
+			_swap_cd = WEAPON_SWAP_COOLDOWN
 	if event.is_action_pressed("interact"):
 		var t: Node3D = _nearest_tear()
 		if t != null:
@@ -156,13 +165,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	# Mana economy: Rylms drain; the Real Rylm regens (player handles the
-	# 1 s regen delay and the cap). Running dry forces a return to Real.
+	# Mana economy: Rylms drain (discounted by the matching Rylm stat —
+	# every 5 points shaves 0.2 mana/s off upkeep); the Real Rylm regens.
 	if current_rylm != Rylm.REAL:
-		if not player.consume_mana(delta * player.RYLM_DRAIN_RATE):
+		if not player.consume_mana(delta * player.rylm_upkeep(current_rylm)):
 			_apply_rylm(Rylm.REAL)
 	else:
 		player.regen_mana(delta)
+	# Weapon-swap cooldown.
+	_swap_cd = maxf(_swap_cd - delta, 0.0)
 	# Fell out of the world (sandbox edge, glitches): force a death return.
 	if mode == Mode.IN_GAME and player.global_position.y < -20.0:
 		drown_player()
@@ -296,6 +307,11 @@ func _build_equip_ui() -> void:
 	_equip_caption(hud, 104.0, "")
 
 
+func _update_weapon_caption() -> void:
+	# An empty slot always reads as Fists — the default weapon.
+	weapon_caption.text = player.active_weapon_name()
+
+
 func _equip_box(parent: Node, x: float, bg: Color) -> Panel:
 	var box := Panel.new()
 	var sb := StyleBoxFlat.new()
@@ -344,6 +360,7 @@ func _equip_caption(parent: Node, x: float, text: String) -> void:
 		l.add_theme_color_override("font_color", Color(0.92, 0.90, 0.82))
 		l.set_anchors_preset(Control.PRESET_FULL_RECT)
 		cap.add_child(l)
+		weapon_caption = l
 
 
 func _fist_material() -> ShaderMaterial:

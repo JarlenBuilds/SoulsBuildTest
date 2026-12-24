@@ -71,45 +71,47 @@ func _build_character_panel() -> void:
 	panel.offset_left = 40.0
 	panel.offset_top = 90.0
 	panel.offset_right = 380.0
-	panel.offset_bottom = 600.0
+	panel.offset_bottom = 620.0
 	root.add_child(panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 14)
-	panel.add_child(v)
-	# 2D knight representation.
+	# The 2D knight FILLS the representation box; the equipment squares
+	# are overlaid at their anatomical positions (semi-transparent).
 	var sil := ColorRect.new()
-	sil.custom_minimum_size = Vector2(280, 360)
 	sil.material = _silhouette_material()
-	v.add_child(sil)
-	# Equipment squares: hip weapon, back weapon, talisman.
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 18)
-	v.add_child(h)
-	for entry in [["Hip", "—"], ["Back", "—"], ["Talisman", "—"]]:
-		var eq := _eq_slot(entry[0])
-		h.add_child(eq)
+	sil.anchor_left = 0.0
+	sil.anchor_right = 0.0
+	sil.anchor_top = 0.0
+	sil.anchor_bottom = 0.0
+	sil.offset_left = 8.0
+	sil.offset_top = 8.0
+	sil.offset_right = 332.0
+	sil.offset_bottom = 522.0
+	sil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(sil)
+	# Back weapon: over the (viewer's right) shoulder. Hip weapon: at the
+	# hip. Talisman: by the right hand — the LEFT side of the 2D model.
+	_overlay_eq_slot(panel, Vector2(258, 52), "Back")
+	_overlay_eq_slot(panel, Vector2(248, 330), "Hip")
+	_overlay_eq_slot(panel, Vector2(30, 300), "Talisman")
+
+
+func _overlay_eq_slot(panel: PanelContainer, pos: Vector2, caption: String) -> void:
+	var box := PanelContainer.new()
+	box.custom_minimum_size = Vector2(58, 58)
+	box.add_theme_stylebox_override("panel", _tinted_style(Color(0.05, 0.06, 0.1)))
+	box.position = pos
+	panel.add_child(box)
+	var c := Label.new()
+	c.text = caption
+	c.add_theme_font_size_override("font_size", 12)
+	c.add_theme_color_override("font_color", PALE)
+	c.position = pos + Vector2(0, 60)
+	panel.add_child(c)
 
 
 func _silhouette_material() -> ShaderMaterial:
 	var sm := ShaderMaterial.new()
 	sm.shader = preload("res://shaders/char_silhouette.gdshader")
 	return sm
-
-
-func _eq_slot(caption: String) -> VBoxContainer:
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
-	var box := PanelContainer.new()
-	box.custom_minimum_size = Vector2(72, 72)
-	box.add_theme_stylebox_override("panel", _slot_style())
-	v.add_child(box)
-	var c := Label.new()
-	c.text = caption
-	c.add_theme_font_size_override("font_size", 13)
-	c.add_theme_color_override("font_color", PALE)
-	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(c)
-	return v
 
 
 # --- tabs -----------------------------------------------------------------------
@@ -201,25 +203,52 @@ func _on_slot_input(event: InputEvent, index: int) -> void:
 # --- key items -----------------------------------------------------------------
 
 func _build_keyitems_page() -> void:
-	var box := VBoxContainer.new()
-	box.anchor_left = 0.0
-	box.anchor_right = 0.0
-	box.offset_left = 420.0
-	box.offset_top = 110.0
-	box.offset_right = 900.0
-	box.offset_bottom = 640.0
-	box.add_theme_constant_override("separation", 8)
-	root.add_child(box)
-	pages["Key Items"] = box
+	# Like Magik: a list on the left, detail sidebar on the right.
+	var h := HBoxContainer.new()
+	h.anchor_left = 0.0
+	h.anchor_right = 0.0
+	h.offset_left = 420.0
+	h.offset_top = 100.0
+	h.offset_right = 900.0
+	h.offset_bottom = 640.0
+	h.add_theme_constant_override("separation", 24)
+	root.add_child(h)
+	pages["Key Items"] = h
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 8)
+	list.custom_minimum_size = Vector2(260, 0)
+	h.add_child(list)
+	list.set_meta("list", true)
+	var side := _panel()
+	side.custom_minimum_size = Vector2(340, 0)
+	h.add_child(side)
+	var sv := VBoxContainer.new()
+	sv.add_theme_constant_override("separation", 10)
+	side.add_child(sv)
+	var icon := PanelContainer.new()
+	icon.custom_minimum_size = Vector2(280, 160)
+	icon.add_theme_stylebox_override("panel", _slot_style())
+	sv.add_child(icon)
+	var name_l := _side_label("Name", "", 20)
+	sv.add_child(name_l)
+	var desc_l := _side_label("Desc", "", 15)
+	sv.add_child(desc_l)
+	side.set_meta("icon", icon)
+	side.set_meta("name", name_l)
+	side.set_meta("desc", desc_l)
 
 
 func _refresh_keyitems() -> void:
-	var box := pages["Key Items"] as VBoxContainer
-	for child in box.get_children():
-		box.remove_child(child)
+	var h := pages["Key Items"] as HBoxContainer
+	var list: VBoxContainer = null
+	for child in h.get_children():
+		if child.has_meta("list"):
+			list = child
+	for child in list.get_children():
+		list.remove_child(child)
 		child.queue_free()
 	if player.key_items.is_empty():
-		_add_hint(box, "No key items held.")
+		_add_hint(list, "No key items held.")
 	for item in player.key_items:
 		var b := Button.new()
 		b.text = item.get("name", "?")
@@ -227,8 +256,20 @@ func _refresh_keyitems() -> void:
 		b.add_theme_font_size_override("font_size", 17)
 		b.add_theme_color_override("font_color", PALE)
 		b.add_theme_color_override("font_hover_color", GOLD)
-		b.pressed.connect(_open_inspect.bind(item))
-		box.add_child(b)
+		b.pressed.connect(_show_keyitem.bind(item))
+		list.add_child(b)
+
+
+func _show_keyitem(item: Dictionary) -> void:
+	var h := pages["Key Items"] as HBoxContainer
+	var side: PanelContainer = null
+	for child in h.get_children():
+		if child is PanelContainer:
+			side = child
+	(side.get_meta("icon") as PanelContainer).add_theme_stylebox_override(
+		"panel", _tinted_style(item.get("tint", Color(0.3, 0.35, 0.45))))
+	(side.get_meta("name") as Label).text = item.get("name", "")
+	(side.get_meta("desc") as Label).text = item.get("description", "")
 
 
 # --- magik ----------------------------------------------------------------------

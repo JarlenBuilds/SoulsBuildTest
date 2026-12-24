@@ -92,22 +92,89 @@ const MOTE_COST_GROWTH := 1.4
 var motes := 0
 var level := 1
 
-## --- Inventory data model ----------------------------------------------------
+## Inventory data model ----------------------------------------------------
 ## Bag slots (carry capacity — upgradable later), key items (no space),
 ## and known spells. Item dicts: name/description/tint (+lore for spells).
 var bag_capacity := 20
 var bag: Array = []
 var key_items: Array = []
 var spells: Array = []
+
+## Two weapon slots; an empty slot means FISTS (the default weapon).
+var equipped_weapons := ["Fists", ""]
+var active_weapon := 0
+
+
+func active_weapon_name() -> String:
+	var w: String = equipped_weapons[active_weapon]
+	return w if w != "" else "Fists"
+
+
+func swap_weapon() -> void:
+	active_weapon = 1 - active_weapon
+
+
 var stats := {
 	"health": 5,
 	"magika": 5,
 	"stamina": 5,
+	"might": 2,
+	"dexterity": 2,
 	"life": 5,
 	"death": 5,
 	"matter": 5,
 	"spirit": 5,
 }
+
+## Stats can never drop below 0: reductions past zero are HELD as debt and
+## pin the stat at 0, absorbing future increases until repaid.
+var stat_debt := {}
+
+
+## Apply a stat change with the 0-floor + held-debt rule, then refresh.
+func change_stat(stat: String, delta: int) -> void:
+	var cur: int = stats.get(stat, 0)
+	if delta < 0:
+		var new_val: int = cur + delta
+		if new_val < 0:
+			stat_debt[stat] = stat_debt.get(stat, 0) - new_val
+			stats[stat] = 0
+		else:
+			stats[stat] = new_val
+	else:
+		var debt: int = stat_debt.get(stat, 0)
+		if debt > 0:
+			var absorbed: int = mini(debt, delta)
+			stat_debt[stat] = debt - absorbed
+			delta -= absorbed
+		stats[stat] = cur + delta
+	apply_stats()
+
+
+## Rylm shift upkeep: every 5 points in the matching Rylm stat discounts
+## the drain by 0.2 mana/s (floor 0).
+func rylm_upkeep(rylm_index: int) -> float:
+	if rylm_index <= 0:
+		return 0.0
+	var stat_name: String = ["", "life", "death", "matter", "spirit"][rylm_index]
+	var pts: int = stats.get(stat_name, 5)
+	return maxf(0.0, RYLM_DRAIN_RATE - 0.2 * float(pts / 5))
+
+
+## Might scales physical damage (might 2 = current values).
+func might_damage_mult() -> float:
+	return stats.get("might", 2) / 2.0
+
+
+## Dexterity scales stamina costs (2 = current values) — higher dex,
+## cheaper jumps/dashes/sprinting.
+func dex_cost_mult() -> float:
+	return 2.0 / maxf(float(stats.get("dexterity", 2)), 0.5)
+
+
+## Dexterity extends dash distance (2 = current values).
+func dex_dash_time() -> float:
+	return DASH_TIME * (maxf(float(stats.get("dexterity", 2)), 0.5) / 2.0)
 
 
 func mote_cost_at_level(lvl: int) -> int:
@@ -227,8 +294,8 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if is_on_floor() and Input.is_action_just_pressed("jump"):
-		# Jumps cost 30% of max stamina; too tired = no jump.
-		var jump_cost := max_stamina * JUMP_STAMINA_PCT
+		# Jumps cost 15% of max stamina, cheaper with Dexterity.
+		var jump_cost := max_stamina * JUMP_STAMINA_PCT * dex_cost_mult()
 		if stamina >= jump_cost:
 			_use_stamina(jump_cost)
 			velocity.y = JUMP_SPEED
@@ -241,18 +308,18 @@ func _physics_process(delta: float) -> void:
 
 	if is_on_floor():
 		if Input.is_action_just_pressed("dash") and _dash_cd == 0.0 \
-				and stamina >= DASH_STAMINA:
-			_use_stamina(DASH_STAMINA)
+				and stamina >= DASH_STAMINA * dex_cost_mult():
+			_use_stamina(DASH_STAMINA * dex_cost_mult())
 			_start_dash()
 			move_and_slide()
 			return
 		var want_dir := _move_dir()
 		# Holding Shift while moving = sprint: a fifth faster, draining
-		# 1% of max stamina per second.
+		# 1% of max stamina per second (cheaper with Dexterity).
 		var sprinting := want_dir != Vector3.ZERO \
 			and Input.is_action_pressed("dash") and stamina > 0.0
 		if sprinting:
-			_use_stamina(delta * max_stamina * SPRINT_DRAIN_PCT)
+			_use_stamina(delta * max_stamina * SPRINT_DRAIN_PCT * dex_cost_mult())
 		var speed := SPEED * SPRINT_SPEED_MULT if sprinting else SPEED
 		var target := want_dir * speed
 		velocity.x = move_toward(velocity.x, target.x, ACCEL)
@@ -271,7 +338,8 @@ func _physics_process(delta: float) -> void:
 
 func _begin_attack(kind: String, dmg: int) -> void:
 	_attack_kind = kind
-	_attack_damage = dmg
+	# Might scales physical damage (might 2 = current values).
+	_attack_damage = maxi(1, int(round(float(dmg) * might_damage_mult())))
 	_attack_state = "windup"
 	_attack_timer = HEAVY_RELEASE_WINDUP if kind == "heavy" else LIGHT_WINDUP
 	_attack_hits.clear()
@@ -357,7 +425,7 @@ func _move_dir() -> Vector3:
 
 
 func _start_dash() -> void:
-	_dash_timer = DASH_TIME
+	_dash_timer = dex_dash_time()
 	_dash_cd = DASH_COOLDOWN
 	var dir := _move_dir()
 	if dir == Vector3.ZERO:

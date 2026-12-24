@@ -10,8 +10,9 @@ float sdBox(vec2 p, vec2 b) {
 }
 
 void fragment() {
-	vec2 p = UV - vec2(0.5);
-	p.y *= 1.0;  // 0..1 space, figure centered
+	// Canvas UVs are y-down; flip so the knight stands upright, and zoom
+	// so the figure FILLS the representation box.
+	vec2 p = vec2(UV.x - 0.5, 0.5 - UV.y) / 0.62;
 	vec3 col = vec3(0.0);
 	float a = 0.0;
 	// Helm.

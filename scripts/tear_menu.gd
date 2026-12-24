@@ -16,11 +16,14 @@ const NYX_BG := Color(0.02, 0.03, 0.09, 0.88)
 const IMPROVE := Color(0.35, 0.55, 0.95)   # blue for gains
 const REDUCE := Color(0.85, 0.18, 0.18)     # red for deductions
 
-const STAT_ORDER := ["health", "magika", "stamina", "life", "death", "matter", "spirit"]
+const STAT_ORDER := ["health", "magika", "stamina", "might", "dexterity",
+	"life", "death", "matter", "spirit"]
 const STAT_TITLES := {
 	"health": "Health",
 	"magika": "Magika",
 	"stamina": "Stamina",
+	"might": "Might",
+	"dexterity": "Dexterity",
 	"life": "Life Rylm",
 	"death": "Death Rylm",
 	"matter": "Matter Rylm",
@@ -253,10 +256,12 @@ func _on_confirm() -> void:
 	player.motes_changed.emit(player.motes)
 	player.level += n_points
 	for stat in pending:
-		player.stats[stat] += pending[stat]
+		# change_stat enforces the 0-floor with held debt — reductions
+		# past 0 pin the stat and absorb future increases.
+		player.change_stat(stat, pending[stat])
 		if OPPOSED.has(stat):
 			var opp: String = OPPOSED[stat]
-			player.stats[opp] -= int(pending[stat]) / 2
+			player.change_stat(opp, -int(pending[stat]) / 2)
 	pending.clear()
 	player.apply_stats()
 	_set_msg("You feel the starlight settle into your bones.")
