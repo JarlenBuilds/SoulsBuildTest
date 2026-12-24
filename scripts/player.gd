@@ -55,6 +55,9 @@ const SPEED := 5.0
 const JUMP_SPEED := 5.7
 const GRAVITY_MULT := 1.9
 const ACCEL := 10.0
+## Air control: ~10% of normal movement influence — a full jump arc can
+## nudge roughly a tenth of jog speed, enough to clear a ledge lip.
+const AIR_ACCEL := 0.02
 
 ## Dash: burst of speed in the input direction. No i-frames — if an
 ## attack shares your Rylm it lands; evade by shifting Rylms instead.
@@ -241,8 +244,11 @@ func _physics_process(delta: float) -> void:
 		var target := want_dir * speed
 		velocity.x = move_toward(velocity.x, target.x, ACCEL)
 		velocity.z = move_toward(velocity.z, target.z, ACCEL)
-	# Airborne (non-dash): momentum is LOCKED. No air steering — the leap
-	# commits to the direction and distance it left the ground with.
+	# Airborne (non-dash): momentum is NEARLY locked — direction keys nudge
+	# the arc at ~10% effect, just enough to carry over a ledge lip.
+	var air_target := _move_dir() * SPEED
+	velocity.x = move_toward(velocity.x, air_target.x, AIR_ACCEL)
+	velocity.z = move_toward(velocity.z, air_target.z, AIR_ACCEL)
 	_update_attack(delta)
 	_regen_stamina(delta)
 	move_and_slide()

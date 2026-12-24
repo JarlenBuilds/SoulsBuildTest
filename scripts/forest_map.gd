@@ -4,7 +4,14 @@
 ## tall pines, thorn shrubs and fallen logs, cut through by a
 ## fast-flowing river with a stepping-stone crossing and a downstream
 ## death pane, ending in a large circular clearing (future boss arena)
-## with its own Reality Tear.
+## ... its own Reality Tear.
+##
+## @tool: the forest also renders as a preview inside the Godot editor.
+## Runtime-only logic (river current, player references, the death pane)
+## is guarded with Engine.is_editor_hint(), and _ready clears any
+## previously generated children first so reloading/saving the scene
+## never stacks duplicate trees.
+@tool
 class_name ForestMap
 extends Node3D
 
@@ -34,7 +41,14 @@ var _dying := false
 
 func _ready() -> void:
 	_rng.seed = 20261223
-	_player = get_tree().get_first_node_in_group("player")
+	# Idempotent preview: free any children a previous editor load
+	# generated before rebuilding, so nothing stacks on reload/save.
+	for child in get_children():
+		if child != null and is_instance_valid(child):
+			child.free()
+	# The player does not exist while editing — only resolve at runtime.
+	if not Engine.is_editor_hint() and is_inside_tree() and get_tree() != null:
+		_player = get_tree().get_first_node_in_group("player")
 	_build_environment()
 	_build_entry_plateau()
 	_build_ground()
@@ -45,15 +59,11 @@ func _ready() -> void:
 	_build_tear()
 
 
-func _ready_late() -> void:
-	pass
-
-
-func _process(_delta: float) -> void:
-	pass
-
-
 func _physics_process(delta: float) -> void:
+	# Runtime only: the river current and the out-of-control watchdog
+	# must not run while editing the scene.
+	if Engine.is_editor_hint():
+		return
 	# River current: shove anyone in the water downstream (+Z).
 	if _in_water and _player and not _dying:
 		var push: float = (8.0 - _player.velocity.z) * 6.0
@@ -360,34 +370,39 @@ func _build_river() -> void:
 
 
 func _on_water_entered(body: Node3D) -> void:
-	if body == _player:
-		_in_water = true
-		if _player.get("in_water") != null:
-			_player.in_water = true
+	if Engine.is_editor_hint() or _player == null or body != _player:
+		return
+	_in_water = true
+	_player.in_water = true
 
 
 func _on_water_exited(body: Node3D) -> void:
-	if body == _player:
-		_in_water = false
-		if _player.get("in_water") != null:
-			_player.in_water = false
+	if Engine.is_editor_hint() or _player == null or body != _player:
+		return
+	_in_water = false
+	_player.in_water = false
 
 
 func _on_death_pane(body: Node3D) -> void:
-	if body == _player:
-		_death()
+	if Engine.is_editor_hint() or _player == null or body != _player:
+		return
+	_death()
 
 
 ## Fade to black and return the player to the last-used Reality Tear.
 func _death() -> void:
-	if _dying:
+	if _dying or Engine.is_editor_hint():
 		return
 	_dying = true
-	var game := get_tree().get_first_node_in_group("game")
+	var tree := get_tree()
+	if tree == null or not is_inside_tree():
+		_dying = false
+		return
+	var game := tree.get_first_node_in_group("game")
 	if game and game.has_method("drown_player"):
 		game.drown_player()
 	# Re-arm once the player is out of the water.
-	var timer := get_tree().create_timer(3.0)
+	var timer := tree.create_timer(3.0)
 	timer.timeout.connect(func():
 		_dying = false
 		_water_time = 0.0)

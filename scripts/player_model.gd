@@ -149,12 +149,13 @@ func _process(delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, target_yaw, 10.0 * delta)
 
 	# --- Pose layers (later layers override earlier ones) ---
-	# Defaults: idle breathing.
+	# Defaults: idle breathing. KNEES BEND BACKWARD (negative), the way
+	# human anatomy works — never fold the shins forward.
 	var torso_pitch := sin(t * 1.4) * 0.02
 	var hip_l_rot := 0.05
 	var hip_r_rot := 0.05
-	var knee_l_rot := 0.1
-	var knee_r_rot := 0.1
+	var knee_l_rot := -0.1
+	var knee_r_rot := -0.1
 	var arm_l := sin(t * 1.4) * 0.05
 	var arm_r := -sin(t * 1.4) * 0.05
 	var elbow_bend := 0.25
@@ -167,18 +168,18 @@ func _process(delta: float) -> void:
 		var sw := sin(_phase)
 		hip_l_rot = sw * 0.55 * run
 		hip_r_rot = -sw * 0.55 * run
-		knee_l_rot = maxf(0.0, -sw) * 0.85 * run + 0.08
-		knee_r_rot = maxf(0.0, sw) * 0.85 * run + 0.08
+		knee_l_rot = -maxf(0.0, -sw) * 0.85 * run - 0.08
+		knee_r_rot = -maxf(0.0, sw) * 0.85 * run - 0.08
 		arm_l = -sw * 0.45 * run
 		arm_r = sw * 0.45 * run
 		torso_pitch = 0.10 * run
 		bob = absf(cos(_phase)) * 0.05 * run
 	elif not on_floor:
-		# Airborne tuck.
+		# Airborne tuck — knees fold BACKWARD, heels toward the rear.
 		hip_l_rot = 0.45
 		hip_r_rot = 0.25
-		knee_l_rot = 0.7
-		knee_r_rot = 0.4
+		knee_l_rot = -0.7
+		knee_r_rot = -0.4
 		arm_l = -0.7
 		arm_r = -0.7
 		torso_pitch = 0.12
