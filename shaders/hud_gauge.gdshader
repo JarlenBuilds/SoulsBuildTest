@@ -77,7 +77,9 @@ void fragment() {
 		float local = fract(seg);
 		float gap = 0.16;  // fraction of each segment left empty
 		float avail = 1.0 - gap;
-		bool glowing = idx < glow_count;
+		// Bolstered bars: the LAST glow_count bars (Bolster I = final
+		// bar — a low-mana safety net that regenerates faster).
+		bool glowing = idx >= bar_count - glow_count;
 		if (arc > 0.0 && local < avail) {
 			float f = bar_frac(idx) * avail;
 			float tail = avail - f;  // filled span is [tail, avail]

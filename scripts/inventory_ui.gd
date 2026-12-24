@@ -523,15 +523,24 @@ func _process(_delta: float) -> void:
 	var h: int = _drag_item.get("h", 1)
 	var fits := _fits_at(_drag_item, gx, gy)
 	var on_grid: bool = bag_grid.get_global_rect().has_point(mouse)
-	# Highlight the covered cells.
+	# Reset every cell first, so only the CURRENT drop zone highlights
+	# (no trailing smear across boxes the drag passed through).
+	for slot in bag_grid.get_children():
+		if slot.name.begins_with("Cell"):
+			(slot as Panel).add_theme_stylebox_override("panel", _slot_style())
+	# Highlight ONLY the covered cells (the drop zone).
 	for cell in _covered_cells(gx, gy, w, h):
 		var cp := _cell_panel(cell[0], cell[1])
 		if cp != null:
 			cp.add_theme_stylebox_override("panel", _hl_style(fits))
-	# Equipment boxes.
+	# Equipment boxes: reset each frame, highlight only the hovered one.
 	var eq_hover := ""
 	for slot in equip_squares:
 		var box: Panel = equip_squares[slot]["box"]
+		var equipped_item = player.equipped.get(slot)
+		var bg := Color(0.07, 0.08, 0.14, 0.85) if equipped_item != null \
+			else Color(0.05, 0.06, 0.1, 0.75)
+		box.add_theme_stylebox_override("panel", _tinted_style(bg))
 		if box.get_global_rect().has_point(mouse):
 			eq_hover = slot
 			box.add_theme_stylebox_override("panel", _hl_style(true))

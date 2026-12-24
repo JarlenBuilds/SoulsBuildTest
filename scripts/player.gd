@@ -37,8 +37,8 @@ var in_water := false
 ## While in any Rylm the same value again is added on top.
 const LIGHT_DMG := 1
 const HEAVY_DMG := 3
-## Dagger heavies lunge the character forward a step.
-const DAGGER_LUNGE_SPEED := 6.0
+## Dagger heavies lunge the character forward a committed step.
+const DAGGER_LUNGE_SPEED := 9.0
 const HEAVY_CHARGE_TIME := 1.95  # full charge, 35% faster than the old 3.0 s
 const HEAVY_MIN_PCT := 0.3
 const LIGHT_WINDUP := 0.12
@@ -161,6 +161,8 @@ func make_testing_dagger() -> Dictionary:
 		"tint": Color(0.45, 0.42, 0.38),
 		"w": 1, "h": 2,
 		"lunge": true,
+		"fast_windup": true,
+		"reach": 0.55,
 	}
 
 
@@ -418,10 +420,10 @@ const MANA_BAR := 5.0
 const RYLM_DRAIN_RATE := 1.0
 const RYLM_UPKEEP_MIN := 0.1
 const RYLM_STAT_DISCOUNT := 0.05
-const MANA_REGEN_RATE := 1.0 / 3.0
+## Mana regen: a normal bar fully recovers in 6 s; a Bolstered bar in 4 s.
+const MANA_REGEN_RATE := 5.0 / 6.0
+const MANA_BOLSTER_REGEN_RATE := 5.0 / 4.0
 const MANA_REGEN_DELAY := 1.0
-## Dipping up to a quarter-bar into the next bar keeps it recoverable.
-const MANA_GRACE_QUARTER := 1.25
 
 var health := MAX_HEALTH_BASE
 var mana := MAX_MANA_BASE
@@ -553,9 +555,14 @@ func _physics_process(delta: float) -> void:
 func _begin_attack(kind: String, dmg: int) -> void:
 	_attack_kind = kind
 	# Might scales physical damage (might 2 = current values).
-	_attack_damage = maxi(1, int(round(float(dmg) * might_damage_mult())))
+	_attack_damage = maxi(1, int(round(float(dmg) * might_damage_mult()))) \
+		if active_weapon_item().is_empty() else dmg
 	_attack_state = "windup"
-	_attack_timer = HEAVY_RELEASE_WINDUP if kind == "heavy" else LIGHT_WINDUP
+	var windup: float = HEAVY_RELEASE_WINDUP if kind == "heavy" else LIGHT_WINDUP
+	# Daggers strike quick: half the heavy windup.
+	if kind == "heavy" and active_weapon_item().get("fast_windup", false):
+		windup *= 0.5
+	_attack_timer = windup
 	_attack_hits.clear()
 
 
@@ -600,10 +607,12 @@ func _update_attack(delta: float) -> void:
 			fwd.y = 0.0
 			fwd = fwd.normalized() if fwd.length() > 0.01 else fwd
 		# The damage hitbox rides the weapon's tip when a weapon is
-		# drawn (dagger/greatsword) — otherwise it floats ahead of fists.
-		if model and model.get("weapon_tip") != null and model.has_method("get_weapon_tip") \
-				and model.get_weapon_tip() != null:
-			attack_volume.position = to_local(model.get_weapon_tip().global_position)
+		# drawn (dagger/greatsword) — plus the weapon's bonus reach so
+		# dagger strikes out-range the sentinel auras. Fists float ahead.
+		var witem: Dictionary = active_weapon_item()
+		if model and model.has_method("get_weapon_tip") and model.get_weapon_tip() != null:
+			attack_volume.position = to_local(
+				model.get_weapon_tip().global_position + fwd * witem.get("reach", 0.0))
 		else:
 			attack_volume.position = Vector3(0, 1.2, 0) + fwd * STRIKE_REACH
 		attack_volume.monitoring = true
@@ -707,9 +716,8 @@ func _flash_red() -> void:
 
 
 ## Full restore — used by Reality Tear activation (and later, any full
-## heal): tops up vitals AND clears the mana consumption cap.
+## heal): tops up vitals and reopens every emptied mana bar.
 func restore_vitals() -> void:
-	_mana_consumed = 0.0
 	health = max_health
 	mana = max_mana
 	stamina = max_stamina
@@ -745,40 +753,39 @@ func consume_mana(amount: float) -> bool:
 	if mana <= 0.0:
 		return false
 	mana = maxf(mana - amount, 0.0)
-	_mana_consumed += amount
 	mana_changed.emit(mana)
 	return mana > 0.0
 
 
 ## Regain mana while in the physical world, after the regen delay.
-## Bolstered bars (the first bolster_rank bars) refill twice as fast —
-## but only while that bar is the one currently being refilled.
+## Bar-aligned rule: a bar the player has not fully emptied regenerates
+## up to its own top; fully-emptied bars stay empty (only a Reality
+## Tear restores them). A BOLSTERED bar — the LAST bars of the ring,
+## a low-mana safety net — regenerates faster (4 s vs 6 s per bar).
 func regen_mana(delta: float) -> void:
 	if _regen_delay > 0.0:
 		_regen_delay -= delta
 		return
 	var cap := mana_cap()
 	if mana < cap:
-		var rate := MANA_REGEN_RATE
 		var bar_being_refilled: int = clampi(
 			int((max_mana - mana) / MANA_BAR), 0, int(max_mana / MANA_BAR) - 1)
-		if bar_being_refilled < bolster_rank():
-			rate *= 2.0
+		var rate := MANA_BOLSTER_REGEN_RATE if bar_is_bolstered(bar_being_refilled) \
+			else MANA_REGEN_RATE
 		mana = minf(mana + rate * delta, cap)
 		mana_changed.emit(mana)
 
 
-## The regen cap, derived from TOTAL consumption so far:
-##  - k full bars consumed, r spent into the current bar.
-##  - r <= quarter: current bar still recoverable — cap refills up to the
-##    top of the last fully consumed bar ("filled one of those bars").
-##  - r > quarter: current bar committed — cap is where that bar began.
-## e.g. consumed 10.0 -> cap 15; consumed 11.3 -> cap 10.
+## Regen cap: the top of the bar mana currently sits in. Bars fully
+## emptied below it do NOT regenerate.
 func mana_cap() -> float:
-	if _mana_consumed <= 0.0:
-		return max_mana
-	var k := int(_mana_consumed / MANA_BAR)  # floor: full bars consumed
-	var r := fmod(_mana_consumed, MANA_BAR)
-	var cap := max_mana - float(k) * MANA_BAR + MANA_BAR if r <= MANA_GRACE_QUARTER \
-		else max_mana - float(k) * MANA_BAR
-	return clampf(cap, 0.0, max_mana)
+	var emptied := int((max_mana - mana) / MANA_BAR)  # fully-emptied bars
+	return clampf(max_mana - MANA_BAR * float(emptied), 0.0, max_mana)
+
+
+## Bolstered bars are the LAST bars of the ring (Bolster I = the final
+## bar; higher ranks add more from the bottom up) — a safety net that
+## regenerates fast for low-mana moments.
+func bar_is_bolstered(bar_index: int) -> bool:
+	var bar_count := int(max_mana / MANA_BAR)
+	return bar_index >= bar_count - bolster_rank()
