@@ -93,16 +93,30 @@ zone). Depth per area comes later.
   bolstered power under deep emerald skies; massive creatures so
   swollen they are little more than mounds of flesh; towering monsters;
   massive tunnelling worms.
-- **Death — [zone name open; "The Gray Marches" stands as proposal]:**
+  **Zones [CANON]:** The Blooming Marsh, The Bloodfalls, The Mistwood,
+  The Thornfields.
+  **Arrival vista [CANON]:** teleporting from the hub to the first
+  Realm Tear opens onto a long mountainside road with a shot of a
+  GARGANTUAN skull — moss-covered, trees growing on it, trees tiny
+  against it for scale — some behemoth collapsed, its head the size of
+  a mountain lying here. Its jaw drools blood down the cliffside (the
+  Bloodfalls). [Art Lead concept brief: this reveal shot.]
+- **Death — The Gray Marches [CANON name]:**
   Death is not just the dead — it is DECAY, the process of dying, the
   rot that then feeds the world what it needs to regrow. It is also
   WEALTH: gold and silver and steel, the buried treasures of the earth.
-- **Matter/Substance — [zone name open]:** physical matter and physical
+  **Zones [CANON, shape tentative]:** Remembrance Fens, The Lost Mines,
+  The Boneyard, The Pale Ridges.
+- **Matter/Substance — The Sundered Land [CANON name]:** physical matter and physical
   energy. Fire and lightning, rock and earth. Elemental monsters and
   mythical beasts; mimics and shifting landmasses.
-- **Spirit — [zone name open]:** soul. The light of hope, mercy, love,
+  **Zones [CANON]:** Flamewreath Village, Thunder Gauntlet, Earthen
+  Pits, The Roiling Mountains.
+- **Spirit — The Veilwaste [CANON name]:** soul. The light of hope, mercy, love,
   grace and good — and, in this world, THE SUN: the feeling of warmth,
   safety and valor. It gives all things purpose beyond basic instinct.
+  **Zones [CANON]:** Sunspire, Ridge of Valor, Resting Fields, Trials
+  of the Saint.
 - Guardian naming pattern proposal: each guardian is a **warden
   twisted by long custody of its shard** — e.g. the Gardener (Life),
   the Sexton (Death), the Delver (Matter), the Choirmaster (Spirit).
@@ -122,6 +136,18 @@ zone). Depth per area comes later.
   dying world's symptoms get worse near the prisons.
 - **Finale = Thuulio:** restore the Heart. **[OPEN]** What restoring it
   means — salvation, or a choice with a cost.
+
+## 6.5 NARRATIVE PHILOSOPHY **[CANON]**
+- The character's origin is **intentionally unanswered** — who hid
+  them, where they came from: an open slate so players reach their own
+  conclusions.
+- **Storytelling is SUBTLE**: item descriptions, where items are found,
+  the position of corpses and NPCs, the convoluted explanations of NPC
+  allies. Never throw story at the player's face. (Jarlen's note: even
+  the mana-bar visual behavior has been narratively intentional from
+  the start — nothing visual is incidental.)
+- Four worlds x four zones each; zone count reviewed after the intro
+  demo by work volume.
 
 ## 7. THREADS TO RESOLVE IN THE NEXT STORY SESSION
 1. The ritual: who, why, how long ago. (Jarlen holds the reveal.)
