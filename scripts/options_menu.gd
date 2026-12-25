@@ -12,12 +12,19 @@ const PALE := UIStyle.PALE
 
 var panel: PanelContainer
 var panel_ready_backdrop: ColorRect
+var frame: ColorRect
 var state := "closed"
 
 
 func _ready() -> void:
 	layer = 25
+	UIStyle.UIFonts.install_default_theme()
+	# The trimmed A3 gilded border on every in-game UI surface.
+	frame = UIStyle.gilt_frame()
+	frame.visible = false
+	add_child(frame)
 	panel = PanelContainer.new()
+	UIStyle.apply_theme(panel)
 	panel.add_theme_stylebox_override("panel", UIStyle.panel_style())
 	panel_ready_backdrop = UIStyle.backdrop()
 	panel.add_child(panel_ready_backdrop)
@@ -52,11 +59,13 @@ func _on_entry(entry: String) -> void:
 
 func open() -> void:
 	state = "open"
+	frame.visible = true
 	panel.visible = true
 
 
 func close() -> void:
 	state = "closed"
+	frame.visible = false
 	panel.visible = false
 
 

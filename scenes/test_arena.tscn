@@ -1,4 +1,4 @@
-[gd_scene load_steps=52 format=3 uid="uid://bphasingarena01"]
+[gd_scene load_steps=53 format=3 uid="uid://bphasingarena01"]
 
 [ext_resource type="Script" path="res://scripts/phasing_poc.gd" id="1_arena"]
 [ext_resource type="Script" path="res://scripts/player.gd" id="2_player"]
@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://scripts/player_model.gd" id="13_model"]
 [ext_resource type="Script" path="res://scripts/forest_map.gd" id="14_forest"]
 [ext_resource type="Script" path="res://scripts/corridor_map.gd" id="15_corridor"]
+[ext_resource type="FontFile" path="res://references/fonts/Cinzel-Bold.ttf" id="16_font"]
 
 [sub_resource type="CapsuleShape3D" id="caps_player"]
 radius = 0.4
@@ -347,6 +348,7 @@ offset_left = -100.0
 offset_top = -58.0
 offset_right = -40.0
 offset_bottom = -18.0
+theme_override_fonts/font = ExtResource("16_font")
 horizontal_alignment = 1
 text = "0"
 

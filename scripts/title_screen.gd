@@ -8,7 +8,9 @@ class_name TitleScreen
 extends CanvasLayer
 
 const UIStyle := preload("res://scripts/ui_style.gd")
-const TitleBg := preload("res://shaders/title_bg.gdshader")
+const UIFonts := preload("res://scripts/ui_fonts.gd")
+const VoidBg := preload("res://shaders/title_void.gdshader")
+const Orrery := preload("res://shaders/title_orrery.gdshader")
 
 var game: Node
 var state := "title"
@@ -42,14 +44,34 @@ func setup(game_ref: Node) -> void:
 
 func _ready() -> void:
 	layer = 50
-	# Nebula sky backdrop.
+	# Project-wide fonts (Cinzel menus / Cormorant body) — install before
+	# anything else so every later-created Control inherits the theme.
+	UIFonts.install_default_theme()
+	# A4 "Void Astrolabe" backdrop: star-map void + constellation.
 	var bg := ColorRect.new()
 	var bm := ShaderMaterial.new()
-	bm.shader = TitleBg
+	bm.shader = VoidBg
 	bg.material = bm
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
+	# The giant gilded orrery sweeping behind the logotype — TIME-driven:
+	# its rings rotate at staggered speeds with near/far depth grading, so
+	# it reads as a slowly turning 3D astrolabe in flat 2D space.
+	var orrery := ColorRect.new()
+	var om := ShaderMaterial.new()
+	om.shader = Orrery
+	orrery.material = om
+	orrery.anchor_left = 0.5
+	orrery.anchor_right = 0.5
+	orrery.anchor_top = 0.5
+	orrery.anchor_bottom = 0.5
+	orrery.offset_left = -330.0
+	orrery.offset_right = 330.0
+	orrery.offset_top = -440.0
+	orrery.offset_bottom = 220.0
+	orrery.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(orrery)
 	_build_title()
 	_build_creator()
 	_build_settings()
@@ -61,6 +83,7 @@ func _ready() -> void:
 	add_child(_black)
 	_cutscene = Label.new()
 	_cutscene.text = "THE HUNT BEGINS"
+	UIFonts.apply(_cutscene, UIFonts.CINZEL)
 	_cutscene.add_theme_font_size_override("font_size", 56)
 	_cutscene.add_theme_color_override("font_color", UIStyle.GOLD)
 	_cutscene.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -74,44 +97,50 @@ func _ready() -> void:
 func _build_title() -> void:
 	_title_root = Control.new()
 	_title_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	UIStyle.apply_theme(_title_root)
 	add_child(_title_root)
-	# Logotype: big spaced gold RYLM with a subtitle rule beneath.
+	# Logotype: big spaced gold RYLM (Cinzel Decorative per the font picks)
+	# centered over the orrery, with the subtitle rule beneath.
 	var logo := Label.new()
 	logo.text = "R Y L M"
 	logo.add_theme_font_size_override("font_size", 110)
+	UIFonts.apply(logo, UIFonts.LOGOTYPE)
 	logo.add_theme_color_override("font_color", UIStyle.GOLD_BRIGHT)
 	logo.add_theme_color_override("font_outline_color", Color(0.1, 0.06, 0.02))
 	logo.add_theme_constant_override("outline_size", 6)
 	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	logo.anchor_left = 0.2
+	logo.anchor_left = 0.05
 	logo.anchor_right = 0.95
-	logo.anchor_top = 0.10
-	logo.anchor_bottom = 0.30
+	logo.anchor_top = 0.14
+	logo.anchor_bottom = 0.34
 	_title_root.add_child(logo)
 	var sub := Label.new()
 	sub.text = "ECHOES OF THE PLANES"
 	sub.add_theme_font_size_override("font_size", 20)
+	UIFonts.apply(sub, UIFonts.CINZEL)
 	sub.add_theme_color_override("font_color", UIStyle.GOLD)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.anchor_left = 0.2
+	sub.anchor_left = 0.05
 	sub.anchor_right = 0.95
-	sub.anchor_top = 0.30
-	sub.anchor_bottom = 0.38
+	sub.anchor_top = 0.34
+	sub.anchor_bottom = 0.42
 	_title_root.add_child(sub)
-	# Menu panel on the left, like the reference.
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UIStyle.panel_style())
-	panel.add_child(UIStyle.backdrop())
-	panel.anchor_left = 0.04
-	panel.anchor_right = 0.26
-	panel.anchor_top = 0.16
-	panel.anchor_bottom = 0.66
-	_title_root.add_child(panel)
+	# A4 menu: bare gold rows floating on the void (no stone panel), below
+	# the orrery. The menu_button's teal streak marks the selected row.
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 14)
-	panel.add_child(v)
+	v.add_theme_constant_override("separation", 16)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.anchor_left = 0.5
+	v.anchor_right = 0.5
+	v.anchor_top = 0.5
+	v.anchor_bottom = 0.5
+	v.offset_left = -220.0
+	v.offset_right = 220.0
+	v.offset_top = 60.0
+	v.offset_bottom = 330.0
+	_title_root.add_child(v)
 	for entry in ["Start Game", "Options", "Exit Game"]:
-		var b := UIStyle.menu_button(entry, 19)
+		var b := UIStyle.menu_button(entry, 22)
 		b.pressed.connect(_on_title_entry.bind(entry))
 		v.add_child(b)
 	# Footer.
@@ -156,8 +185,11 @@ func _on_title_entry(entry: String) -> void:
 func _build_settings() -> void:
 	_settings_root = Control.new()
 	_settings_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	UIStyle.apply_theme(_settings_root)
 	_settings_root.visible = false
 	add_child(_settings_root)
+	# The trimmed A3 gilded border frames every in-game UI surface.
+	_settings_root.add_child(UIStyle.gilt_frame())
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", UIStyle.panel_style())
 	panel.add_child(UIStyle.backdrop())
@@ -237,8 +269,11 @@ func _set_bus(bus_name: String, val: float) -> void:
 func _build_creator() -> void:
 	_creator_root = Control.new()
 	_creator_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	UIStyle.apply_theme(_creator_root)
 	_creator_root.visible = false
 	add_child(_creator_root)
+	# The trimmed A3 gilded border frames the creator too.
+	_creator_root.add_child(UIStyle.gilt_frame())
 	# LEFT — appearance.
 	var left := PanelContainer.new()
 	left.add_theme_stylebox_override("panel", UIStyle.panel_style())

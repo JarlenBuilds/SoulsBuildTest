@@ -11,6 +11,7 @@ extends CanvasLayer
 signal closed
 
 const UIStyle := preload("res://scripts/ui_style.gd")
+const UIFonts := preload("res://scripts/ui_fonts.gd")
 const GOLD := UIStyle.GOLD
 const PALE := UIStyle.PALE
 const GREY := UIStyle.GREY
@@ -30,6 +31,7 @@ const STATUS_INFO := {
 var player
 var state := "closed"
 var dim: ColorRect
+var frame: ColorRect
 var root: Control
 var pages: Dictionary = {}
 var equip_squares: Dictionary = {}  # player slot key -> {box, label}
@@ -56,6 +58,7 @@ var drag_ghost: Panel
 
 func _ready() -> void:
 	layer = 28
+	UIFonts.install_default_theme()
 	dim = ColorRect.new()
 	dim.color = DIM
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -64,6 +67,7 @@ func _ready() -> void:
 	add_child(dim)
 	root = Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	UIStyle.apply_theme(root)
 	root.visible = false
 	add_child(root)
 	_build_character_panel()
@@ -74,12 +78,18 @@ func _ready() -> void:
 	_build_item_tooltip()
 	_build_context_menu()
 	_build_drag_ghost()
+	# The trimmed A3 gilded border frames the inventory (all in-game UI
+	# surfaces get it, per Jarlen's pick).
+	frame = UIStyle.gilt_frame()
+	frame.visible = false
+	root.add_child(frame)
 
 
 func open(for_player) -> void:
 	player = for_player
 	state = "open"
 	dim.visible = true
+	frame.visible = true
 	root.visible = true
 	_refresh_all()
 	_show_page("Bag")
@@ -90,6 +100,7 @@ func close() -> void:
 	_end_drag()
 	state = "closed"
 	dim.visible = false
+	frame.visible = false
 	root.visible = false
 	item_tooltip.visible = false
 	ctx_menu.visible = false
@@ -133,6 +144,7 @@ func _make_detail(title: String) -> PanelContainer:
 	side.add_child(v)
 	var t := Label.new()
 	t.text = title
+	UIFonts.apply(t, UIFonts.CINZEL)
 	t.add_theme_font_size_override("font_size", 22)
 	t.add_theme_color_override("font_color", GOLD)
 	v.add_child(t)

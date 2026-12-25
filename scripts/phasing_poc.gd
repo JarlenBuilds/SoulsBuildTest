@@ -416,6 +416,8 @@ func _equip_caption(parent: Node, x: float, text: String) -> Label:
 		l.text = text
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		# Cinzel on the HUD captions (fonts pass; UI otherwise as-shipped).
+		l.add_theme_font_override("font", preload("res://references/fonts/Cinzel-Bold.ttf"))
 		l.add_theme_font_size_override("font_size", 14)
 		l.add_theme_color_override("font_color", Color(0.92, 0.90, 0.82))
 		l.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -463,6 +465,8 @@ func _build_boss_bar() -> void:
 	boss_bar_label = Label.new()
 	boss_bar_label.text = "Rylm Sentinel"
 	boss_bar_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Cinzel on the boss name (fonts pass; UI otherwise as-shipped).
+	boss_bar_label.add_theme_font_override("font", preload("res://references/fonts/Cinzel-Bold.ttf"))
 	boss_bar_label.add_theme_font_size_override("font_size", 16)
 	boss_bar_label.add_theme_color_override("font_color", Color(0.92, 0.90, 0.82))
 	v.add_child(boss_bar_label)

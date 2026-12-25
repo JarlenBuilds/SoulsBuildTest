@@ -4,6 +4,8 @@
 ## and teal-cyan highlight streaks under the selected entry.
 class_name UIStyle
 
+const UIFonts := preload("res://scripts/ui_fonts.gd")
+
 const GOLD := Color(0.79, 0.66, 0.35)
 const GOLD_BRIGHT := Color(0.93, 0.82, 0.55)
 const GOLD_DIM := Color(0.48, 0.38, 0.22)
@@ -48,6 +50,7 @@ static func header(text: String, size: int = 22) -> Label:
 	l.text = spaced.strip_edges()
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size", size)
+	UIFonts.apply(l, UIFonts.CINZEL)
 	l.add_theme_color_override("font_color", GOLD)
 	return l
 
@@ -62,6 +65,7 @@ static func menu_button(text: String, size: int = 18, centered := true,
 	b.text = text.to_upper()
 	b.flat = true
 	b.alignment = HORIZONTAL_ALIGNMENT_CENTER if centered else HORIZONTAL_ALIGNMENT_LEFT
+	UIFonts.apply(b, UIFonts.CINZEL)
 	b.add_theme_font_size_override("font_size", size)
 	b.add_theme_color_override("font_color", GOLD)
 	b.add_theme_color_override("font_hover_color", GOLD_BRIGHT)
@@ -112,6 +116,24 @@ static func tinted_style(tint: Color) -> StyleBoxFlat:
 	var sb := slot_style()
 	sb.bg_color = Color(tint.r * 0.25, tint.g * 0.25, tint.b * 0.25, 0.85)
 	return sb
+
+
+## Fonts on a whole CanvasLayer UI subtree: CanvasLayers stop Window-theme
+## propagation, so each root Control needs the theme applied directly.
+static func apply_theme(ctrl: Control) -> void:
+	UIFonts.apply_theme(ctrl)
+
+
+## The A3 gilded border (trimmed per Jarlen: no winged figures, no central
+## emblem, no curved corners) as a FULL-SCREEN overlay for in-game UI
+## surfaces — pause, inventory, settings. Transparent center window; the
+## caller owns visibility (add it once, toggle with the panel).
+static func gilt_frame() -> ColorRect:
+	var rect := ColorRect.new()
+	rect.material = _shader_mat("res://shaders/ui_giltframe.gdshader")
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return rect
 
 
 static func _shader_mat(path: String) -> ShaderMaterial:
