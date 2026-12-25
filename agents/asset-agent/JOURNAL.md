@@ -166,3 +166,11 @@
   stud/twinkle density and gold-ring thickness at gameplay distance;
   creator spacing at his resolution. Note: the modest margin bump also
   slightly relaxes the settings panel (approved title screen untouched).
+- (2026-12-25, Manager) MERGED agent/assets -> agent/poc and pushed
+  (9e3ee4d..d5eed5b): all Jarlen-approved UI rounds (A4 title + ring
+  rotation, A3 gilt borders, bundled OFL fonts, creator text/padding
+  fix, astrolabe gauges) are now live in the GitHub version Jarlen
+  plays. Merged tree verified: --import + headless --quit-after 400,
+  0 errors. CHARTER reinforced: agent/assets = in-house workbench
+  only; nothing reaches GitHub until the Manager merges to agent/poc
+  AFTER Jarlen's approval.

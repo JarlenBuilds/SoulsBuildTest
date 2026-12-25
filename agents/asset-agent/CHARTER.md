@@ -61,6 +61,13 @@ GitHub. You never push.
 4. `git add -A && git commit` on branch **agent/assets** (create it from
    agent/poc if it doesn't exist). **NEVER `git push`** — the Manager
    compiles, reviews, and pushes.
+   **(Reinforced Dec 25, from Jarlen): agent/assets is the IN-HOUSE
+   workbench only — your in-house model for you and the Manager to view
+   and iterate on. NOTHING you commit here reaches the GitHub version
+   Jarlen plays until the Manager MERGES it into agent/poc after
+   Jarlen's explicit approval. Never commit on agent/poc, main, or any
+   other agent's branch; when other agents join, they'll get their own
+   branches and the Manager merges all pieces — never you.**
 5. Append a dated entry to JOURNAL.md: what you built, where it lives,
    screenshots taken (paths), what needs Manager/user review, open
    questions.
