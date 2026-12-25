@@ -175,12 +175,15 @@ void fragment() {
 				float center = tail + n1 * f;
 				float jag = sin(r * 90.0 + t * 3.0) * 0.015;
 				float d = abs(local - center - jag);
-				float bolt = (1.0 - smoothstep(0.004, 0.02, d)) * step(0.02, f);
+				// Bolt core widened (0.004->0.007, falloff 0.02->0.03) so
+				// the crackle reads noticeably thicker in playtest.
+				float bolt = (1.0 - smoothstep(0.007, 0.03, d)) * step(0.02, f);
 				float flicker = 0.6 + 0.4 * sin(TIME * 40.0 + idx);
 				mcol.rgb = mix(mcol.rgb, vec3(0.68, 0.3, 1.0), bolt * flicker);
 				float n2 = fract(sin((idx * 29.1 + t * 3.7)) * 12543.7);
 				float d2 = abs(local - (tail + n2 * f) + jag);
-				float bolt2 = (1.0 - smoothstep(0.003, 0.014, d2)) * step(0.05, f);
+				// Secondary crackle widened in step with the main bolt.
+				float bolt2 = (1.0 - smoothstep(0.005, 0.021, d2)) * step(0.05, f);
 				mcol.rgb = mix(mcol.rgb, vec3(0.55, 0.2, 0.95), bolt2 * 0.5 * flicker);
 			}
 			col = mcol;

@@ -266,6 +266,19 @@ func _set_bus(bus_name: String, val: float) -> void:
 
 
 # --- CHARACTER CREATOR -------------------------------------------------------
+
+## Creator panels get extra content margins vs UIStyle.panel_style(): the
+## stat numbers and swatches were brushing the container borders
+## (Jarlen playtest, Dec 25) — tuck everything tighter inside the boxes.
+func _roomy_panel_style() -> StyleBoxFlat:
+	var sb: StyleBoxFlat = UIStyle.panel_style().duplicate()
+	sb.content_margin_left = 48.0
+	sb.content_margin_right = 48.0
+	sb.content_margin_top = 32.0
+	sb.content_margin_bottom = 32.0
+	return sb
+
+
 func _build_creator() -> void:
 	_creator_root = Control.new()
 	_creator_root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -276,7 +289,7 @@ func _build_creator() -> void:
 	_creator_root.add_child(UIStyle.gilt_frame())
 	# LEFT — appearance.
 	var left := PanelContainer.new()
-	left.add_theme_stylebox_override("panel", UIStyle.panel_style())
+	left.add_theme_stylebox_override("panel", _roomy_panel_style())
 	left.add_child(UIStyle.backdrop())
 	left.anchor_left = 0.04
 	left.anchor_right = 0.44
@@ -308,7 +321,7 @@ func _build_creator() -> void:
 	lv.add_child(accept)
 	# RIGHT — read-only stats.
 	var right := PanelContainer.new()
-	right.add_theme_stylebox_override("panel", UIStyle.panel_style())
+	right.add_theme_stylebox_override("panel", _roomy_panel_style())
 	right.add_child(UIStyle.backdrop())
 	right.anchor_left = 0.56
 	right.anchor_right = 0.96
@@ -354,6 +367,9 @@ func _fill_stats() -> void:
 		var b := Label.new()
 		b.text = str(row[1])
 		b.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		# Numerical values: bold — Cinzel's 700 weight instance reads as
+		# a strong gold-numbered ledger against the Cormorant labels.
+		UIFonts.apply(b, UIFonts.CINZEL)
 		b.add_theme_font_size_override("font_size", 19)
 		b.add_theme_color_override("font_color", UIStyle.PALE)
 		h.add_child(a)
