@@ -93,16 +93,27 @@ types (see CHARTER).
   (e.g. Cinzel) would carry the reference's gold letter-spaced caps.
   Needs Jarlen/Manager decision before the UI implementation pass.
 
-### 3. [TERRAIN] Realistic deep-forest flooring — C MOSS CARPET APPROVED BY JARLEN (Dec 25); production pending
+### 3. [TERRAIN] Realistic deep-forest flooring — C MOSS CARPET APPROVED; VERIFICATION PASS DONE (Dec 25, commit 7a33583)
 - Boards live outside the repo (no-PNG-commit rule):
   /data/concepts/terrain/terrain_{a_mire_litter,b_rock_root,c_moss_carpet,d_cart_ruts,d_tracklevel}.png
   — re-renderable via scripts/probe_terrain_concepts.gd.
-- NEXT: implement C (Moss Carpet) across the forest floor, not the blend.
-  Replace forest_map.gd floor slabs with displaced ground and moss material.
-- Required for approval: investigate the board's broad black patches. Check
-  mesh/material coverage and shadow detail. Show shaded ground at gameplay
-  distance and up close: moss texture and uneven relief must stay readable
-  without losing the dark forest mood.
+- VERIFICATION PASS DONE (Dec 25, awaiting Jarlen's verdict — gate for
+  production): the board's black areas were diagnosed as CRUSHED SHADING,
+  not missing coverage (moss albedo floor 0.055 vs ground_mud's readable
+  0.21; ~11 m damp-hollow patches driven to 0.03 albedo; gameplay ambient
+  0.10@1.0 crushes any pure-lit albedo — old ground hit max RGB 17-23
+  under real gameplay lighting). Fix is all shader-side in
+  terrain_concept.gdshader variant 2: readable-band albedo, fewer/
+  sheened hollows, dim EMISSION readability floor (col*0.35) — scene
+  lighting untouched. Verified via scripts/probe_terrain_moss_verify.gd
+  at true gameplay lighting + camera angles; after shots reach max RGB
+  102-104 with moss texture/relief/hue readable in deep shade, night
+  mood intact. BEFORE/AFTER screenshots for Jarlen:
+  /data/concepts/terrain/vc_{gameplay,deepshade,closeup}.png and
+  vc_after_{gameplay,deepshade,closeup}.png.
+- NEXT (on Jarlen's approval of the verification pass): implement C
+  (Moss Carpet) across the forest floor. Replace forest_map.gd floor
+  slabs with displaced ground and the fixed moss material.
 - Original brief: muddy, dirty, UNEVEN, rocky and dangerous ground —
   untouched by humans for generations. Current floor is flat slabs
   (ground_mud shader).

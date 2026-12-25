@@ -255,3 +255,37 @@
   Jarlen flagged broad black areas. Production must preserve visible moss
   texture and ground relief in shade. Check coverage and lighting at gameplay
   distance and close up before sign-off. Production not yet verified.
+- (2026-12-25, Assets Agent) QUEUE item 3 VERIFICATION PASS DONE on approved
+  C (Moss Carpet) — commit 7a33583 on agent/assets, NOT pushed, NOT the
+  full implementation (Jarlen's gate: verify before production).
+  DIAGNOSIS of the board's broad black areas: NOT missing coverage. Pixel
+  analysis of the board: only 2.5% true black but 77% of frame under
+  RGB 30 — texture was present, crushed by shading. Under forest_map's
+  REAL gameplay lighting (ambient 0.10 @ energy 1.0, moon 0.35) the old
+  shader crushed 100% of ground pixels under RGB 30 (max 17-23). Three
+  stacked causes, all in terrain_concept.gdshader variant 2:
+  (1) moss albedo floor 0.055 vs ground_mud's 0.21 (which reads in
+  playtests); (2) the damp-hollow large-scale mix drove ~11 m patches to
+  0.03 albedo = the "broad black areas"; (3) gameplay ambient is so low
+  that ANY pure-lit albedo crushes.
+  FIX (all shader-side, travels with the material — forest_map.gd and
+  scene lighting UNTOUCHED): moss albedo raised to the readable band
+  (0.30/0.42/0.20); hollows made fewer/narrower with moderate darkening +
+  wet sheen (rough 0.45, spec 0.35) so they glint in moonlight instead
+  of reading empty; dim self-lit readability floor EMISSION = col*0.35
+  so fuzz/relief stay visible in deep shade at true gameplay lighting.
+  VERIFIED: new harness scripts/probe_terrain_moss_verify.gd renders the
+  displaced C ground under forest_map's exact gameplay lighting with
+  shadow-casting canopy, at 3 gameplay camera angles. After: ground max
+  RGB 102-104; vision-confirmed moss texture, relief, green hue and
+  hollow sheen readable in gameplay / deep-shade / close-up views, no
+  broad dead patches, night mood intact. Headless --quit-after 400
+  clean (0 SCRIPT/SHADER errors).
+  BEFORE-AND-AFTER SCREENSHOTS (outside repo, for Jarlen via Manager):
+  /data/concepts/terrain/vc_gameplay.png, vc_deepshade.png,
+  vc_closeup.png (BEFORE) and vc_after_gameplay.png,
+  vc_after_deepshade.png, vc_after_closeup.png (AFTER).
+  NOTE for production pass: if the readability floor ever reads too
+  glowy on Jarlen's screen, the single knob is the 0.35 EMISSION factor
+  in variant 2; hollow coverage threshold is the second knob.
+
