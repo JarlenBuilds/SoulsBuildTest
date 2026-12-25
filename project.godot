@@ -9,6 +9,18 @@ config/name="Phasing Souls PoC"
 run/main_scene="res://scenes/test_arena.tscn"
 config/features=PackedStringArray("4.8")
 
+[display]
+
+## UI is designed on a 1600x900 canvas and stretched to whatever window
+## size the player runs (canvas_items + expand): every panel, border and
+## offset keeps its proportions at 1170x670 windowed or 2560x1440 full
+## screen. Before this, raw-pixel layout put the creator/inventory/tear
+## menus through the gilt frame at small windows (Jarlen playtest Dec 25).
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
 [editor_plugins]
 
 enabled=PackedStringArray("terrain_3d", "modular_builder_en")
