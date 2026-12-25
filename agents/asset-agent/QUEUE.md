@@ -6,6 +6,14 @@ types (see CHARTER).
 
 ## OPEN (in order)
 
+> ITEM 2 STATUS (Dec 25, Assets Agent): REAL-UI PASS DONE — A4 title
+> (void + constellation + TIME-animated rotating orrery behind the
+> logotype), trimmed A3 gilt border on settings/creator/pause/inventory,
+> fonts live on every surface incl. HUD. Committed 9a9fce4 on
+> agent/assets. Screenshots: agents/asset-agent/concepts/ui/final/
+> (7 PNGs). Needs Jarlen's in-editor look at title layout + frame weight.
+> Details in JOURNAL.md; remaining open items below are unchanged.
+
 ### 1. [SETUP] Verify/establish the asset toolchain (Manager-approved plan)
 - Blender 4.3.2 is installed (/usr/bin/blender). Verify headless GLB
   export + Godot 4.8 import round-trip with a tiny test mesh.

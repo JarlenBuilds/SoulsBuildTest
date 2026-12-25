@@ -84,3 +84,46 @@
   GFS Didot / Cormorant). QUEUE item 2 is now: apply A4 + A3-border +
   fonts to the REAL game UI and deliver screenshots (attached, per the
   standing rule).
+- (2026-12-25, Assets Agent) QUEUE item 2 REAL-UI PASS DONE (commit 9a9fce4
+  on agent/assets, not pushed). Applied Jarlen's locked picks to the actual
+  game UI:
+    TITLE (A4 Void Astrolabe): shaders/title_void.gdshader (star-map void
+      bg, was title_bg) + shaders/title_orrery.gdshader — the giant gilded
+      orrery behind the logotype, TIME-driven at staggered ring speeds with
+      near/far depth grading + orbiting beads + comet, i.e. the "rotating
+      3D astrolabe in 2D" challenge is live (verified by a 2s-later re-shot,
+      final_title.png vs final_title_rotate.png). Layout: centered
+      CINZEL DECORATIVE "R Y L M" + Cinzel subtitle, menu is now BARE gold
+      rows on the void (stone panel removed) with the teal selection
+      streak.
+    A3 GILT BORDER (trimmed): new shaders/ui_giltframe.gdshader — kept the
+      carved stone band, 3 stepped gold lines, interlaced scrollwork
+      ribbons + diamond studs, corner stars, top sparkles; DROPPED winged
+      figures, central emblem, curved corners. Wired via UIStyle.gilt_frame()
+      into: settings, character creator (title_screen.gd), pause
+      (options_menu.gd), inventory (inventory_ui.gd) — shown/hidden with the
+      surface.
+    FONTS: new scripts/ui_fonts.gd. GOTCHA FOUND: the TTFs in
+      references/fonts/ were never imported (no .import) — ui_fonts.gd
+      preloads failed with "Could not resolve external class member" until
+      `--headless --import` ran. SECOND GOTCHA: root-Window theme
+      propagation STOPS at CanvasLayer boundaries, so every CanvasLayer UI
+      root gets UIStyle.apply_theme() explicitly (title roots, pause panel,
+      inventory root). HUD fonts: Cinzel on MoteLabel (.tscn), equip
+      captions + boss-bar name (phasing_poc.gd — font lines only, per queue
+      item; UI otherwise as-shipped). Cinzel also rides UIStyle header/
+      menu_button + inventory detail titles; Cormorant is the theme default
+      body font.
+  Verified: headless --quit-after 400 clean (0 SCRIPT/SHADER errors);
+  Xvfb+llvmpipe live captures vision-checked per surface (title, rotate
+  re-shot, creator, settings, pause, inventory, HUD). HUD Cinzel confirmed
+  at runtime via a temp get_theme_font() probe (14px Cinzel serifs are
+  below the vision tool's resolution — runtime check is authoritative).
+  Screenshots: agents/asset-agent/concepts/ui/final/{final_title,
+  final_title_rotate, final_creator, final_settings, final_pause,
+  final_inventory, final_hud}.png + harness scripts/probe_ui_final.gd.
+  NEEDS REVIEW (Jarlen, in-editor): title menu row size/spacing vs the
+  board, gilt frame band weight on the pause screen (frame_w=0.055),
+  whether the creator panels should keep the stone PanelContainer or go
+  bare like the title menu. GFS Didot is bundled but not yet used anywhere
+  — awaiting the first Greek-inscription surface.
