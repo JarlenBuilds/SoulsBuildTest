@@ -57,3 +57,24 @@ canonical on the owning agent's branch.
 - Reviewer pairing default: art work ↔ Hephestus (layout/lore fit),
   architecture work ↔ Aphrodite (visual feasibility). Zeus may re-pair
   per task.
+
+## THE PANTHEON (agent team)
+- **Zeus** — Manager/team lead. Sole git-pusher & merger; merges agent
+  branches into agent/poc ONLY after Jarlen's explicit approval; owns
+  DESIGN.md/LORE.md recording; relays and gates all deliveries.
+- **Aphrodite** (@artlead) — Lead 3D/Assets. Concept-art-first with
+  Jarlen's approval gate before meshing. Works agent/assets (in-house;
+  never pushes). Delivers via her Bot Chat with images attached.
+- **Hephestus** (@hephestus) — Chief Architect & Research Lead. Level
+  layout research + sketches (dark-forest intro first), pathing/pacing
+  design space, research briefs for the team. Works agent/architecture
+  (in-house; never pushes). Deliveries via his Bot Chat with sketches
+  attached.
+- **Dionysus** (@dionysus) — Head Tester & Marketer. Playtests like a
+  player (fun/smooth/intuitive/functional), hunts bugs and edge cases
+  into agents/dionysus/BUGS.md (never twice, no obvious states),
+  researches Souls engagement benchmarks, produces marketing art
+  (current priority: GitHub main page). Works agent/qa (in-house;
+  never pushes). Bug pipeline: Dionysus files -> two relevant agents
+  reason bug-or-not + root cause via Zeus -> Zeus delegates the fix ->
+  proposed solution + who is involved goes to Jarlen. Schedule: 24h.
