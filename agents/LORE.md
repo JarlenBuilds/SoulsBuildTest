@@ -5,13 +5,10 @@ draft for Jarlen's veto/edit. **[OPEN]** = deliberately undecided.
 
 ---
 
-## 1. THE WORLD — Antarith **[CANON]**
-Rylm takes place on **Antarith**, in a far away land (name: [PROPOSAL]
-below), whose royal capitol is the city of **Thuulio**. **[CANON]**
-
-Land-name proposals for the storyboard: **Vaelmora**, **The Duskmark**,
-**Cindrelan**, **Osteth**. (Pick one or mix — e.g. "Osteth, the Duskmark
-of Vaelmora.")
+## 1. THE WORLD — Antarith, the land of Cinderlean **[CANON]**
+Rylm takes place on **Antarith**, in the far away land of
+**Cinderlean** (pronounced **Sin-Der-Lee-An**), whose royal capitol is
+the city of **Thuulio**.
 
 ## 2. THE SHARD HEART **[CANON]**
 Long ago, the **nexus of the four Rylm flowed into the heart of
@@ -28,8 +25,20 @@ separate**. The material world is starved of their essence. **The world
 is slowly dying — withering, darkening**, and has been for
 generations: harsher now than years ago, harsher then than before that.
 
-**[OPEN — next story session]** Who performed the ritual, and why?
-(Jarlen holds this; it is the spine of the mystery.)
+**ANSWERED [CANON, Dec 25]:** the great ritual was conceived BY **The
+First Rylmwalker** in his attempt to gain the power to see the
+multiverse. The royal line of Thuulio simply appropriated his work to
+their own egocentric ends. He succeeded — partly: he escaped the
+material world and built what is essentially an **interplanar
+lighthouse** (the space between worlds / our hub). But he discovered a
+greater problem: breaching the material plane is not the multiverse —
+he stepped out of a room into a corridor, and **the door beyond will
+not open while the one behind him is open** (an airlock). The worlds
+were never meant to be traversed this way; the Heart's fracture and
+the separation are bound up in that failure. He is as invested in
+someone fixing it as the player is. **[CANON]** He will also appear as
+an **optional extra-tough boss** who uses Rylmwalking like the player —
+evading attacks and launching his own through plane shifts.
 
 ## 3. THE RYLMWALKERS **[CANON]**
 Children **born to the screams of the Shard Heart**, awakened to the
@@ -74,15 +83,26 @@ To give the world its essence back, the player must:
 5. Return to **Thuulio** and **restore the Shard Heart** to its
    rightful place.
 
-### Corner-name proposals **[PROPOSAL — pick/veto]**
-- **Life:** *The Verdant Maw* — overgrown, swollen with unnatural
-  vitality; gardens that digest.
-- **Death:** *The Gray Marches* — pale fens, silent, where the ground
-  remembers every burial.
-- **Matter/Substance:** *The Sundered Deeps* — broken stone, quarried
-  hollows, the bones of mountains.
-- **Spirit:** *The Veilwaste* — a whispering reach where the air is
-  thin between worlds; where the Rylmshard of Spirit is kept.
+### The four corner zones **[CANON — names/approach per Jarlen]**
+Each zone = one world map (the bulk of the game), each divided into
+MULTIPLE AREAS (e.g. *The Swollen Gardens* is one area inside the Life
+zone). Depth per area comes later.
+- **Life — The Verdant Maw [CANON name]:** Life is not just green
+  growth — it is LIFE itself: breath, vitality, BLOOD and MAGIC. Its
+  plane feeds the world the crackle of magic: purple sparks of
+  bolstered power under deep emerald skies; massive creatures so
+  swollen they are little more than mounds of flesh; towering monsters;
+  massive tunnelling worms.
+- **Death — [zone name open; "The Gray Marches" stands as proposal]:**
+  Death is not just the dead — it is DECAY, the process of dying, the
+  rot that then feeds the world what it needs to regrow. It is also
+  WEALTH: gold and silver and steel, the buried treasures of the earth.
+- **Matter/Substance — [zone name open]:** physical matter and physical
+  energy. Fire and lightning, rock and earth. Elemental monsters and
+  mythical beasts; mimics and shifting landmasses.
+- **Spirit — [zone name open]:** soul. The light of hope, mercy, love,
+  grace and good — and, in this world, THE SUN: the feeling of warmth,
+  safety and valor. It gives all things purpose beyond basic instinct.
 - Guardian naming pattern proposal: each guardian is a **warden
   twisted by long custody of its shard** — e.g. the Gardener (Life),
   the Sexton (Death), the Delver (Matter), the Choirmaster (Spirit).
@@ -105,14 +125,34 @@ To give the world its essence back, the player must:
 
 ## 7. THREADS TO RESOLVE IN THE NEXT STORY SESSION
 1. The ritual: who, why, how long ago. (Jarlen holds the reveal.)
-2. The fate of captured Rylmwalkers — the reveal that reframes the
-   Hunters. [Proposal seed: they are being used as *parts* — living
-   lenses through which the court channels the separated Rylms,
-   keeping the realms apart by hand. Veto freely.]
-3. The First Rylmwalker: name, nature, agenda, why he guides.
-4. The Huntsman: who he serves, why he patrols OUR woods, does he
-   recur? (Beatable-unique-cutscene implies he's a named character.)
+2. [ANSWERED — CANON] The captured children ARE all Rylmwalkers;
+   their **lifeblood maintains the curse** that keeps the Shard Heart
+   apart. Revealed via environmental storytelling when the player
+   reaches the Capitol. The royals are NOT tragic villains — simply
+   evil, selfish people preserving power so they never suffer death,
+   aging or morality. Hence their gaunt deathly visages. **The Royal
+   Hunters are literally thousands of years old.** The ritual prevents
+   even death reaching the Capitol: no death, no sunlight, no growing
+   things there — exactly as the royal line and their servants shape
+   it, and never changing. The Rylm still trickles into the rest of
+   the world — which is why only the Capitol is perfect.
+3. The First Rylmwalker: his NAME, and the shape of his optional
+   Rylmwalker-duel boss fight.
+4. [ANSWERED — CANON] The Huntsman is the **Royal game warden** for
+   the king and queen, loyal to the very end — a loyalty that stripped
+   him of everything else of value. If he beats the player in the
+   prologue, he returns LATER blocking the path to the Palace: long
+   narrow city streets favor him — less room to dodge pistol shots and
+   spear thrusts, and the straight lines make his far greater speed on
+   horseback an advantage. His story is quiet regret and remorse for
+   his damnable acts in service to a royalty that no longer cared for
+   its people. [Design: a recurring rival — prologue boss, city-street
+   rematch, mounted, terrain-as-enemy.]
 5. Who hid our character, and what that person paid.
 6. The four guardians and each prison's "corner" identity.
-7. The ending: what a restored Heart does to the Rylmwalkers — do they
-   survive the healing of the world? (Personal stakes for the finale.)
+7. [ANSWERED — CANON] The ending is INTENTIONALLY OPEN. The player
+   restores the Heart — and returns it to a Capitol now barren of
+   life: the long skeletal attendants and guards collapse to dust as
+   the "hero" takes their seat over a vast empty throne room. We never
+   TELL the player "was it worth it?" — the experience relays the
+   questionable success. No epilogue text.
