@@ -61,7 +61,15 @@ Most are one-time use:
    full stamina refill, a torn map fragment revealing one optional area
    on the map).
 
-## THE HUNTSMAN (first boss, forest map cliff edge)
+## TERRAIN DIRECTION (Jarlen, via Aphrodite, Dec 25 2026)
+- Forest-floor concept pick: **C — Moss Carpet** (not the proposed
+  A/C/B blend — the single treatment won).
+- Production requirements set by Jarlen through Aphrodite: preserve
+  **readable moss texture, relief and detail in deep shade**; the board
+  showed large black areas — investigate whether that's missing coverage
+  or crushed shadows in gameplay views before/during the build.
+- Lore question still open: whether faint cart-ruts (board D) ever
+  appear as human traces.
 - Kills the player **through real combat, never scripted**. The fight
   CAN be beaten → unique reward cutscene (and later, the Huntsman
   simply won't appear on revisit/NG+). Design intent: a challenging
