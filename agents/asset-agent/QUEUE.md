@@ -69,10 +69,15 @@ types (see CHARTER).
   agents/asset-agent/concepts/ui/ (+ round2/), rationale in their
   READMEs.
 - DELIVERY RULE from Jarlen (standing, effective now): **ATTACH THE
-  IMAGES to your inbox messages.** Anything you want Jarlen to review —
+  IMAGES to your messages.** Anything you want Jarlen to review —
   concept boards, renders, diffs — must be attached/present in the
   message itself, not only described in text. A text description without
   the image is an incomplete delivery.
+- WORKSPACE RULE from Jarlen (Dec 25): **do NOT commit review PNGs /
+  concept-board images into the repo** — all round-1/2/final board PNGs
+  were purged to reclaim workspace (git history keeps them). Deliver
+  images via the chat message; the repo keeps code, shaders, harnesses,
+  and READMEs only.
 - After the stylized round is picked: apply the picked direction to
   title/menu framing, gauges, slots, inventory panels (UIStyle +
   ui_panel.gdshader hooks).

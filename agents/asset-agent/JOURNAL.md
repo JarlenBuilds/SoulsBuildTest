@@ -174,3 +174,17 @@
   0 errors. CHARTER reinforced: agent/assets = in-house workbench
   only; nothing reaches GitHub until the Manager merges to agent/poc
   AFTER Jarlen's approval.
+- (2026-12-25, Manager) Jarlen playtest round 3 — PADDING ROOT CAUSE
+  FOUND AND FIXED BY MANAGER (code side): a PanelContainer stretches
+  ALL children (backdrop AND content) to the same content rect, so text
+  sat ~0px from the backdrop's ornate border; earlier margin bumps
+  moved border and text together. Fix: UIStyle.inset() MarginContainer
+  between backdrop and content — applied to creator (26px), settings,
+  options menu, tear menu, and inventory detail windows (22px).
+  Inventory layout also inset clear of the gilt frame band (offsets
+  40->95 etc; key/magik detail icons resized to fit). Verified: probe
+  renders of creator/settings/options/inventory vision-checked clean;
+  pixel-measured stat-value clearance 0-1px -> 28px. WORKSPACE PURGE:
+  all concept/final board PNGs removed (12MB -> 92KB; git history keeps
+  them) per Jarlen — NEW RULE in QUEUE: deliver images in the chat
+  message, never commit review PNGs.

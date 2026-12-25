@@ -120,9 +120,9 @@ func _make_page_row() -> HBoxContainer:
 	var h := HBoxContainer.new()
 	h.anchor_left = 0.0
 	h.anchor_right = 1.0
-	h.offset_left = 420.0
-	h.offset_right = -40.0
-	h.offset_top = 100.0
+	h.offset_left = 475.0
+	h.offset_right = -95.0
+	h.offset_top = 104.0
 	h.offset_bottom = 700.0
 	h.add_theme_constant_override("separation", 24)
 	root.add_child(h)
@@ -139,9 +139,10 @@ func _pin_detail_spacer(h: HBoxContainer) -> void:
 func _make_detail(title: String) -> PanelContainer:
 	var side := _panel()
 	side.custom_minimum_size = Vector2(DETAIL_W, 0)
+	side.add_child(UIStyle.inset())
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
-	side.add_child(v)
+	side.get_child(1).add_child(v)
 	var t := Label.new()
 	t.text = title
 	UIFonts.apply(t, UIFonts.CINZEL)
@@ -161,9 +162,11 @@ func _build_character_panel() -> void:
 	panel.add_theme_stylebox_override("panel", _panel_style())
 	panel.anchor_left = 0.0
 	panel.anchor_right = 0.0
-	panel.offset_left = 40.0
-	panel.offset_top = 90.0
-	panel.offset_right = 380.0
+	# Inset clear of the gilt frame band (~50px, frame_w 0.055*900) — the
+	# inventory layout predates the border and was brushing it (Dec 25).
+	panel.offset_left = 95.0
+	panel.offset_top = 96.0
+	panel.offset_right = 435.0
 	panel.offset_bottom = 620.0
 	root.add_child(panel)
 	panel.add_child(UIStyle.backdrop())
@@ -276,10 +279,10 @@ func _build_tabs() -> void:
 	h.anchor_left = 0.0
 	h.anchor_top = 0.0
 	h.anchor_right = 1.0
-	h.offset_left = 420.0
-	h.offset_top = 42.0
-	h.offset_right = -40.0
-	h.offset_bottom = 88.0
+	h.offset_left = 475.0
+	h.offset_top = 96.0
+	h.offset_right = -95.0
+	h.offset_bottom = 142.0
 	h.add_theme_constant_override("separation", 10)
 	root.add_child(h)
 	for tab in ["Bag", "Key Items", "Magik"]:
@@ -770,8 +773,8 @@ func _build_keyitems_page() -> void:
 	h.add_child(key_detail)
 	var sv: VBoxContainer = key_detail.get_meta("v")
 	var icon := Panel.new()
-	icon.size = Vector2(DETAIL_W - 60, 160)
-	icon.custom_minimum_size = Vector2(DETAIL_W - 60, 160)
+	icon.size = Vector2(DETAIL_W - 120, 160)
+	icon.custom_minimum_size = Vector2(DETAIL_W - 120, 160)
 	icon.add_theme_stylebox_override("panel", _slot_style())
 	sv.add_child(icon)
 	var name_l := _side_label("Name", "", 20)
@@ -839,8 +842,8 @@ func _build_magik_page() -> void:
 	h.add_child(magik_detail)
 	var sv: VBoxContainer = magik_detail.get_meta("v")
 	var art := Panel.new()
-	art.size = Vector2(DETAIL_W - 60, 180)
-	art.custom_minimum_size = Vector2(DETAIL_W - 60, 180)
+	art.size = Vector2(DETAIL_W - 120, 180)
+	art.custom_minimum_size = Vector2(DETAIL_W - 120, 180)
 	art.add_theme_stylebox_override("panel", _slot_style())
 	sv.add_child(art)
 	# Spell cost: two mana bars in a semicircle around the artwork top.

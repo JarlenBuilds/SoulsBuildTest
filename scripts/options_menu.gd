@@ -40,7 +40,8 @@ func _ready() -> void:
 	add_child(panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
-	panel.add_child(v)
+	panel.add_child(UIStyle.inset())
+	panel.get_child(1).add_child(v)
 	var title := UIStyle.header("OPTIONS", 24)
 	v.add_child(title)
 	for entry in ["Exit", "Inventory"]:

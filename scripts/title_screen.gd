@@ -200,7 +200,8 @@ func _build_settings() -> void:
 	_settings_root.add_child(panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
-	panel.add_child(v)
+	panel.add_child(UIStyle.inset())
+	panel.get_child(1).add_child(v)
 	v.add_child(UIStyle.header("OPTIONS", 24))
 	# Sliders: FOV, Brightness, SFX, Music.
 	_add_slider(v, "FIELD OF VIEW", 60.0, 110.0, fov, func(val: float) -> void:
@@ -298,7 +299,8 @@ func _build_creator() -> void:
 	_creator_root.add_child(left)
 	var lv := VBoxContainer.new()
 	lv.add_theme_constant_override("separation", 16)
-	left.add_child(lv)
+	left.add_child(UIStyle.inset(26))
+	left.get_child(1).add_child(lv)
 	lv.add_child(UIStyle.header("APPEARANCE", 26))
 	var base_l := Label.new()
 	base_l.text = "CHARACTER BASE:  TESTING DEV"
@@ -330,7 +332,8 @@ func _build_creator() -> void:
 	_creator_root.add_child(right)
 	var rv := VBoxContainer.new()
 	rv.add_theme_constant_override("separation", 14)
-	right.add_child(rv)
+	right.add_child(UIStyle.inset(26))
+	right.get_child(1).add_child(rv)
 	rv.name = "Stats"
 	rv.add_child(UIStyle.header("TRAVELER OF THE PLANES", 24))
 	# Stats fill lazily via _fill_stats() when the creator opens.

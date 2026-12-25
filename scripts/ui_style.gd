@@ -26,6 +26,22 @@ static func backdrop() -> ColorRect:
 	return rect
 
 
+## Content inset for panels that carry a backdrop(): a PanelContainer
+## stretches ALL children to the same content rect, so the backdrop's
+## ornate border and the content share edges — text sat flush against
+## the visible box border (Jarlen playtest, Dec 25). Wrap the content
+## VBox/Control in this MarginContainer AFTER adding the backdrop, and
+## the content floats clear of the backdrop border.
+const INSET := 22
+static func inset(margin: int = INSET) -> MarginContainer:
+	var mc := MarginContainer.new()
+	mc.add_theme_constant_override("margin_left", margin)
+	mc.add_theme_constant_override("margin_right", margin)
+	mc.add_theme_constant_override("margin_top", margin)
+	mc.add_theme_constant_override("margin_bottom", margin)
+	return mc
+
+
 ## Panel container stylebox: warm charcoal stone, single gold hairline.
 static func panel_style() -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
