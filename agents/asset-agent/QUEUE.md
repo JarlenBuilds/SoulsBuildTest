@@ -93,13 +93,19 @@ types (see CHARTER).
   (e.g. Cinzel) would carry the reference's gold letter-spaced caps.
   Needs Jarlen/Manager decision before the UI implementation pass.
 
-### 3. [TERRAIN] Realistic deep-forest flooring
-- Muddy, dirty, UNEVEN, rocky and dangerous ground — untouched by
-  humans for generations. Current floor is flat slabs (ground_mud
-  shader): propose concept options (mud + leaf litter + rock outcrops +
-  rut variation), then build displacement/noise-based uneven terrain
-  patches or a triplanar ground material set for the first major map.
-- Concept art to Jarlen first.
+### 3. [TERRAIN] Realistic deep-forest flooring — CONCEPT BOARDS RENDERED, AWAITING JARLEN'S PICK (Dec 25)
+- Boards live outside the repo (no-PNG-commit rule):
+  /data/concepts/terrain/terrain_{a_mire_litter,b_rock_root,c_moss_carpet,d_cart_ruts,d_tracklevel}.png
+  — re-renderable via scripts/probe_terrain_concepts.gd.
+- Options: A) mire + leaf litter, B) rock/root outcrops, C) moss
+  carpet, D) cart-rut track (2 views). Recommendation: A+D blend for
+  the river path, C for shaded hollows.
+- NEXT: once Jarlen picks (single direction or blend), mesh the picked
+  direction into the forest map ground (forest_map.gd floor slabs ->
+  displaced mesh + chosen material).
+- Original brief: muddy, dirty, UNEVEN, rocky and dangerous ground —
+  untouched by humans for generations. Current floor is flat slabs
+  (ground_mud shader).
 
 ### 4. [TREES] Dark, tall, ominous pine array
 - Concept options first (silhouette sheet: towering pines, wide canopy
