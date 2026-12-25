@@ -155,3 +155,16 @@ types (see CHARTER).
   storytelling: the gaunt attendants).
 - [HUB] The space between worlds: floating rock platforms, carved stone
   bridges, gardens, the massive crumbling tower; starfield void sky.
+
+### (BACKLOG, post-Dark-Forest-demo) Rylmshift visual UI/VFX art directions
+- AFTER the first Dark Forest demo is done and the mechanic is ready to
+  show off, produce visually distinctive art directions for each of the
+  four Rylmshift effects (Life / Death / Substance / Spirit) plus the
+  artistic flourishes each realm adds to the game world — so the shift
+  reads as a SPECTACLE for players.
+- PREREQUISITE: wait for Zeus to hand over Hephestus's 'Legend of Kane'
+  spectral-shift VFX research (QUEUE item 6 on the architecture side):
+  the real-world/spirit-world transition treatment is the reference
+  language. Do NOT start this until that handoff + the demo milestone.
+- Deliver as concept boards/options for Jarlen's pick per the standard
+  concept-art-first gate.
