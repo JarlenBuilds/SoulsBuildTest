@@ -44,3 +44,16 @@ agents/research/ (Hephestus). Coordination docs stay in each agent's
 own folder (agents/asset-agent/, agents/hephestus/). Review images and
 sketches are never committed — chat delivery only. Folder edits are
 canonical on the owning agent's branch.
+
+## Peer-review gate + anti-loop (Dec 25, Jarlen)
+- Completed agent work goes to Zeus + ONE other Pantheon agent with
+  relevant expertise for a quality review BEFORE Jarlen sees it. Both
+  must agree it's good enough — otherwise the work is scrapped and
+  restarted with review notes attached. If both agree, Zeus presents
+  it to Jarlen for final say.
+- Agents never redo/re-edit delivered work awaiting review; verification
+  re-runs are fine, regeneration is not. Failed/looping behavior is
+  inspected by Zeus before any re-fire.
+- Reviewer pairing default: art work ↔ Hephestus (layout/lore fit),
+  architecture work ↔ Aphrodite (visual feasibility). Zeus may re-pair
+  per task.
