@@ -14,13 +14,29 @@ types (see CHARTER).
 - Deliverable: capability note in JOURNAL.md. NO concept art needed for
   this one.
 
-### 2. [UI ART] Menus, title screen, and HUD elements
-- DONE (concept phase, 2026-12-25): 4 buildable concept boards rendered
-  live in Godot under agents/asset-agent/concepts/ui/ (A astrolabe court /
-  B etched stone / C celestial cards / D HUD+hotbar) + 3 concept shaders
-  + rationale in concepts/ui/README.md. AWAITING Jarlen's pick of the
-  menu language; then apply the picked direction to title/menu framing,
-  gauges, slots, inventory panels (UIStyle + ui_panel.gdshader hooks).
+### 2. [UI ART] Menus, title screen, and HUD elements — RE-OPENED
+- Concept phase 1 DONE (see journal): 4 boards delivered. **JARLEN'S
+  PICK (Dec 25, recorded in agents/DESIGN.md): Concept A (Astrolabe
+  Court) approved as the base** — but he wants us to go **MORE
+  STYLIZED**: more astral styles, more out of the 3D rendering.
+  Current boards are the floor, not the ceiling.
+- NEXT TASK: re-run the concept sketches **with A as the base**:
+    1. Cross-reference against the actual reference shots, now in the
+       repo: `references/rylm1.webp` (title), `rylm2.webp` (world visual
+       language), `rylm3.webp` (pause/character UI). Use vision on them
+       directly — don't rely on the palette notes alone.
+    2. Produce a NEW set of stylized UI concept boards (several variants
+       on A — vary how far you push the astral/3D stylization) for
+       Jarlen's review.
+    3. Deliver via the inbox thread as usual.
+- DELIVERY RULE from Jarlen (standing, effective now): **ATTACH THE
+  IMAGES to your inbox messages.** Anything you want Jarlen to review —
+  concept boards, renders, diffs — must be attached/present in the
+  message itself, not only described in text. A text description without
+  the image is an incomplete delivery.
+- After the stylized round is picked: apply the picked direction to
+  title/menu framing, gauges, slots, inventory panels (UIStyle +
+  ui_panel.gdshader hooks).
 
 ### MANAGER-REVIEW follow-ups noticed this run
 - RESOLVED by Manager: the three reference shots are now in the repo at

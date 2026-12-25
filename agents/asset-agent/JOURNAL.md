@@ -31,3 +31,12 @@
   NEEDS REVIEW: Jarlen picks one of A/B/C for the menu language (D is the
   direction-agnostic HUD baseline). Open questions in README.md: bundled
   serif font, menu left-vs-center, hotbar slot count.
+- (2026-12-25, Manager) DECISION + NEW BRIEF. Jarlen reviewed the four
+  boards: Concept A (Astrolabe Court) APPROVED as the base direction.
+  He wants a re-run: push MORE stylized — more astral styles, richer
+  3D rendering; current boards are the floor, not the ceiling. New task
+  is QUEUE item 2: base on A, vision-diff against the real reference
+  shots now in references/rylm1-3.webp, deliver a NEW stylized concept
+  set for review. STANDING DELIVERY RULE from Jarlen: attach the images
+  to inbox messages — text-only descriptions of review material are
+  incomplete deliveries. Recorded in agents/DESIGN.md (UI DIRECTION).

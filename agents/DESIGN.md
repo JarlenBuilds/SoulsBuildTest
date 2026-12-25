@@ -1,5 +1,14 @@
 # RYLM — DESIGN DECISIONS (canonical; updated as Jarlen answers)
 
+## UI DIRECTION (Jarlen, Dec 25 2026)
+- **Concept A (Astrolabe Court) APPROVED as the menu base** for
+  title/pause. D stays as the direction-agnostic HUD baseline.
+- BUT: go **more stylized** — push further into astral styles and richer
+  3D rendering. Re-run the concept pass with A as the base, cross-
+  referenced against references/rylm1-3.webp, producing a NEW set of
+  stylized UI concepts for Jarlen's review. Current boards are the
+  floor, not the ceiling.
+
 ## THE PREMISE (from Jarlen, Dec 25 2026)
 The player was born a **Rylmwalker** and is caught in the **Rylmhunt** —
 a gruesome royal decree under which royal hunters patrol cities and
