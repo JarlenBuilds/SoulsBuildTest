@@ -188,3 +188,13 @@
   all concept/final board PNGs removed (12MB -> 92KB; git history keeps
   them) per Jarlen — NEW RULE in QUEUE: deliver images in the chat
   message, never commit review PNGs.
+- (2026-12-25, Manager) RESOLUTION FIX: Jarlen plays windowed ~1170x660;
+  raw-pixel layout put the creator stats panel through the gilt frame,
+  the inventory through the bottom band, and the EMPOWER view off-window.
+  Fix is architectural: project.godot now uses canvas_items stretch with
+  a 1600x900 design base + expand aspect — the whole UI (and its px
+  offsets) keeps exact proportions at ANY window size. Verified with
+  Xvfb probe renders at 1170x660: creator, inventory, tear menu, and
+  EMPOWER stat view all fully inside the frame, nothing clipped
+  (vision-checked). NOTE for all future UI work: design on the
+  1600x900 canvas; fixed offsets are safe again.
