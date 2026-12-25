@@ -65,13 +65,34 @@ void fragment() {
 		rough = mix(rough, 0.9, smoothstep(0.62, 0.72, rock));
 	} else if (variant == 2) {
 		// C — moss carpet: green-black fuzz, damp hollows, sparse stones.
-		col = vec3(0.055, 0.085, 0.045) * (0.65 + 0.7 * n);
-		col = mix(col, vec3(0.03, 0.05, 0.03), smoothstep(0.6, 0.85, vnoise(wp * 0.09 + vec2(21.0, 3.0))));
+		// VERIFICATION FIX (Dec 25): the board's broad black areas were NOT
+		// missing coverage — this albedo floor (0.055 * 0.65) plus the near-
+		// black hollow mix (0.03) crushed to <RGB 30 across ~77% of the
+		// concept frame and 100% under real gameplay lighting (ambient
+		// 0.10@1.0 + moon 0.35). Raised the moss into the in-game-readable
+		// band (cf. ground_mud 0.14-0.25 albedo, which reads fine in
+		// playtests) while keeping the hue green-black and the hollows a
+		// DARKENING + hue shift instead of a near-black floor.
+		col = vec3(0.30, 0.42, 0.20) * (0.62 + 0.78 * n);
+		// Damp hollows: the Dec 25 black-area complaint traced to these —
+		// they were ~11 m-wide near-black patches. Now fewer (higher
+		// threshold), only a moderate darkening + hue shift, and they get
+		// a wet sheen (rough drop + specular) so they glint in moonlight
+		// instead of reading as empty black.
+		float hollow = smoothstep(0.68, 0.9, vnoise(wp * 0.09 + vec2(21.0, 3.0)));
+		col = mix(col, vec3(0.17, 0.24, 0.14), hollow * 0.55);
 		float fuzz = vnoise(wp * 9.0) * 0.5 + vnoise(wp * 18.0) * 0.5;
 		col *= 0.8 + 0.45 * fuzz;
 		float stone = smoothstep(0.74, 0.82, vnoise(wp * 0.22 + vec2(11.0, 4.0)));
-		col = mix(col, vec3(0.23, 0.225, 0.22) * (0.8 + 0.4 * n), stone);
-		rough = 0.98;
+		col = mix(col, vec3(0.28, 0.27, 0.26) * (0.8 + 0.4 * n), stone);
+		rough = mix(0.98, 0.45, hollow * 0.6);
+		spec = hollow * 0.35;
+		// Shader-side readability floor: gameplay ambient is very low
+		// (0.10 @ energy 1.0), so a pure-lit albedo crushes to <RGB 30 no
+		// matter how bright the pigment. A dim self-lit term (35% of
+		// albedo) keeps fuzz/relief/hollow variation readable in deep
+		// shade WITHOUT touching scene lighting — the mood stays night.
+		EMISSION = col * 0.35;
 	} else {
 		// D — cart-rut track: grass verges, twin water-filled ruts.
 		float dx = wp.x - track_x(wp.y);
