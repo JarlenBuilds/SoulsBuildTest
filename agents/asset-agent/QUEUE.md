@@ -14,14 +14,24 @@ types (see CHARTER).
 - Deliverable: capability note in JOURNAL.md. NO concept art needed for
   this one.
 
-### 2. [UI ART] Menus, title screen, and HUD elements  << CURRENT WORK ORDER (concept phase) >>
-- FIRST produce concept-art options per the handed-out references
-  (Rylm1 title / Rylm3 pause): ornate gold framing, stone panels,
-  constellation motifs, astrolabe emblem. Present palette/layout options
-  for Jarlen to pick.
-- THEN apply to: title/menu backdrops and framing, health/mana/stamina
-  gauges (hud_gauge.gdshader), equipped-item slots, inventory panels
-  (UIStyle + ui_panel.gdshader are the current hooks — improve them).
+### 2. [UI ART] Menus, title screen, and HUD elements
+- DONE (concept phase, 2026-12-25): 4 buildable concept boards rendered
+  live in Godot under agents/asset-agent/concepts/ui/ (A astrolabe court /
+  B etched stone / C celestial cards / D HUD+hotbar) + 3 concept shaders
+  + rationale in concepts/ui/README.md. AWAITING Jarlen's pick of the
+  menu language; then apply the picked direction to title/menu framing,
+  gauges, slots, inventory panels (UIStyle + ui_panel.gdshader hooks).
+
+### MANAGER-REVIEW follow-ups noticed this run
+- The original Rylm1/Rylm3 reference PNGs are NOT in the repo — only
+  palette notes in references/art-direction.md. Ask Jarlen to drop the
+  three shots into references/ so future passes can diff against them.
+- Vision tooling on the asset box was broken (auxiliary.vision.model was
+  empty) — fixed via config (provider openrouter, model z-ai/glm-4.6v).
+  Worth confirming the fix sticks for future asset-agent runs.
+- Serif font: current UI uses Godot's default font; bundling an OFL serif
+  (e.g. Cinzel) would carry the reference's gold letter-spaced caps.
+  Needs Jarlen/Manager decision before the UI implementation pass.
 
 ### 3. [TERRAIN] Realistic deep-forest flooring
 - Muddy, dirty, UNEVEN, rocky and dangerous ground — untouched by
