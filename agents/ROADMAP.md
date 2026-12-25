@@ -57,16 +57,20 @@ map → Huntsman scripted-death intro → hub awakening.
 - [ ] Steam/itch build checklist, versioning, credits
 - [ ] Playtest pass + fixes
 
-## OPEN QUESTIONS FOR JARLEN (M1-M6 unblockers)
-1. The five starting classes — names + fantasy (or want proposals?)
-2. The keepsake/trinket list — items, effects, how many to offer?
-3. Huntsman intro death: fully scripted (fires at a story trigger
-   regardless) or does the player fight until they die?
-4. The hub: what is this place (ruined chapel? hidden hollow?), and what
-   functions live there (level-up, merchant, Rylmwalk anchor)?
-5. Save system scope: single autosave, or 3+ manual slots (reference
-   menu shows Load Game)?
-6. Publish target: Steam first? itch demo first? — affects export +
-   achievements/Steamworks work.
-7. Narrative: does a script exist (acts, characters), or are we
-   co-writing from placeholders?
+## ANSWERED (Dec 25 2026 — see DESIGN.md for full detail)
+1. Classes: Fugitive / Apprentice / Squire / Bard / Wretched — level 5
+   (+4 pts) except Wretched (level 1). Premise: the Rylmhunt.
+2. Trinkets: ~10, mostly one-time; 5 specified, 5 to draft for approval.
+3. Huntsman: REAL combat kill, never scripted; beatable → unique
+   cutscene; design intent = kills most players; no Rylmshift in forest
+   at release.
+4. Hub: floating rock platforms in an endless starlit void, carved stone
+   bridges, gardens, and a massive crumbling tower = the hub.
+5. Saves: autosave on Reality Tear rest + autosave icon + quit warning.
+6. Publishing: Steam, quality bar high, no timeframe.
+7. Story: Jarlen walks the Manager through beats next → lore doc.
+
+## NEW OPEN QUESTIONS (blocking nothing yet)
+- Trinkets 7-10: Manager drafts candidates for Jarlen's approval.
+- Rylmhunt intel: what do the captured Rylmwalkers become? (drives
+  later-act enemies and the story doc)
