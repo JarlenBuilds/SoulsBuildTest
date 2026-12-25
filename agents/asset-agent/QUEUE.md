@@ -6,7 +6,17 @@ types (see CHARTER).
 
 ## OPEN (in order)
 
-> ITEM 2 STATUS (Dec 25, Assets Agent): REAL-UI PASS DONE — A4 title
+> ITEM 2 STATUS (Dec 25, Assets Agent, round 3): Jarlen's two review fixes
+> DONE — creator text/padding professionalized (bigger fonts, 34/24px
+> panel margins, no clipping) and HUD gauge restyled in the A4
+> void-astrolabe family (gilded studded ring, gold hairlines, starlight
+> in drained regions; uniform API unchanged). Committed 4ab1063 on
+> agent/assets. Screenshots r3_creator / r3_hud_full / r3_hud_drained in
+> agents/asset-agent/concepts/ui/final/. Title screen untouched
+> (approved). Awaiting Jarlen's verdict on gauge ornament density at
+> gameplay distance. Details in JOURNAL.md.
+>
+> PRIOR STATUS (Dec 25, Assets Agent): REAL-UI PASS DONE — A4 title
 > (void + constellation + TIME-animated rotating orrery behind the
 > logotype), trimmed A3 gilt border on settings/creator/pause/inventory,
 > fonts live on every surface incl. HUD. Committed 9a9fce4 on
