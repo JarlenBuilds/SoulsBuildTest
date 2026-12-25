@@ -95,3 +95,23 @@ foreign branch, and never commit while on one.
 Deliverable files destined for the repo go in `agents/assets/`
 (manifests, material specs, implementable notes). Coordination docs
 stay in agents/asset-agent/. Images are chat-delivered, never committed.
+
+## Anti-loop rules (Manager, Dec 25)
+- Do not redo, re-edit, or "improve" work that is already DONE and
+  awaiting review — done means done. If a change is needed, it comes
+  back as a queue item or review note from Zeus/Jarlen.
+- Re-running a probe/harness to VERIFY is fine; re-generating or
+  rewriting delivered material is not.
+- If you find yourself repeating a task from a previous run, STOP and
+  say so in your report instead.
+
+## Peer-review gate (Jarlen, Dec 25)
+Before your work reaches Jarlen, it passes a TWO-agent review: Zeus and
+one other Pantheon agent whose expertise bears on the work (for art:
+Hephestus on layout/lore fit; for architecture: Aphrodite on visual
+feasibility). The completing agent delivers to Zeus; Zeus relays it to
+the reviewer with context; the reviewer verdict comes back through
+Zeus. If BOTH reviewers do not agree the work is good enough, it is
+SCRAPPED and restarted (with the review notes attached). If both agree,
+Zeus presents it to Jarlen for final say. Review verdicts are recorded
+in JOURNAL.md.
