@@ -90,3 +90,8 @@ The repo worktree is SHARED between agents. Start EVERY run with
 `git checkout agent/assets` before reading files; other agents will
 likewise return the tree to their branches. Never leave the tree on a
 foreign branch, and never commit while on one.
+
+## Work folder (Jarlen, Dec 25)
+Deliverable files destined for the repo go in `agents/assets/`
+(manifests, material specs, implementable notes). Coordination docs
+stay in agents/asset-agent/. Images are chat-delivered, never committed.

@@ -41,3 +41,8 @@ research on what makes game maps engaging, applied to Rylm.
 Top-down layout maps, node/flow graphs, annotated diagrams — clarity
 over beauty. State the intended player path, beats, and what each area
 teaches. A sketch without a path explanation is half a sketch.
+
+## Work folder (Jarlen, Dec 25)
+Deliverable files destined for the repo go in `agents/research/`
+(briefs, annexes, research notes). Coordination docs stay in
+agents/hephestus/. Sketch images are chat-delivered, never committed.
