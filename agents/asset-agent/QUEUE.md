@@ -14,7 +14,7 @@ types (see CHARTER).
 - Deliverable: capability note in JOURNAL.md. NO concept art needed for
   this one.
 
-### 2. [UI ART] Menus, title screen, and HUD elements
+### 2. [UI ART] Menus, title screen, and HUD elements  << CURRENT WORK ORDER (concept phase) >>
 - FIRST produce concept-art options per the handed-out references
   (Rylm1 title / Rylm3 pause): ornate gold framing, stone panels,
   constellation motifs, astrolabe emblem. Present palette/layout options
@@ -58,8 +58,15 @@ types (see CHARTER).
   procedural knight (player_model.gd). Coordinate with the Manager
   before touching any player scripts — swap may need Manager-side glue.
 
-## WAITING ON MANAGER
-- (none)
-
-## DONE
-- (none yet)
+## BELOW THE ORIGINAL CHECKLIST (Manager additions — do after 1-7)
+- [VISTA] The Verdant Maw arrival shot: gargantuan moss-grown skull
+  (mountain-sized), trees dwarfed on it, jaw drooling blood = Bloodfalls
+  (see LORE.md).
+- [RIVAL] The Huntsman rematch staging: narrow Cinderlean city streets,
+  mounted, pistol + spear (see LORE.md).
+- [CHARACTER] The First Rylmwalker: aged man, tattered filthy robes,
+  ancient quirky wizard; optional Rylmwalker-duel boss (see LORE.md).
+- [ZONE] The sunless, unchanging Capitol (late-game; environmental
+  storytelling: the gaunt attendants).
+- [HUB] The space between worlds: floating rock platforms, carved stone
+  bridges, gardens, the massive crumbling tower; starfield void sky.
