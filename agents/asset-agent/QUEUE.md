@@ -93,16 +93,16 @@ types (see CHARTER).
   (e.g. Cinzel) would carry the reference's gold letter-spaced caps.
   Needs Jarlen/Manager decision before the UI implementation pass.
 
-### 3. [TERRAIN] Realistic deep-forest flooring — CONCEPT BOARDS RENDERED, AWAITING JARLEN'S PICK (Dec 25)
+### 3. [TERRAIN] Realistic deep-forest flooring — C MOSS CARPET APPROVED BY JARLEN (Dec 25); production pending
 - Boards live outside the repo (no-PNG-commit rule):
   /data/concepts/terrain/terrain_{a_mire_litter,b_rock_root,c_moss_carpet,d_cart_ruts,d_tracklevel}.png
   — re-renderable via scripts/probe_terrain_concepts.gd.
-- Options: A) mire + leaf litter, B) rock/root outcrops, C) moss
-  carpet, D) cart-rut track (2 views). Recommendation: A+D blend for
-  the river path, C for shaded hollows.
-- NEXT: once Jarlen picks (single direction or blend), mesh the picked
-  direction into the forest map ground (forest_map.gd floor slabs ->
-  displaced mesh + chosen material).
+- NEXT: implement C (Moss Carpet) across the forest floor, not the blend.
+  Replace forest_map.gd floor slabs with displaced ground and moss material.
+- Required for approval: investigate the board's broad black patches. Check
+  mesh/material coverage and shadow detail. Show shaded ground at gameplay
+  distance and up close: moss texture and uneven relief must stay readable
+  without losing the dark forest mood.
 - Original brief: muddy, dirty, UNEVEN, rocky and dangerous ground —
   untouched by humans for generations. Current floor is flat slabs
   (ground_mud shader).

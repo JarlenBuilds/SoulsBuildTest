@@ -250,3 +250,8 @@
   on a 1600x900 design base scales ALL UI to any screen/window — no
   per-resolution minute fixes going forward. Verified via renders at
   1600x900 and Jarlen's 1155x904.
+- (2026-12-25) Item 3 terrain — concept approved by Jarlen: C, Moss Carpet
+  (/data/concepts/terrain/terrain_c_moss_carpet.png), not the blend.
+  Jarlen flagged broad black areas. Production must preserve visible moss
+  texture and ground relief in shade. Check coverage and lighting at gameplay
+  distance and close up before sign-off. Production not yet verified.
