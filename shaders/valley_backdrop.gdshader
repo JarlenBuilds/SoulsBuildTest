@@ -4,7 +4,7 @@
 // NOTE: keep this shader's math UV.y-only. UV.x-dependent expressions
 // black the whole quad out under the compatibility renderer.
 shader_type spatial;
-render_mode blend_mix, depth_draw_never, cull_disabled, unshaded;
+render_mode blend_mix, depth_draw_never, cull_disabled, unshaded, fog_disabled;
 
 void fragment() {
 	vec2 uv = vec2(UV.x, 1.0 - UV.y); // y: 0 bottom .. 1 top

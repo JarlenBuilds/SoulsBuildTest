@@ -138,6 +138,9 @@ func _build_environment() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.10, 0.12, 0.13)
 	env.ambient_light_energy = 1.0
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.075, 0.09, 0.10)
+	env.fog_density = 0.008
 	env.volumetric_fog_enabled = true
 	env.volumetric_fog_density = 0.005
 	env.volumetric_fog_albedo = Color(0.25, 0.3, 0.35)
@@ -189,8 +192,8 @@ func _build_entry_plateau() -> void:
 func _build_ground() -> void:
 	# Forest floor in two slabs with an 8 m gap where the river runs.
 	# Textured mud so it reads as wet dirt, not flat boxes.
-	_box(self, Vector3(66, 1.0, 170), Vector3(83, -0.5, 0), _mud_material(MUD))
-	_box(self, Vector3(106, 1.0, 170), Vector3(177, -0.5, 0), _mud_material(MUD))
+	_box(self, Vector3(62, 1.0, 170), Vector3(85, -0.5, 0), _mud_material(MUD))
+	_box(self, Vector3(102, 1.0, 170), Vector3(179, -0.5, 0), _mud_material(MUD))
 
 
 func road_z(x: float) -> float:
@@ -204,7 +207,7 @@ func _build_road() -> void:
 	var road_mat := _mud_material(ROAD)
 	for i in range(60, 200, 4):
 		# Skip segments over the river — no phantom walkways above water.
-		if absf(float(i) + 2.0 - RIVER_X) < 6.0:
+		if absf(float(i) + 2.0 - RIVER_X) < 9.5:
 			continue
 		var z := road_z(float(i))
 		var seg := MeshInstance3D.new()
@@ -348,59 +351,76 @@ func _rock(parent: Node3D, pos: Vector3, r: float, flat := false) -> void:
 
 
 func _build_river() -> void:
-	# A channel cut north-south across the forest floor at RIVER_X.
-	# Sunken bed + banks + water plane + current area + death pane.
-	_box(self, Vector3(8, 0.4, 170), Vector3(RIVER_X, -1.4, 0), _mat(Color(0.12, 0.09, 0.06)))
-	# No flat bank squares — the floor slabs simply end at the channel and
-	# the sunken bed catches anyone who falls in. Cross via stones or log.
+	# A wide, deep channel cut north-south at RIVER_X. Crossing: one big
+	# fallen trunk laid bank to bank (flat-topped, walkable) and a large
+	# flat boulder as a second hop. The current still drags swimmers.
+	var bed_w := 14.0
+	_box(self, Vector3(bed_w, 0.4, 170), Vector3(RIVER_X, -1.9, 0), _mat(Color(0.10, 0.075, 0.05)))
 	# Water plane (visual only; the current Area sits on top).
 	var water := MeshInstance3D.new()
 	var wm := BoxMesh.new()
-	wm.size = Vector3(7.4, 0.05, 170)
+	wm.size = Vector3(bed_w - 1.6, 0.05, 170)
 	var wmat := StandardMaterial3D.new()
 	wmat.albedo_color = WATER
-	wmat.roughness = 0.15
-	wmat.metallic = 0.2
+	wmat.roughness = 0.12
+	wmat.metallic = 0.25
 	wmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	wmat.albedo_color.a = 0.8
+	wmat.albedo_color.a = 0.82
 	wm.material = wmat
 	water.mesh = wm
-	water.position = Vector3(RIVER_X, -1.05, 0)
+	water.position = Vector3(RIVER_X, -1.35, 0)
 	add_child(water)
 	# Current: detect the player, drag them downstream.
 	var current := Area3D.new()
-	current.position = Vector3(RIVER_X, -0.2, 0)
+	current.position = Vector3(RIVER_X, -0.6, 0)
 	add_child(current)
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(7.4, 1.6, 170)
+	box.size = Vector3(bed_w - 1.6, 1.6, 170)
 	cs.shape = box
 	current.add_child(cs)
 	current.body_entered.connect(_on_water_entered)
 	current.body_exited.connect(_on_water_exited)
 	# Death pane further downstream.
 	var pane := Area3D.new()
-	pane.position = Vector3(RIVER_X, -0.6, 62)
+	pane.position = Vector3(RIVER_X, -1.0, 62)
 	add_child(pane)
 	var pcs := CollisionShape3D.new()
 	var pbox := BoxShape3D.new()
-	pbox.size = Vector3(10, 3.0, 6)
+	pbox.size = Vector3(14, 3.0, 6)
 	pcs.shape = pbox
 	pane.add_child(pcs)
 	pane.body_entered.connect(_on_death_pane)
-	# Stepping stones at the road crossing.
+	# THE CROSSING: one massive fallen trunk, bank to bank, with a flat
+	# walkable top so the jump is a step, not a leap of faith.
 	var rz := road_z(RIVER_X)
-	for k in 6:
-		_rock(self, Vector3(RIVER_X - 3.2 + 1.28 * k, -0.55, rz + _rng.randf_range(-0.7, 0.7)), 0.55 + _rng.randf_range(0.0, 0.15))
-	# Mid-river boulder with a flat top — a landing to leap across to,
-	# nestled downstream of the crossing.
-	_rock(self, Vector3(RIVER_X, -0.9, rz + 7.0), 1.3, true)
-	_rock(self, Vector3(RIVER_X + 0.8, -1.1, rz + 7.9), 0.6)
-	_rock(self, Vector3(RIVER_X - 0.9, -1.1, rz + 6.2), 0.7)
-	# The fallen tree CRACKED when it struck the boulder: two halves
-	# bent down around the rock from either bank, tilted toward it.
-	_fallen_log(Vector3(RIVER_X - 3.1, -0.35, rz + 7.0), 5.4, 0.0, 0.10)
-	_fallen_log(Vector3(RIVER_X + 3.1, -0.35, rz + 7.0), 5.4, 0.0, -0.10)
+	var body := StaticBody3D.new()
+	body.position = Vector3(RIVER_X, 0.32, rz)
+	body.collision_layer = 33
+	body.collision_mask = 0
+	add_child(body)
+	var lcs := CollisionShape3D.new()
+	var lbox := BoxShape3D.new()
+	lbox.size = Vector3(20.0, 0.9, 1.6)
+	lcs.shape = lbox
+	body.add_child(lcs)
+	var log := MeshInstance3D.new()
+	var lm := CylinderMesh.new()
+	lm.top_radius = 0.62
+	lm.bottom_radius = 0.62
+	lm.height = 20.0
+	lm.radial_segments = 9
+	lm.material = _mat(FALLEN)
+	log.mesh = lm
+	log.rotation = Vector3(PI / 2, 0, 0)
+	log.position = Vector3(0, -0.12, 0)
+	body.add_child(log)
+	# Broken stubs where it snapped from its stump, angled on both banks.
+	_fallen_log(Vector3(RIVER_X - 10.6, 0.1, rz - 0.4), 3.4, 0.0, -0.18)
+	_fallen_log(Vector3(RIVER_X + 10.6, 0.1, rz + 0.4), 3.4, 0.0, 0.18)
+	# The great boulder downstream: flat-topped, an alternate hop.
+	_rock(self, Vector3(RIVER_X, -0.55, rz + 7.5), 2.1, true)
+	_rock(self, Vector3(RIVER_X + 1.4, -1.3, rz + 8.6), 1.0)
 
 
 func _on_water_entered(body: Node3D) -> void:
@@ -457,7 +477,7 @@ func _build_forest() -> void:
 			var road_d := absf(pz - road_z(px))
 			var river_d := absf(px - RIVER_X)
 			var arena_d := (Vector2(px, pz) - Vector2(ARENA_CENTER.x, ARENA_CENTER.z)).length()
-			if road_d < 4.6 or river_d < 6.0 or arena_d < ARENA_RADIUS + 8.5:
+			if road_d < 4.6 or river_d < 9.0 or arena_d < ARENA_RADIUS + 8.5:
 				continue
 			var roll := _rng.randf()
 			if roll < 0.55:
@@ -469,7 +489,7 @@ func _build_forest() -> void:
 	# Dense thorn walls flanking the road so players keep to the path.
 	for x in range(60, 196, 5):
 		var z := road_z(float(x))
-		if absf(x - RIVER_X) < 8.0:
+		if absf(x - RIVER_X) < 11.0:
 			continue
 		_shrub(self, Vector3(float(x), 0, z - 4.6), 1.3, true)
 		_shrub(self, Vector3(float(x), 0, z + 4.6), 1.3, true)

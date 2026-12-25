@@ -17,6 +17,7 @@ var _cutscene: Label
 var _title_root: Control
 var _creator_root: Control
 var _settings_root: Control
+var _preview_model: Node = null
 var _armor_pick: int = -1
 var _cloth_pick: int = -1
 var _armor_colors: Array = [Color(0.32, 0.28, 0.26), Color(0.45, 0.12, 0.12),
@@ -242,8 +243,8 @@ func _build_creator() -> void:
 	var left := PanelContainer.new()
 	left.add_theme_stylebox_override("panel", UIStyle.panel_style())
 	left.add_child(UIStyle.backdrop())
-	left.anchor_left = 0.05
-	left.anchor_right = 0.45
+	left.anchor_left = 0.04
+	left.anchor_right = 0.44
 	left.anchor_top = 0.10
 	left.anchor_bottom = 0.90
 	_creator_root.add_child(left)
@@ -274,8 +275,8 @@ func _build_creator() -> void:
 	var right := PanelContainer.new()
 	right.add_theme_stylebox_override("panel", UIStyle.panel_style())
 	right.add_child(UIStyle.backdrop())
-	right.anchor_left = 0.55
-	right.anchor_right = 0.95
+	right.anchor_left = 0.56
+	right.anchor_right = 0.96
 	right.anchor_top = 0.10
 	right.anchor_bottom = 0.90
 	_creator_root.add_child(right)
@@ -297,12 +298,15 @@ func _fill_stats() -> void:
 		c.queue_free()
 	var p = game.player
 	var rows := [
-		["RYLM ALIGNMENT", "BASE (REAL WORLD)"],
 		["HEALTH", "%d / %d" % [p.health, p.max_health]],
 		["MANA", "%d / %d" % [p.mana, p.max_mana]],
 		["STAMINA", "%d / %d" % [p.stamina, p.max_stamina]],
 		["MIGHT", str(p.stats.get("might", 5))],
 		["DEXTERITY", str(p.stats.get("dexterity", 5))],
+		["LIFE", str(p.stats.get("life", 5))],
+		["DEATH", str(p.stats.get("death", 5))],
+		["MATTER", str(p.stats.get("matter", 5))],
+		["SPIRIT", str(p.stats.get("spirit", 5))],
 		["MOTES", str(p.motes)],
 	]
 	for row in rows:
@@ -401,3 +405,9 @@ func _fade(target: float, dur: float) -> void:
 	var tw := create_tween()
 	tw.tween_property(_black, "color:a", target, dur)
 	await tw.finished
+
+
+func _process(delta: float) -> void:
+	# Slow turntable for the character preview.
+	if _preview_model != null and _creator_root != null and _creator_root.visible:
+		_preview_model.rotation.y += delta * 0.6
