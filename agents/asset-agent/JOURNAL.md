@@ -73,3 +73,14 @@
   upgrade), whether A3's frame shader should extend to pause/inventory,
   whether a real 3D SubViewport vista should eventually replace the
   painted backdrop behind A3's window.
+- (2026-12-25, Manager) ROUND-2 PICK + NEXT PASS BRIEF. Jarlen picked
+  **A4 (Void Astrolabe)** as the general menu layout. A3's gilded border
+  approved for ALL in-game UI surfaces EXCEPT: corner winged figures,
+  curved corner edges, and the icon between them are dropped. Animation
+  challenge recorded (optional, not a demand): make A4's flat 2D rings
+  read as a rotating 3D astrolabe. Fonts researched by Manager and
+  delivered: references/fonts-research.md + font_specimens.png + TTFs
+  with OFL licenses in references/fonts/ (Cinzel / Cinzel Decorative /
+  GFS Didot / Cormorant). QUEUE item 2 is now: apply A4 + A3-border +
+  fonts to the REAL game UI and deliver screenshots (attached, per the
+  standing rule).

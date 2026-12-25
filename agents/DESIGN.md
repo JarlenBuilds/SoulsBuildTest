@@ -1,13 +1,26 @@
 # RYLM — DESIGN DECISIONS (canonical; updated as Jarlen answers)
 
 ## UI DIRECTION (Jarlen, Dec 25 2026)
-- **Concept A (Astrolabe Court) APPROVED as the menu base** for
-  title/pause. D stays as the direction-agnostic HUD baseline.
-- BUT: go **more stylized** — push further into astral styles and richer
-  3D rendering. Re-run the concept pass with A as the base, cross-
-  referenced against references/rylm1-3.webp, producing a NEW set of
-  stylized UI concepts for Jarlen's review. Current boards are the
-  floor, not the ceiling.
+- Round 1: **Concept A (Astrolabe Court) approved as base** (D = HUD
+  baseline). Round 2 delivered stylized variants A1-A4.
+- **Round 2 PICK: A4 (Void Astrolabe)** — star-map void + constellation,
+  giant orrery behind the logotype, bare gold menu rows. **A4 is the
+  general layout** for menu screens.
+- **A3's BORDER is approved for in-game UI surfaces** (pause, inventory,
+  and anywhere in-game UI appears instead of a menu screen) — EXCEPT:
+  the corner winged figures, the curved corner edges, and the icon
+  between them are OUT (they look out of place). The rest of the frame
+  (scrollwork ribbons, gilded banding) is loved and should extend.
+- **ANIMATION CHALLENGE (not a demand):** animating A4's rings so the
+  flat 2D shader reads as a rotating 3D astrolabe in 2D space would be
+  amazing — worth attempting.
+- **FONT: serif approved in principle** — pointed edges, Greek-mythos
+  inspiration. Manager delivered research in
+  `references/fonts-research.md` (+ specimen board
+  `references/font_specimens.png`, TTFs + OFL licenses in
+  `references/fonts/`). Recommendation: Cinzel for caps/menus, Cinzel
+  Decorative for the logotype, GFS Didot for real Greek inscriptions,
+  Cormorant for body text.
 
 ## THE PREMISE (from Jarlen, Dec 25 2026)
 The player was born a **Rylmwalker** and is caught in the **Rylmhunt** —

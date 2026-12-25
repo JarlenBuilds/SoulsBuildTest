@@ -14,27 +14,36 @@ types (see CHARTER).
 - Deliverable: capability note in JOURNAL.md. NO concept art needed for
   this one.
 
-### 2. [UI ART] Menus, title screen, and HUD elements — awaiting Jarlen's round-2 pick
-- STYLIZED ROUND 2 DONE (Dec 25, commit 392885c, journal entry): 4
-  stylized variants on the approved Concept A base, delivered in
-  agents/asset-agent/concepts/ui/round2/ with README:
-  A1 Gilded Orrery (3D orrery emblem), A2 Galaxy Cage (galaxy inside
-  the rings), A3 Court of Wings (full gilded frame + winged figures,
-  menu left per rylm1), A4 Void Astrolabe (star-map void, bare rows).
-  4 new shaders + reusable harness scripts/probe_ui_boards_r2.gd.
-- DELIVERY: Manager to present to Jarlen via inbox WITH THE IMAGES
-  ATTACHED (his standing rule). Await his pick (combos allowed — A1
-  rings around A2's galaxy core is a natural merge).
-- After the stylized round is picked: apply the picked direction to
-  title/menu framing, gauges, slots, inventory panels (UIStyle +
-  ui_panel.gdshader hooks).
-- Concept phase 1 DONE (see journal): 4 boards delivered. **JARLEN'S
-  PICK (Dec 25, recorded in agents/DESIGN.md): Concept A (Astrolabe
-  Court) approved as the base** — but he wants us to go **MORE
-  STYLIZED**: more astral styles, more out of the 3D rendering.
-  Current boards are the floor, not the ceiling.
-- (Historical) Round-1 concept phase + Jarlen's pick of Concept A as base
-  are recorded in the journal and agents/DESIGN.md.
+### 2. [UI ART] Menus, title screen, and HUD elements — NEXT PASS: REAL UI
+- ROUND-2 PICK LOCKED (Jarlen, Dec 25, recorded in agents/DESIGN.md):
+    - **A4 (Void Astrolabe) = the general menu layout.**
+    - **A3's gilded border extends to ALL in-game UI surfaces** (pause,
+      inventory, settings, anywhere in-game UI appears) — but DROP the
+      corner winged figures, the curved corner edges, and the icon
+      between them (Jarlen: they look out of place). The rest of the
+      scrollwork/frame is loved.
+    - **Fonts chosen** — see `references/fonts-research.md` (Manager's
+      research; specimen board `references/font_specimens.png`; TTFs +
+      OFL licenses ready in `references/fonts/`): **Cinzel** (caps/menus),
+      **Cinzel Decorative** (logotype), **GFS Didot** (real Greek
+      inscriptions — the only font with Greek glyphs), **Cormorant**
+      (body text). Bundle via Godot FontFile resources, keep the OFL.txt
+      next to the .ttf.
+- NEXT TASK — apply the picked direction to the ACTUAL game UI:
+    1. Title screen: A4 void-astrolabe layout + fonts (Cinzel
+       Decorative logotype, Cinzel menu rows).
+    2. Pause/inventory/settings: A3 border (per the exclusions above) +
+       fonts.
+    3. HUD (D baseline): apply fonts; otherwise leave as-shipped.
+    4. **ANIMATION CHALLENGE (optional, not a demand):** try to animate
+       A4's rings in the flat 2D shader so they read as a rotating 3D
+       astrolabe in 2D space (TIME-driven; watch the llvmpipe budget).
+    5. DELIVER: screenshots of the real in-game UI, attached in the
+       inbox message (standing rule), with a short note of what changed
+       per surface.
+- Historical: round-1 boards and round-2 stylized variants live in
+  agents/asset-agent/concepts/ui/ (+ round2/), rationale in their
+  READMEs.
 - DELIVERY RULE from Jarlen (standing, effective now): **ATTACH THE
   IMAGES to your inbox messages.** Anything you want Jarlen to review —
   concept boards, renders, diffs — must be attached/present in the
