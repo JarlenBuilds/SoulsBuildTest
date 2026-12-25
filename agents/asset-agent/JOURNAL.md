@@ -293,4 +293,25 @@
   Corrected both probes and rendered matched old/new shader pairs in
   /data/concepts/terrain/corrected_{before,after}_{gameplay,deepshade,closeup}.png.
   Pixel-tested; visual review pending. Production map not changed.
+- (2026-12-25, Assets Agent) TERRAIN BASE UNDERLAY ESTABLISHED per Jarlen's
+  brightness verdict (commit 49d2be7 on agent/assets, NOT pushed). The
+  approved corrected-after Moss-Carpet look now lives as a dedicated
+  production material: shaders/terrain_moss_underlay.gdshader — variant 2
+  of terrain_concept.gdshader extracted VERBATIM (same albedo band
+  0.30/0.42/0.20, hollow threshold/sheen, col*0.35 readability emission)
+  minus the 4-variant concept scaffolding, with header docs recording the
+  DESIGN.md rule (dark mood = external layers, never crush the base).
+  FRESH PROBE: scripts/probe_terrain_base.gd renders the underlay on the
+  corrected-winding displaced mesh under forest_map's exact gameplay
+  lighting at the same gameplay/deep-shade/close-up angles. VERIFIED:
+  (a) pixel histogram of all 3 shots is IDENTICAL to the approved
+  corrected_after_*.png (max/mean/pct<30 match exactly) — zero drift;
+  (b) vision-checked all three: moss texture, relief, hollow sheen read in
+  gameplay and deep shade, no crushed black patches, no glow artifacts;
+  (c) headless --quit-after 400: 0 SCRIPT/SHADER errors.
+  SCREENSHOTS for Jarlen (outside repo): /data/concepts/terrain/
+  base_gameplay.png, base_deepshade.png, base_closeup.png.
+  HOLDING HERE per Jarlen: forest_map implementation pass (floor slabs ->
+  displaced mesh + this material, then external mood layers) starts only
+  after he sees this base.
 

@@ -93,18 +93,25 @@ types (see CHARTER).
   (e.g. Cinzel) would carry the reference's gold letter-spaced caps.
   Needs Jarlen/Manager decision before the UI implementation pass.
 
-### 3. [TERRAIN] Realistic deep-forest flooring — C MOSS CARPET APPROVED; VERIFICATION PASS DONE (Dec 25, commit 7a33583)
-- Boards live outside the repo (no-PNG-commit rule):
-  /data/concepts/terrain/terrain_{a_mire_litter,b_rock_root,c_moss_carpet,d_cart_ruts,d_tracklevel}.png
-  — re-renderable via scripts/probe_terrain_concepts.gd.
-- REVIEW PENDING: both dark shading and reversed ground faces affected
-  the tests. Fixed winding in both probes. Use only the matched pairs
-  /data/concepts/terrain/corrected_{before,after}_{gameplay,deepshade,closeup}.png
-  to judge variant 2's brighter moss, narrower hollows and col*0.35 emission.
-  Check shadow detail and unwanted glow. Recheck coverage in the actual map.
-- NEXT (on Jarlen's approval of the verification pass): implement C
-  (Moss Carpet) across the forest floor. Replace forest_map.gd floor
-  slabs with displaced ground and the fixed moss material.
+### 3. [TERRAIN] Realistic deep-forest flooring — BASE UNDERLAY ESTABLISHED (Dec 25, commit 49d2be7); HOLDING for Jarlen's look at the new base
+- Jarlen's brightness verdict APPLIED: the approved corrected-after
+  brightness now lives as a dedicated production material,
+  shaders/terrain_moss_underlay.gdshader (variant 2 extracted verbatim;
+  header records the DESIGN.md rule: dark mood = external layers stacked
+  on top, never crush the base shader).
+- Fresh probe scripts/probe_terrain_base.gd (corrected winding,
+  forest_map's exact gameplay lighting) rendered the same
+  gameplay/deep-shade/close-up set: /data/concepts/terrain/
+  base_{gameplay,deepshade,closeup}.png. Pixel-IDENTICAL to the approved
+  corrected_after_* reference; vision-checked (moss/relief/hollow sheen
+  readable, no black patches, no glow); headless gate clean.
+- HOLD: awaiting Jarlen's look at base_*.png via the Manager. NEXT, on
+  his OK: implement across forest_map (floor slabs -> displaced ground +
+  underlay material), then the EXTERNAL mood layers (lighting control,
+  fog, canopy shadows, detail overlays). Emission knob if it reads glowy
+  on his screen: the 0.35 factor in terrain_moss_underlay.gdshader.
+- Boards still live outside the repo (no-PNG-commit rule):
+  /data/concepts/terrain/ (re-renderable via the two probes).
 - Original brief: muddy, dirty, UNEVEN, rocky and dangerous ground —
   untouched by humans for generations. Current floor is flat slabs
   (ground_mud shader).
