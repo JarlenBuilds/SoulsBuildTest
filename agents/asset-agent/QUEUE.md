@@ -1,38 +1,62 @@
 # QUEUE — 3D Assets (prioritized by the Manager; agent works top-down)
 
-## OPEN
+Working style: tasks may span MULTIPLE runs — record progress in
+JOURNAL.md and resume cleanly. Concept art precedes meshing on new asset
+types (see CHARTER).
 
-### 1. [SETUP] Verify/establish the asset toolchain
-- Check for Blender (`which blender`; if missing, `apt-get install -y blender`
-  — headless is fine). Confirm GLB export from a tiny test mesh imports
-  into Godot 4.8 (`--headless --import` or scene load) without errors.
-- If Blender is unusable on this box, fall back to: enhanced procedural
-  GDScript mesh builders + Poly Haven CC0 textures, and record the
-  decision in JOURNAL.md.
-- Deliverable: a one-paragraph capability note in JOURNAL.md.
+## OPEN (in order)
 
-### 2. [TREE] Realistic pine, one hero asset
-- Replace the flat procedural pines (forest_map.gd `_pine`) with a
-  believable dark conifer: slightly bent trunk (segmented), bark texture
-  (procedural shader or CC0), irregular foliage tiers (offset cone
-  clusters with jitter, 3-5 per tree, 2 size variants).
-- Integrate: keep the `_pine(parent, pos, height, trunk_r)` call
-  signature so the forest build code swaps cleanly.
-- Verify via screenshot of the forest road view (teleport player to
-  ~(92, 1, road_z(92)), see scripts/screenshot_probe.gd pattern).
+### 1. [SETUP] Verify/establish the asset toolchain (Manager-approved plan)
+- Blender 4.3.2 is installed (/usr/bin/blender). Verify headless GLB
+  export + Godot 4.8 import round-trip with a tiny test mesh.
+- If Blender proves unusable here, fall back to enhanced procedural
+  GDScript builders + CC0 textures and record the decision.
+- Deliverable: capability note in JOURNAL.md. NO concept art needed for
+  this one.
 
-### 3. [ROCK] Mossy boulder set
-- 3 rock variants (flat-top, round, shard) with moss/wet shading;
-  replace/augment `_rock` visuals. Same call signature.
+### 2. [UI ART] Menus, title screen, and HUD elements
+- FIRST produce concept-art options per the handed-out references
+  (Rylm1 title / Rylm3 pause): ornate gold framing, stone panels,
+  constellation motifs, astrolabe emblem. Present palette/layout options
+  for Jarlen to pick.
+- THEN apply to: title/menu backdrops and framing, health/mana/stamina
+  gauges (hud_gauge.gdshader), equipped-item slots, inventory panels
+  (UIStyle + ui_panel.gdshader are the current hooks — improve them).
 
-### 4. [BRAMBLE] Thorn bush upgrade
-- Spiky irregular clusters with dark thorn accents; replace the current
-  cone-cluster `_shrub` visuals; same call signature.
+### 3. [TERRAIN] Realistic deep-forest flooring
+- Muddy, dirty, UNEVEN, rocky and dangerous ground — untouched by
+  humans for generations. Current floor is flat slabs (ground_mud
+  shader): propose concept options (mud + leaf litter + rock outcrops +
+  rut variation), then build displacement/noise-based uneven terrain
+  patches or a triplanar ground material set for the first major map.
+- Concept art to Jarlen first.
 
-### 5. [BOSS] Huntmaster warband mesh upgrade (feedback pending user)
-- Current staging meshes are boxes: give the stallion real mass/legs/
-  neck curve, the rider a cloak + hat silhouette, wolves a hunched
-  quadruped shape. Static meshes first; animation is a later queue item.
+### 4. [TREES] Dark, tall, ominous pine array
+- Concept options first (silhouette sheet: towering pines, wide canopy
+  giants for the sandbox overhead, stumps of self-felled trees, fallen
+  dead trunks, standing withered trees). Then build the array as reusable
+  GLB/procedural variants — natural variety, correctly scaled to make
+  the player feel small and alone. These also feed the boss-reveal
+  vista and later maps.
+
+### 5. [BOULDERS] Ancient mossy + cleaner boulder set
+- Concept options first. 3+ variants each, resizable, for ridge-building
+  and obstacles across the terrain.
+
+### 6. [WATER] Realistic 3D river
+- Concept options first (dark fast water, foam lines, depth tint,
+  reflections). Then upgrade the river water plane (currently a flat
+  translucent box) into a proper animated 3D water surface. Mind the
+  compat/llvmpipe shader traps in the godot-project skill.
+
+### 7. [PLAYER] The hooded scoundrel — real character model
+- Concept options FIRST and this one is lore-critical: a ragged, hooded
+  outcast/wastrel escaped from royal hunters; hard-lived, lean; hood up;
+  and the signature detail — eyes that glow pale multicolored (the
+  Rylmwalker mark). Present silhouette/costume/palette options, let
+  Jarlen pick, then build the model (Blender GLB) to replace the current
+  procedural knight (player_model.gd). Coordinate with the Manager
+  before touching any player scripts — swap may need Manager-side glue.
 
 ## WAITING ON MANAGER
 - (none)
