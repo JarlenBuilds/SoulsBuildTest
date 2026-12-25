@@ -243,3 +243,10 @@
   UI). Verified at 1155x904 AND 1600x900 via Xvfb probes: title streak
   equally bright top vs bottom row, creator centered/clear at both,
   inventory + EMPOWER fully inside.
+- (2026-12-25, Manager) Creator layout corrected per Jarlen: Appearance
+  back against the LEFT (90px clear of the gilt band), Traveler pulled
+  AWAY from the right edge (same 90px clearance, mirrored anchors).
+  Resolution handling is now permanent: stretch canvas_items + "keep"
+  on a 1600x900 design base scales ALL UI to any screen/window — no
+  per-resolution minute fixes going forward. Verified via renders at
+  1600x900 and Jarlen's 1155x904.

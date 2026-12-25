@@ -292,15 +292,16 @@ func _build_creator() -> void:
 	var left := PanelContainer.new()
 	left.add_theme_stylebox_override("panel", _roomy_panel_style())
 	left.add_child(UIStyle.backdrop())
-	# Centered fixed-width cluster (Jarlen, Dec 25): background peeks
-	# evenly on BOTH sides at any window size, and the cluster can never
-	# drift into the screen-edge gilt frame.
-	left.anchor_left = 0.5
-	left.anchor_right = 0.5
+	# APPEARANCE hugs the LEFT side with a fixed clearance from the
+	# screen-edge gilt frame (~50px band): 90px edge margin. Canvas is
+	# always the 1600x900 design (stretch "keep"), so fixed offsets are
+	# safe at every resolution.
+	left.anchor_left = 0.0
+	left.anchor_right = 0.0
 	left.anchor_top = 0.10
 	left.anchor_bottom = 0.90
-	left.offset_left = -390.0
-	left.offset_right = -10.0
+	left.offset_left = 90.0
+	left.offset_right = 490.0
 	_creator_root.add_child(left)
 	var lv := VBoxContainer.new()
 	lv.add_theme_constant_override("separation", 16)
@@ -330,12 +331,14 @@ func _build_creator() -> void:
 	var right := PanelContainer.new()
 	right.add_theme_stylebox_override("panel", _roomy_panel_style())
 	right.add_child(UIStyle.backdrop())
-	right.anchor_left = 0.5
-	right.anchor_right = 0.5
+	# TRAVELER OF THE PLANES pulled AWAY from the right edge — same 90px
+	# clearance from the gilt frame band, mirroring the left panel.
+	right.anchor_left = 1.0
+	right.anchor_right = 1.0
 	right.anchor_top = 0.10
 	right.anchor_bottom = 0.90
-	right.offset_left = 10.0
-	right.offset_right = 390.0
+	right.offset_left = -490.0
+	right.offset_right = -90.0
 	_creator_root.add_child(right)
 	var rv := VBoxContainer.new()
 	rv.add_theme_constant_override("separation", 14)
