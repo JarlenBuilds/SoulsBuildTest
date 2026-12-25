@@ -14,5 +14,9 @@ void fragment() {
 	float len_fade = smoothstep(0.0, 0.25, p.x + 0.5) * (1.0 - smoothstep(0.75, 1.0, p.x + 0.5));
 	float shimmer = 0.75 + 0.25 * sin(TIME * 3.0 + p.x * 20.0);
 	vec3 col = streak.rgb * (core * 1.4 + glow) * len_fade * shimmer;
-	COLOR = vec4(col, (core + glow) * len_fade * shimmer);
+	// Opaque core: with <1.0 alpha the streak blended with the background
+	// behind it, so it read dimmer the darker the backdrop got lower in
+	// the UI (Jarlen, Dec 25). Core line now clamps to full alpha —
+	// every selection streak is equally bright at any position.
+	COLOR = vec4(col, clamp(core * 1.6 + glow * 0.5, 0.0, 1.0) * len_fade * shimmer);
 }

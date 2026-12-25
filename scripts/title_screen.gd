@@ -292,10 +292,15 @@ func _build_creator() -> void:
 	var left := PanelContainer.new()
 	left.add_theme_stylebox_override("panel", _roomy_panel_style())
 	left.add_child(UIStyle.backdrop())
-	left.anchor_left = 0.04
-	left.anchor_right = 0.44
+	# Centered fixed-width cluster (Jarlen, Dec 25): background peeks
+	# evenly on BOTH sides at any window size, and the cluster can never
+	# drift into the screen-edge gilt frame.
+	left.anchor_left = 0.5
+	left.anchor_right = 0.5
 	left.anchor_top = 0.10
 	left.anchor_bottom = 0.90
+	left.offset_left = -390.0
+	left.offset_right = -10.0
 	_creator_root.add_child(left)
 	var lv := VBoxContainer.new()
 	lv.add_theme_constant_override("separation", 16)
@@ -325,10 +330,12 @@ func _build_creator() -> void:
 	var right := PanelContainer.new()
 	right.add_theme_stylebox_override("panel", _roomy_panel_style())
 	right.add_child(UIStyle.backdrop())
-	right.anchor_left = 0.56
-	right.anchor_right = 0.96
+	right.anchor_left = 0.5
+	right.anchor_right = 0.5
 	right.anchor_top = 0.10
 	right.anchor_bottom = 0.90
+	right.offset_left = 10.0
+	right.offset_right = 390.0
 	_creator_root.add_child(right)
 	var rv := VBoxContainer.new()
 	rv.add_theme_constant_override("separation", 14)

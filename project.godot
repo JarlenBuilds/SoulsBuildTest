@@ -19,7 +19,13 @@ config/features=PackedStringArray("4.8")
 window/size/viewport_width=1600
 window/size/viewport_height=900
 window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
+## "keep", not "expand": expand shrank the canvas below the design width
+## at Jarlen's tall windowed aspect (~1.28), squeezing every panel — the
+## creator stats panel went flush with the right frame and the inventory
+## overflowed. "keep" renders the exact verified 1600x900 design at any
+## window size (letterboxed on non-16:9 windows), so nothing can ever
+## drift off-screen again.
+window/stretch/aspect="keep"
 
 [editor_plugins]
 

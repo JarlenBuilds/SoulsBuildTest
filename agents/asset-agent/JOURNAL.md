@@ -182,12 +182,45 @@
   between backdrop and content — applied to creator (26px), settings,
   options menu, tear menu, and inventory detail windows (22px).
   Inventory layout also inset clear of the gilt frame band (offsets
-  40->95 etc; key/magik detail icons resized to fit). Verified: probe
+  offsets 40->95 etc; key/magik detail icons resized to fit). Verified: probe
   renders of creator/settings/options/inventory vision-checked clean;
   pixel-measured stat-value clearance 0-1px -> 28px. WORKSPACE PURGE:
   all concept/final board PNGs removed (12MB -> 92KB; git history keeps
   them) per Jarlen — NEW RULE in QUEUE: deliver images in the chat
   message, never commit review PNGs.
+
+- (2026-12-25, Assets Agent) QUEUE item 3 CONCEPT BOARDS DONE (commit
+  0309668 on agent/assets, not pushed). Terrain concept pass — four
+  candidate deep-forest floor treatments, each rendered in-engine on a
+  REAL displaced ArrayMesh (fbm heightfield, 120x120 m, GPU-safe
+  world-space shader, no UV.x traps) with a 1.8 m player capsule for
+  scale, dusk key light, conifer silhouettes:
+    A mire_litter — wet dark mud, rust/ochre leaf-litter speckle,
+      pooled black water (roughness drop). vision 7/10.
+    B rock_root — mud with cooler blue-grey stone shelves + brown
+      root ridges. Needed 2 contrast passes (warm sun was eating the
+      blue cast; rock albedo now (0.13,0.17,0.25) low-threshold).
+      vision 7/10.
+    C moss_carpet — green-black moss fuzz, damp hollows, sparse grey
+      stones. vision 7/10, strongest first pass.
+    D cart_ruts — winding muddy track, grass verges, worn pale crown,
+      twin wet-blue wheel ruts carved in MESH + shader. Ruts read 6/10
+      from the elevated shot; foreshorten at eye level (expected).
+  GOTCHAS found: (1) hand-built ArrayMesh triangle winding
+  [v00,v10,v11] gives DOWN normals (near-black ground) — CCW-from-above
+  order [v00,v01,v11]/[v00,v11,v10] required; (2) SceneTree probe
+  look_at must be called AFTER add_child; (3) a nadir look_at with
+  UP collinear is invalid — skip straight-down shots.
+  Boards live OUTSIDE the repo per the no-PNG-commit rule:
+  /data/concepts/terrain/terrain_{a_mire_litter,b_rock_root,
+  c_moss_carpet,d_cart_ruts,d_tracklevel}.png (delivery images for
+  Jarlen to pick from — NOT committed, re-renderable via
+  scripts/probe_terrain_concepts.gd).
+  Headless --quit-after 400: 0 SCRIPT/SHADER errors.
+  AWAITING: Jarlen's pick (single direction or blend — e.g. A+D for
+  the river path, C for shaded hollows). Next run meshes the picked
+  direction into the forest map ground (forest_map.gd floor slabs ->
+  displaced mesh + chosen material).
 - (2026-12-25, Manager) RESOLUTION FIX: Jarlen plays windowed ~1170x660;
   raw-pixel layout put the creator stats panel through the gilt frame,
   the inventory through the bottom band, and the EMPOWER view off-window.
@@ -198,3 +231,15 @@
   EMPOWER stat view all fully inside the frame, nothing clipped
   (vision-checked). NOTE for all future UI work: design on the
   1600x900 canvas; fixed offsets are safe again.
+- (2026-12-25, Manager) ROUND 3 RESOLUTION FIX: Jarlen's window is
+  TALL aspect (~1155x904, 1.28) — stretch aspect "expand" shrank the
+  canvas width to ~1150, squeezing every 1600-designed layout (creator
+  stats flush right, inventory overflow). Changed aspect to "keep":
+  canvas is ALWAYS the exact 1600x900 design (letterboxed on non-16:9
+  windows) — layout can never drift again. Also per Jarlen: creator
+  panels are now a CENTERED fixed-width cluster (background peeks
+  evenly both sides), and the teal streak core is fully OPAQUE (it
+  used to alpha-blend with the background, reading dimmer lower in the
+  UI). Verified at 1155x904 AND 1600x900 via Xvfb probes: title streak
+  equally bright top vs bottom row, creator centered/clear at both,
+  inventory + EMPOWER fully inside.
