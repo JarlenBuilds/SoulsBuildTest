@@ -40,3 +40,36 @@
   set for review. STANDING DELIVERY RULE from Jarlen: attach the images
   to inbox messages — text-only descriptions of review material are
   incomplete deliveries. Recorded in agents/DESIGN.md (UI DIRECTION).
+- (2026-12-25, Assets Agent) QUEUE item 2 STYLIZED ROUND DONE. Vision-read
+  all three reference shots directly (references/rylm1-3.webp): rylm1's
+  identity is the FULL-bleed gilded illustration (scrollwork frame, winged
+  figures, glowing halos, metallic gold); rylm2 = galaxy portal palette;
+  rylm3 = gold-on-charcoal UI language. Our round-1 A was flat ink by
+  comparison. Delivered 4 stylized variants on A, all rendered live at
+  1600x900 in agents/asset-agent/concepts/ui/round2/:
+    stylizedA1_gilded_orrery.png — tilted 3D orrery (near/far depth-graded
+      elliptical rings, planet beads, haloed studs, teal comet w/ tail)
+    stylizedA2_galaxy_cage.png  — Realm-Tear spiral galaxy caged in glowing
+      gold rings (one tilted in perspective)
+    stylizedA3_court_of_wings.png — full-illustrated gilded frame: flowing
+      scrollwork ribbons, winged hooded figures at top corners, central
+      celestial emblem, menu LEFT per rylm1 layout
+    stylizedA4_void_astrolabe.png — star-map void + constellation, giant
+      orrery behind logotype, bare gold menu rows
+  Plus 4 new canvas shaders (concepts/ui/shaders/: r2_orrery, r2_galaxy,
+  r2_courtframe, r2_starmap — all within llvmpipe budget), rationale +
+  implementation notes in round2/README.md, harness
+  scripts/probe_ui_boards_r2.gd (keep for post-pick iteration).
+  Iteration notes (vision-driven): first pass had the wings clipped by the
+  frame-band transparency mask + checker-like scrollwork (fixed: wings
+  drawn before the mask, ribbons replace arcs) and a flat orrery (fixed:
+  near/far depth grading, bigger comet, planet beads). Verified: Xvfb+
+  llvmpipe renders vision-checked per board incl. zoom-crops (comet/beads
+  confirmed); headless --quit-after 400 clean. Committed 392885c on
+  agent/assets (not pushed).
+  NEEDS REVIEW (via inbox WITH IMAGES ATTACHED per Jarlen's standing rule):
+  Jarlen picks one of A1-A4 (or a combo — A1 rings around A2's galaxy core
+  is a natural merge). Open: serif font bundling (highest-impact remaining
+  upgrade), whether A3's frame shader should extend to pause/inventory,
+  whether a real 3D SubViewport vista should eventually replace the
+  painted backdrop behind A3's window.

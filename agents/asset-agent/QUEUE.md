@@ -14,21 +14,27 @@ types (see CHARTER).
 - Deliverable: capability note in JOURNAL.md. NO concept art needed for
   this one.
 
-### 2. [UI ART] Menus, title screen, and HUD elements — RE-OPENED
+### 2. [UI ART] Menus, title screen, and HUD elements — awaiting Jarlen's round-2 pick
+- STYLIZED ROUND 2 DONE (Dec 25, commit 392885c, journal entry): 4
+  stylized variants on the approved Concept A base, delivered in
+  agents/asset-agent/concepts/ui/round2/ with README:
+  A1 Gilded Orrery (3D orrery emblem), A2 Galaxy Cage (galaxy inside
+  the rings), A3 Court of Wings (full gilded frame + winged figures,
+  menu left per rylm1), A4 Void Astrolabe (star-map void, bare rows).
+  4 new shaders + reusable harness scripts/probe_ui_boards_r2.gd.
+- DELIVERY: Manager to present to Jarlen via inbox WITH THE IMAGES
+  ATTACHED (his standing rule). Await his pick (combos allowed — A1
+  rings around A2's galaxy core is a natural merge).
+- After the stylized round is picked: apply the picked direction to
+  title/menu framing, gauges, slots, inventory panels (UIStyle +
+  ui_panel.gdshader hooks).
 - Concept phase 1 DONE (see journal): 4 boards delivered. **JARLEN'S
   PICK (Dec 25, recorded in agents/DESIGN.md): Concept A (Astrolabe
   Court) approved as the base** — but he wants us to go **MORE
   STYLIZED**: more astral styles, more out of the 3D rendering.
   Current boards are the floor, not the ceiling.
-- NEXT TASK: re-run the concept sketches **with A as the base**:
-    1. Cross-reference against the actual reference shots, now in the
-       repo: `references/rylm1.webp` (title), `rylm2.webp` (world visual
-       language), `rylm3.webp` (pause/character UI). Use vision on them
-       directly — don't rely on the palette notes alone.
-    2. Produce a NEW set of stylized UI concept boards (several variants
-       on A — vary how far you push the astral/3D stylization) for
-       Jarlen's review.
-    3. Deliver via the inbox thread as usual.
+- (Historical) Round-1 concept phase + Jarlen's pick of Concept A as base
+  are recorded in the journal and agents/DESIGN.md.
 - DELIVERY RULE from Jarlen (standing, effective now): **ATTACH THE
   IMAGES to your inbox messages.** Anything you want Jarlen to review —
   concept boards, renders, diffs — must be attached/present in the
