@@ -36,3 +36,11 @@ M7  Publishable slice
 - Each agent starts every run by checking out its own branch (shared
   worktree); Zeus merges approved work into agent/poc, where each
   agent's folder version is authoritative from its own branch.
+
+## Work folders (Dec 25, Jarlen)
+Inside the shared agents/ area each agent has a work folder for
+repo-tracked deliverables: agents/assets/ (Aphrodite) and
+agents/research/ (Hephestus). Coordination docs stay in each agent's
+own folder (agents/asset-agent/, agents/hephestus/). Review images and
+sketches are never committed — chat delivery only. Folder edits are
+canonical on the owning agent's branch.
