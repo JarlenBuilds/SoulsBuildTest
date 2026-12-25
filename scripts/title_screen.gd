@@ -284,12 +284,12 @@ func _build_creator() -> void:
 	left.anchor_bottom = 0.90
 	_creator_root.add_child(left)
 	var lv := VBoxContainer.new()
-	lv.add_theme_constant_override("separation", 12)
+	lv.add_theme_constant_override("separation", 16)
 	left.add_child(lv)
-	lv.add_child(UIStyle.header("APPEARANCE", 22))
+	lv.add_child(UIStyle.header("APPEARANCE", 26))
 	var base_l := Label.new()
 	base_l.text = "CHARACTER BASE:  TESTING DEV"
-	base_l.add_theme_font_size_override("font_size", 16)
+	base_l.add_theme_font_size_override("font_size", 19)
 	base_l.add_theme_color_override("font_color", UIStyle.PALE)
 	lv.add_child(base_l)
 	lv.add_child(_make_pick_row("ARMOR TINT", _armor_colors, func(i: int) -> void:
@@ -300,10 +300,10 @@ func _build_creator() -> void:
 		_apply_tints()))
 	var note := Label.new()
 	note.text = "Visual bases will grow more realistic\nas the game proper takes shape."
-	note.add_theme_font_size_override("font_size", 13)
+	note.add_theme_font_size_override("font_size", 15)
 	note.add_theme_color_override("font_color", UIStyle.GREY)
 	lv.add_child(note)
-	var accept := UIStyle.menu_button("Accept — Begin", 20)
+	var accept := UIStyle.menu_button("Accept — Begin", 22)
 	accept.pressed.connect(_on_accept)
 	lv.add_child(accept)
 	# RIGHT — read-only stats.
@@ -316,10 +316,10 @@ func _build_creator() -> void:
 	right.anchor_bottom = 0.90
 	_creator_root.add_child(right)
 	var rv := VBoxContainer.new()
-	rv.add_theme_constant_override("separation", 10)
+	rv.add_theme_constant_override("separation", 14)
 	right.add_child(rv)
 	rv.name = "Stats"
-	rv.add_child(UIStyle.header("TRAVELER OF THE PLANES", 20))
+	rv.add_child(UIStyle.header("TRAVELER OF THE PLANES", 24))
 	# Stats fill lazily via _fill_stats() when the creator opens.
 
 
@@ -349,12 +349,12 @@ func _fill_stats() -> void:
 		var a := Label.new()
 		a.text = row[0] + ":"
 		a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		a.add_theme_font_size_override("font_size", 16)
+		a.add_theme_font_size_override("font_size", 19)
 		a.add_theme_color_override("font_color", UIStyle.GOLD)
 		var b := Label.new()
 		b.text = str(row[1])
 		b.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		b.add_theme_font_size_override("font_size", 16)
+		b.add_theme_font_size_override("font_size", 19)
 		b.add_theme_color_override("font_color", UIStyle.PALE)
 		h.add_child(a)
 		h.add_child(b)
@@ -365,11 +365,11 @@ func _make_pick_row(label_text: String, colors: Array, on_pick: Callable) -> VBo
 	var box := VBoxContainer.new()
 	var l := Label.new()
 	l.text = label_text
-	l.add_theme_font_size_override("font_size", 16)
+	l.add_theme_font_size_override("font_size", 19)
 	l.add_theme_color_override("font_color", UIStyle.GOLD)
 	box.add_child(l)
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 10)
+	h.add_theme_constant_override("separation", 12)
 	box.add_child(h)
 	for i in colors.size():
 		var sw := Button.new()

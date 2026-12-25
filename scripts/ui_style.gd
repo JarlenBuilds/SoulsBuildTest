@@ -33,10 +33,10 @@ static func panel_style() -> StyleBoxFlat:
 	sb.border_color = Color(0.48, 0.38, 0.22, 0.9)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(2)
-	sb.content_margin_left = 18.0
-	sb.content_margin_right = 18.0
-	sb.content_margin_top = 14.0
-	sb.content_margin_bottom = 14.0
+	sb.content_margin_left = 34.0
+	sb.content_margin_right = 34.0
+	sb.content_margin_top = 24.0
+	sb.content_margin_bottom = 24.0
 	return sb
 
 
