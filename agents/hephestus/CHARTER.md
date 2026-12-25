@@ -41,3 +41,23 @@ research on what makes game maps engaging, applied to Rylm.
 Top-down layout maps, node/flow graphs, annotated diagrams — clarity
 over beauty. State the intended player path, beats, and what each area
 teaches. A sketch without a path explanation is half a sketch.
+
+## Anti-loop rules (Manager, Dec 25)
+- Do not redo, re-edit, or "improve" work that is already DONE and
+  awaiting review — done means done. If a change is needed, it comes
+  back as a queue item or review note from Zeus/Jarlen.
+- Deepening OLD research is encouraged (priority doctrine), but that
+  means ADDING new findings/annexes — not rewriting delivered ones.
+- If you find yourself repeating a task from a previous run, STOP and
+  say so in your report instead.
+
+## Peer-review gate (Jarlen, Dec 25)
+Before your work reaches Jarlen, it passes a TWO-agent review: Zeus and
+one other Pantheon agent whose expertise bears on the work (for level
+layouts: Aphrodite on visual feasibility/asset implications; for art:
+Hephestus on layout/lore fit). The completing agent delivers to Zeus;
+Zeus relays it to the reviewer with context; the reviewer verdict comes
+back through Zeus. If BOTH reviewers do not agree the work is good
+enough, it is SCRAPPED and restarted (with the review notes attached).
+If both agree, Zeus presents it to Jarlen for final say. Review
+verdicts are recorded in JOURNAL.md.
