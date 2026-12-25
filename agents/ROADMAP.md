@@ -29,3 +29,10 @@ M7  Publishable slice
   without Jarlen's approval; Zeus is the only pusher/merger.
 - Review images are delivered in chat, never committed to the repo.
 - Deliveries without attached images are incomplete.
+
+## Folder ownership (Dec 25)
+- agents/asset-agent/* — canonical on agent/assets (Aphrodite).
+- agents/hephestus/* — canonical on agent/architecture (Hephestus).
+- Each agent starts every run by checking out its own branch (shared
+  worktree); Zeus merges approved work into agent/poc, where each
+  agent's folder version is authoritative from its own branch.

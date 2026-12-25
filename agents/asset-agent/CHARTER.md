@@ -84,3 +84,9 @@ GitHub. You never push.
   to swap assets in scenes — do that via the documented paths only.
 - Storage limit: keep downloaded asset packs trimmed (delete zips after
   extraction; only keep what the game uses).
+
+## Shared-worktree discipline (Manager, Dec 25)
+The repo worktree is SHARED between agents. Start EVERY run with
+`git checkout agent/assets` before reading files; other agents will
+likewise return the tree to their branches. Never leave the tree on a
+foreign branch, and never commit while on one.
