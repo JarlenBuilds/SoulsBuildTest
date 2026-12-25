@@ -23,9 +23,9 @@ types (see CHARTER).
   gauges, slots, inventory panels (UIStyle + ui_panel.gdshader hooks).
 
 ### MANAGER-REVIEW follow-ups noticed this run
-- The original Rylm1/Rylm3 reference PNGs are NOT in the repo — only
-  palette notes in references/art-direction.md. Ask Jarlen to drop the
-  three shots into references/ so future passes can diff against them.
+- RESOLVED by Manager: the three reference shots are now in the repo at
+  references/rylm1.webp (title), rylm2.webp (Realm Tear/world),
+  rylm3.webp (pause/character). Diff future passes against them.
 - Vision tooling on the asset box was broken (auxiliary.vision.model was
   empty) — fixed via config (provider openrouter, model z-ai/glm-4.6v).
   Worth confirming the fix sticks for future asset-agent runs.
