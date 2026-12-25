@@ -127,3 +127,14 @@
   whether the creator panels should keep the stone PanelContainer or go
   bare like the title menu. GFS Didot is bundled but not yet used anywhere
   — awaiting the first Greek-inscription surface.
+- (2026-12-25, Manager) Jarlen's verdict on the real-UI pass: TITLE
+  SCREEN APPROVED AS-IS ("looks perfect"). Creator: loved, but text
+  must be bigger with more padding from container edges (currently
+  clipping into box sides). Health/Stamina/Mana gauges: too basic —
+  restyle flashier in our art direction. Queue updated (item 2 =
+  these two fixes; star polish — spherical stars + twinkle + nebula
+  clouds — parked at the BOTTOM of the queue for the next dev cycle;
+  UI art style otherwise done). DELIVERY CHANGE: run output now posts
+  to the artlead Bot Chat window (no longer attached to the inbox
+  thread) — Manager relays Jarlen's feedback. Attach images per the
+  standing rule still applies.

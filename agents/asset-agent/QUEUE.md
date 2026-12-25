@@ -37,18 +37,24 @@ types (see CHARTER).
       inscriptions — the only font with Greek glyphs), **Cormorant**
       (body text). Bundle via Godot FontFile resources, keep the OFL.txt
       next to the .ttf.
-- NEXT TASK — apply the picked direction to the ACTUAL game UI:
-    1. Title screen: A4 void-astrolabe layout + fonts (Cinzel
-       Decorative logotype, Cinzel menu rows).
-    2. Pause/inventory/settings: A3 border (per the exclusions above) +
-       fonts.
-    3. HUD (D baseline): apply fonts; otherwise leave as-shipped.
-    4. **ANIMATION CHALLENGE (optional, not a demand):** try to animate
-       A4's rings in the flat 2D shader so they read as a rotating 3D
-       astrolabe in 2D space (TIME-driven; watch the llvmpipe budget).
-    5. DELIVER: screenshots of the real in-game UI, attached in the
-       inbox message (standing rule), with a short note of what changed
-       per surface.
+- NEXT TASK — Jarlen's review feedback on the real-UI pass (Dec 25):
+    1. **Title screen: APPROVED AS-IS** ("looks perfect" — well done).
+    2. **Character creator: loved, but text needs work** — larger text,
+       and more padding/margin from the container edges; text is
+       clipping into the sides of the boxes and looks untidy. Small
+       movement, just enough to look professional.
+    3. **Health / Stamina / Mana gauges: too basic** — restyle them
+       flashier, using our current art direction (A4 void-astrolabe
+       family: gilded rings, haloed studs, starlight) as the style
+       reference. This is the ArtLead's UI language applied to the
+       resource gauges.
+    4. Deliver as before: live screenshots, attached in the chat
+       message.
+- BACKLOG (BOTTOM of the whole queue — after items 3-7 terrain/trees/
+  boulders/water/player; next development cycle. The UI art style is
+  otherwise DONE): title-screen background star polish — stars more
+  SPHERICAL, a twinkle effect, and nebula clouds around them for color
+  contrast against the stars.
 - Historical: round-1 boards and round-2 stylized variants live in
   agents/asset-agent/concepts/ui/ (+ round2/), rationale in their
   READMEs.
