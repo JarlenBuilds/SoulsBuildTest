@@ -24,7 +24,7 @@ types (see CHARTER).
 > (7 PNGs). Needs Jarlen's in-editor look at title layout + frame weight.
 > Details in JOURNAL.md; remaining open items below are unchanged.
 
-### 1. [SETUP] Verify/establish the asset toolchain (Manager-approved plan)
+### 1. [SETUP] DONE (2026-12-25) — Blender 4.3.2 → Godot 4.8 uncompressed GLB verified: dimensions, ground pivot, material and rendered orientation.
 - Blender 4.3.2 is installed (/usr/bin/blender). Verify headless GLB
   export + Godot 4.8 import round-trip with a tiny test mesh.
 - If Blender proves unusable here, fall back to enhanced procedural

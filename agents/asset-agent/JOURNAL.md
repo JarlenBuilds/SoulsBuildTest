@@ -315,3 +315,14 @@
   displaced mesh + this material, then external mood layers) starts only
   after he sees this base.
 
+- (2026-12-25 17:13 UTC, Assets Agent) Item 1 DONE — restored Blender
+  4.3.2, Xvfb and Godot 4.8 stable; exported the factory cube as an
+  asymmetric GLB calibration block. Godot editor import + runtime probe
+  confirmed 12 triangles, 1 × 2 × 0.5 m (X/Y/Z), base at Y=0, Brass
+  material intact. Inspected the 1600×900 Xvfb/llvmpipe capture: upright,
+  fully framed, distinct lit faces. Scratch only: /data/.hermes/cache/scratch/
+  scale_witness.glb, scale_check.gd, scale_check.png. Removed test files
+  from project; 400-frame headless run exited 0, no SCRIPT/SHADER errors.
+  Use standard GLB; Debian Blender lacks optional Draco compression.
+  Capability check only; no art approval needed. Terrain remains on hold.
+
