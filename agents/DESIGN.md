@@ -64,10 +64,12 @@ Most are one-time use:
 ## TERRAIN DIRECTION (Jarlen, via Aphrodite, Dec 25 2026)
 - Forest-floor concept pick: **C — Moss Carpet** (not the proposed
   A/C/B blend — the single treatment won).
-- Production requirements set by Jarlen through Aphrodite: preserve
-  **readable moss texture, relief and detail in deep shade**; the board
-  showed large black areas — investigate whether that's missing coverage
-  or crushed shadows in gameplay views before/during the build.
+- **Brightness verdict (Jarlen, Dec 25):** everything is still TOO dark.
+  The CORRECTED after-shader brightness (corrected_after_*.png) is
+  approved as the **BASE underlay**: terrain base should sit at that
+  lighter level, with the dark mood coming from EXTERNAL layers — scene
+  lighting control, fog, shadows, and texture/detail overlays stacked on
+  top — not from crushing the ground shader itself.
 - Lore question still open: whether faint cart-ruts (board D) ever
   appear as human traces.
 - Kills the player **through real combat, never scripted**. The fight
