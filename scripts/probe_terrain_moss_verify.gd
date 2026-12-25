@@ -52,11 +52,12 @@ func build_ground() -> MeshInstance3D:
 			var v10 := Vector3(x1, height(x1, z0), z0)
 			var v01 := Vector3(x0, height(x0, z1), z1)
 			var v11 := Vector3(x1, height(x1, z1), z1)
-			for tri in [[v00, v01, v11], [v00, v11, v10]]:
+			# Godot uses clockwise front faces. Flipping normals alone leaves the top culled.
+			for tri in [[v00, v11, v01], [v00, v10, v11]]:
 				st.add_vertex(tri[0])
 				st.add_vertex(tri[1])
 				st.add_vertex(tri[2])
-	st.generate_normals(true)
+	st.generate_normals(false)
 	var mi := MeshInstance3D.new()
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())

@@ -97,20 +97,11 @@ types (see CHARTER).
 - Boards live outside the repo (no-PNG-commit rule):
   /data/concepts/terrain/terrain_{a_mire_litter,b_rock_root,c_moss_carpet,d_cart_ruts,d_tracklevel}.png
   — re-renderable via scripts/probe_terrain_concepts.gd.
-- VERIFICATION PASS DONE (Dec 25, awaiting Jarlen's verdict — gate for
-  production): the board's black areas were diagnosed as CRUSHED SHADING,
-  not missing coverage (moss albedo floor 0.055 vs ground_mud's readable
-  0.21; ~11 m damp-hollow patches driven to 0.03 albedo; gameplay ambient
-  0.10@1.0 crushes any pure-lit albedo — old ground hit max RGB 17-23
-  under real gameplay lighting). Fix is all shader-side in
-  terrain_concept.gdshader variant 2: readable-band albedo, fewer/
-  sheened hollows, dim EMISSION readability floor (col*0.35) — scene
-  lighting untouched. Verified via scripts/probe_terrain_moss_verify.gd
-  at true gameplay lighting + camera angles; after shots reach max RGB
-  102-104 with moss texture/relief/hue readable in deep shade, night
-  mood intact. BEFORE/AFTER screenshots for Jarlen:
-  /data/concepts/terrain/vc_{gameplay,deepshade,closeup}.png and
-  vc_after_{gameplay,deepshade,closeup}.png.
+- REVIEW PENDING: both dark shading and reversed ground faces affected
+  the tests. Fixed winding in both probes. Use only the matched pairs
+  /data/concepts/terrain/corrected_{before,after}_{gameplay,deepshade,closeup}.png
+  to judge variant 2's brighter moss, narrower hollows and col*0.35 emission.
+  Check shadow detail and unwanted glow. Recheck coverage in the actual map.
 - NEXT (on Jarlen's approval of the verification pass): implement C
   (Moss Carpet) across the forest floor. Replace forest_map.gd floor
   slabs with displaced ground and the fixed moss material.

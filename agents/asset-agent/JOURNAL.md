@@ -288,4 +288,9 @@
   NOTE for production pass: if the readability floor ever reads too
   glowy on Jarlen's screen, the single knob is the 0.35 EMISSION factor
   in variant 2; hollow coverage threshold is the second knob.
+- (2026-12-25) Correction: vc_* shots invalid for sign-off. Both terrain
+  probes culled upward faces; flipping normals alone did not fix winding.
+  Corrected both probes and rendered matched old/new shader pairs in
+  /data/concepts/terrain/corrected_{before,after}_{gameplay,deepshade,closeup}.png.
+  Pixel-tested; visual review pending. Production map not changed.
 

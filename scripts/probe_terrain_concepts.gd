@@ -63,12 +63,12 @@ func build_ground(variant: int) -> MeshInstance3D:
 			var v10 := Vector3(x1, height(x1, z0, variant), z0)
 			var v01 := Vector3(x0, height(x0, z1, variant), z1)
 			var v11 := Vector3(x1, height(x1, z1, variant), z1)
-			# CCW seen from above => normals point UP.
-			for tri in [[v00, v01, v11], [v00, v11, v10]]:
+			# Clockwise from above: keep the top faces visible in Godot.
+			for tri in [[v00, v11, v01], [v00, v10, v11]]:
 				st.add_vertex(tri[0])
 				st.add_vertex(tri[1])
 				st.add_vertex(tri[2])
-	st.generate_normals(true)
+	st.generate_normals(false)
 	var mi := MeshInstance3D.new()
 	var arrays := st.commit_to_arrays()
 	# UVs unused by the shader; world position drives it.
