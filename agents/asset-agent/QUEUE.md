@@ -181,3 +181,9 @@ types (see CHARTER).
   language. Do NOT start this until that handoff + the demo milestone.
 - Deliver as concept boards/options for Jarlen's pick per the standard
   concept-art-first gate.
+
+### (TERRAIN FOLLOW-UP) Hoof prints — high-poly mud texture (Jarlen, Dec 25)
+- Cart-ruts DISCARDED. At the high-poly texture stage, bake HOOF PRINTS
+  into the mud to tease the Huntsman's mounted scale before the player
+  ever sees him (environmental storytelling). See agents/DESIGN.md
+  "FOREST / LEVEL DESIGN" and the Huntsman section.
