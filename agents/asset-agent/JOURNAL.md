@@ -326,3 +326,12 @@
   Use standard GLB; Debian Blender lacks optional Draco compression.
   Capability check only; no art approval needed. Terrain remains on hold.
 
+- (2026-12-26 UTC, Aphrodite) Item 4 concept stage DONE. Original 2D
+  silhouette generator: agents/assets/forest_plate.py. Source plate and
+  inspected Godot capture: /data/concepts/vegetation/{plate,forest_review}.png.
+  Xvfb/llvmpipe 1600×900; 400-frame headless exit 0, no script/shader errors.
+  Recommend A along pursuit lanes, B over clearings, C for orientation,
+  D for broken edges, E for low banks and F to close shortcuts. Zeus and
+  Hephestus review pending: can players read the E/F distinction? Await
+  Jarlen’s picks before geometry or collision work. No map changes.
+

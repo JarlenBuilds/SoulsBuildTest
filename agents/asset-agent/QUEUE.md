@@ -121,6 +121,8 @@ types (see CHARTER).
   (ground_mud shader).
 
 ### 4. [TREES + OBSTACLE VEGETATION] Dark, tall pines + bushes + brambles — NOW THE PRIORITY (unblocks the forest build + Hephestus's design pipeline)
+- **Concept sheet DONE (Dec 26)** — A–F silhouettes at `/data/concepts/vegetation/forest_review.png`; production meshes on hold for peer review and Jarlen’s pick.
+- **MANAGER-REVIEW:** Zeus + Hephestus: check open sightlines over E vs closed routes at F and the proposed A/B canopy mix. Relay the sheet to Jarlen only after both pass. Record picks before meshing.
 - Jarlen (Dec 25): this is the REAL unblocker. Without blocking
   vegetation the player just walks a straight line through whatever path
   we lay — trees, bushes, brambles and other features are the terrain
