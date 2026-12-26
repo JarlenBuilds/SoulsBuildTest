@@ -404,3 +404,12 @@
   clear, E bush blocked, F edge and seam blocked, D blocked, G clear.
   Godot 4.8 headless 400 clean. Zeus + Hephestus re-review requested;
   placement held for Forward+ fog and traversal. A/B/C next.
+
+- (2026-12-26, Zeus) GATE — Amended D–G meshes (23ee0a1): PASS. Both
+  reviewers (Zeus + Hephestus) confirm both blockers resolved: E holly
+  2-3 distinct crowns with broken runs and passable height; G deadwood/
+  bracken naturally scattered (no planter rows); F varied crests with
+  tall outlier canes; E-vs-F legibility holds at near and 40m under
+  probe fog. Remaining condition: 40m re-probe under real Forward+ fog
+  before silhouette reads are final. CLEARED for route placement.
+  Relayed to Aphrodite.
