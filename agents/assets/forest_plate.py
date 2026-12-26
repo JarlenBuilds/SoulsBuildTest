@@ -39,7 +39,7 @@ def field(top,ground):
         for _ in range(3):
             h = u(1,8)
             line([(x,ground),(x+u(-4,4),ground-h)],ink,.7)
-    for x in (546,1054):
+    for x in ((546,1054) if top == 80 else (419,800,1181)):
         line([(x,top),(x,ground)],'#435558',.7)
 
 
@@ -96,14 +96,22 @@ def pine(x,h,wide=False,dead=False):
 
 
 def brush(x,height,thorn):
-    for i in range(95):
-        a = x+u(-95,95)
+    if thorn:
+        poly([(x-151,810),(x-151,725),(x-60,678),(x+62,705),(x+151,690),(x+151,810)],'#100f15')
+        for i in range(44):
+            a = x+u(-150,150)
+            tip = a+u(-38,38)
+            y = u(601,690)
+            poly([(a-11,760),(tip,y),(a+10,753)],'#130f17')
+            poly([(a,721),(tip+u(-31,31),y+11),(a+5,735)],'#100e14')
+    for i in range(140 if thorn else 70):
+        a = x+(u(-145,145) if thorn else rng.choice([-81,66])+u(-32,32))
         b = 810
-        drift = u(-87,87)
+        drift = u(-32,32) if thorn else u(-17,17)
         h = height*u(.26,1)*(1-abs(a-x)*.002)
-        bend = u(-52,52)
+        bend = u(-21,21) if thorn else u(-11,11)
         start = a
-        color = rng.choice(['#2f2626','#453332','#1b2022']) if thorn else ink
+        color = rng.choice(['#170f17','#2a1e20','#0c1013']) if thorn else ink
         for j in range(1,20):
             t = j/19
             X = start+drift*t+bend*math.sin(t*3.14)+u(-2,2)
@@ -144,24 +152,101 @@ field(582,810)
 pine(287,354)
 pine(800,368,True)
 pine(1280,284,dead=True)
-windfall()
-brush(795,94,False)
-brush(1305,189,True)
+# Reuse transparent studies for the projected fog comparison.
+def study(fn):
+    global d
+    layer = Image.new('RGBA', (500*S,811*S))
+    d = ImageDraw.Draw(layer)
+    fn()
+    d = ImageDraw.Draw(paper)
+    return layer.crop((0,576*S,500*S,811*S))
+
+
+def bracken():
+    line([(123,807),(187,786),(245,790),(365,804)],'#392c22',10)
+    for i in range(78):
+        x = u(155,335)
+        reach = u(-76,76)
+        height = u(46,93)
+        color = rng.choice(['#283833','#47523a','#23332c','#696442','#364935'])
+        prev = (x,810)
+        for j in range(1,21):
+            t = j/20
+            a,b = x+reach*t**1.6,810-height*math.sin(t*1.96)
+            line([prev,(a,b)],color,1.6-t)
+            if j>4:
+                for sign in (-1,1):
+                    w = sign*(1-t)*u(10,22)
+                    poly([(a,b),(a+w,b-6+reach*w*.006),(a+reach*.04,b-3)],color)
+            prev = a,b
+
+
+layers = [study(windfall),study(lambda: brush(250,60,False)),
+          study(lambda: brush(250,177,True)),study(bracken)]
+for i,layer in enumerate(layers):
+    if not i:
+        layer = layer.resize((390*S,round(235*.78*S)))
+    paper.paste(layer,((222+381*i)*S-layer.width//2,811*S-layer.height),layer)
+# Uneven spire grouping behind the specimen.
+for x,h in [(103,234),(151,195),(375,263)]:
+    layer = Image.new('RGBA',paper.size)
+    d = ImageDraw.Draw(layer)
+    pine(x,h)
+    layer = layer.crop(((x-88)*S,80*S,(x+88)*S,460*S))
+    mask = layer.getchannel('A').point(lambda v: v*.38)
+    paper.paste(layer,((x-88)*S,80*S),mask)
+d = ImageDraw.Draw(paper)
 # Trim leaf sprays at the ground plane, clear of the captions.
 d.rectangle((0,811*S,1600*S,900*S),fill='#10191d')
 for x in (436,991,1487): traveller(x,460,18)
-for x in (490,1002,1521): traveller(x,810,126)
+for x in (396,766,1521): traveller(x,810,126)
 for i,(title,note) in enumerate([
     ('A    /    Spire pine','35 m     •     Narrow trunks along the pursuit route'),
     ('B    /    Vault pine','37 m     •     High, spreading cover over clearings'),
     ('C    /    The snag','28 m     •     A bare landmark above the mist'),
-    ('D    /    Windfall','Split stump and fallen bole     •     Low edge'),
-    ('E    /    Holly bank','Waist-high cover     •     Sightline stays open'),
-    ('F    /    Thorn brake','Interlocked canes     •     Closed route')]):
-    x,y = 53+i%3*508,492 if i<3 else 841
+    ('D    /    Windfall','Broken edge   •   Hoof prints in mud'),
+    ('E    /    Holly bank','Broken runs   •   Open sightline'),
+    ('F    /    Thorn brake','Continuous wall   •   No passage'),
+    ('G    /    Bracken','1.3 m   •   Passable hiding cover')]):
+    x,y = (53+i*508,492) if i<3 else (53+(i-3)*381,841)
     text(x,y,title,22)
     text(x,y+30,note,22,True)
 text(546,558,'II    /    Ground obstacles at seven times the scale',21,True)
 output = Path(sys.argv[1])
 output.parent.mkdir(parents=True,exist_ok=True)
 paper.resize((1600,900),Image.Resampling.LANCZOS).save(output)
+
+# Matched angular size at the default vertical FOV. Flat atmospheric
+# attenuation only; not a preview of volumetric lighting or gameplay.
+paper = Image.new('RGB',paper.size,'#10191d')
+d = ImageDraw.Draw(paper)
+text(42,53,'Reading the path',34)
+text(660,54,'Silhouette projection    /    75° vertical field    /    simulated fog   0.008',24,True)
+for x,name in [(230,'E   /   Holly'),(721,'G   /   Bracken'),(1230,'F   /   Thorns')]:
+    text(x,123,name,23)
+for dist,base in [(9,415),(40,715)]:
+    ppm = 450/(dist*math.tan(math.radians(37.5)))
+    print(dist, 'm, pixels per metre:',ppm)
+    for y in range(base-235,base+1):
+        v = round(130-(base-y)*.28)
+        line([(38,y),(1562,y)],(v-20,v+6,v+9),1.1)
+    for x in range(41,1550,45):
+        a = x+u(-19,19)
+        line([(a,base),(a+u(-28,28),base-235)],'#54696e',u(3,16))
+    for x,k in [(292,1),(800,3),(1308,2)]:
+        layer = layers[k]
+        w,h = [round(n*ppm/70) for n in layer.size]
+        sprite = layer.resize((w,h),Image.Resampling.LANCZOS)
+        mask = sprite.getchannel('A')
+        sprite = Image.blend(sprite.convert('RGB'),Image.new('RGB',(w,h),(19,23,26)),1-math.exp(-dist*.008))
+        stride = round((4 if k==2 else 5)*ppm*S)
+        count = 1 if dist==40 else 0
+        for i in range(-count,count+1):
+            paper.paste(sprite,(x*S-w//2+i*stride,base*S-h),mask)
+    text(58,base-204,str(dist)+' m',24)
+    line([(38,base),(1562,base)],'#455856',2)
+text(42,775,'Low and broken',22)
+text(550,775,'Soft and passable',22)
+text(1058,775,'Tall and sealed',22)
+text(42,842,'Ground cover defines the lane. Irregular pine spacing leaves the route readable even where the canopy closes.',26,True)
+paper.resize((1600,900),Image.Resampling.LANCZOS).save(output.with_stem(output.stem+'_fog'))

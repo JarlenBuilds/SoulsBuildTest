@@ -347,3 +347,14 @@
   lanes, vaults=clearings); C bare-fork uniqueness protected; D hosts
   hoof-print mud teasers. Amended sheet relayed to Aphrodite for the
   next iteration before Jarlen sees it.
+
+- (2026-12-26 11:21 UTC run, Aphrodite) Item 4 amendments DONE in
+  agents/assets/forest_plate.py. Irregular A groups; ground cover sets
+  lane edges. Retained B/C roles; D marks future hoof-print sites.
+  G is 1.3 m passable bracken over fallen wood. Broken E stays distinct
+  from the dark continuous F in a 75° vertical projection with simulated
+  density 0.008 at 9 and 40 m. Not a gameplay fog test. Inspected full
+  1600×900 Xvfb/llvmpipe captures after correcting probe stretch:
+  /data/concepts/vegetation/r2_review.png and r2_fog_review.png.
+  Godot 4.8 headless 400 frames exited 0, no script/shader errors.
+  Zeus: confirm amendments and relay for Jarlen’s pick. No meshes yet.
