@@ -93,40 +93,53 @@ types (see CHARTER).
   (e.g. Cinzel) would carry the reference's gold letter-spaced caps.
   Needs Jarlen/Manager decision before the UI implementation pass.
 
-### 3. [TERRAIN] Realistic deep-forest flooring — BASE UNDERLAY ESTABLISHED (Dec 25, commit 49d2be7); HOLDING for Jarlen's look at the new base
-- Jarlen's brightness verdict APPLIED: the approved corrected-after
-  brightness now lives as a dedicated production material,
+### 3. [TERRAIN] Realistic deep-forest flooring — BASE UNDERLAY **APPROVED** (Jarlen, Dec 25); forest integration still pending
+- Jarlen's brightness verdict APPLIED and the base is now APPROVED: the
+  corrected-after brightness lives as a dedicated production material,
   shaders/terrain_moss_underlay.gdshader (variant 2 extracted verbatim;
   header records the DESIGN.md rule: dark mood = external layers stacked
   on top, never crush the base shader).
-- Fresh probe scripts/probe_terrain_base.gd (corrected winding,
-  forest_map's exact gameplay lighting) rendered the same
-  gameplay/deep-shade/close-up set: /data/concepts/terrain/
-  base_{gameplay,deepshade,closeup}.png. Pixel-IDENTICAL to the approved
-  corrected_after_* reference; vision-checked (moss/relief/hollow sheen
-  readable, no black patches, no glow); headless gate clean.
-- HOLD: awaiting Jarlen's look at base_*.png via the Manager. NEXT, on
-  his OK: implement across forest_map (floor slabs -> displaced ground +
-  underlay material), then the EXTERNAL mood layers (lighting control,
-  fog, canopy shadows, detail overlays). Emission knob if it reads glowy
-  on his screen: the 0.35 factor in terrain_moss_underlay.gdshader.
+- Jarlen's approval was the "looks much better / right kind of mixed
+  terrain" verdict on the corrected comparison; the base_*.png probes
+  are pixel-identical to that approved reference.
+- RE-PRIORITIZED per Jarlen (Dec 25): the moss underlay is NOT the
+  unblocker for the forest build — the terrain OBSTACLES are (trees,
+  bushes, brambles, boulders as path-blocking walls). The forest-map
+  integration and mood layers stay queued, but the immediate priority
+  shifts to items 4/5 + brambles (see below) so Hephestus has real
+  blocking geometry to design against and players can't just walk a
+  straight line through the level.
+- NEXT on integration (lower priority now): implement across forest_map
+  (floor slabs -> displaced ground + underlay material), then the
+  EXTERNAL mood layers (lighting control, fog, canopy shadows, detail
+  overlays). Emission knob if it reads glowy: the 0.35 factor in
+  terrain_moss_underlay.gdshader.
 - Boards still live outside the repo (no-PNG-commit rule):
   /data/concepts/terrain/ (re-renderable via the two probes).
 - Original brief: muddy, dirty, UNEVEN, rocky and dangerous ground —
   untouched by humans for generations. Current floor is flat slabs
   (ground_mud shader).
 
-### 4. [TREES] Dark, tall, ominous pine array
+### 4. [TREES + OBSTACLE VEGETATION] Dark, tall pines + bushes + brambles — NOW THE PRIORITY (unblocks the forest build + Hephestus's design pipeline)
+- Jarlen (Dec 25): this is the REAL unblocker. Without blocking
+  vegetation the player just walks a straight line through whatever path
+  we lay — trees, bushes, brambles and other features are the terrain
+  obstacles that force routing. Hephestus's layout pipeline soft-opens
+  the moment this obstacle work starts.
 - Concept options first (silhouette sheet: towering pines, wide canopy
   giants for the sandbox overhead, stumps of self-felled trees, fallen
-  dead trunks, standing withered trees). Then build the array as reusable
-  GLB/procedural variants — natural variety, correctly scaled to make
-  the player feel small and alone. These also feed the boss-reveal
-  vista and later maps.
+  dead trunks, standing withered trees, PLUS dense bushes / thorn
+  brambles as waist-high-to-tall path blockers and thicket walls).
+- Then build the array as reusable GLB/procedural variants — natural
+  variety, correctly scaled to make the player feel small and alone.
+  These also feed the boss-reveal vista and later maps.
+- Deliver concepts for Jarlen's pick, then obstacle blocking set first
+  (so layout sketching can begin against real geometry).
 
 ### 5. [BOULDERS] Ancient mossy + cleaner boulder set
 - Concept options first. 3+ variants each, resizable, for ridge-building
-  and obstacles across the terrain.
+  and obstacles across the terrain — part of the obstacle set that
+  unblocks blockout.
 
 ### 6. [WATER] Realistic 3D river
 - Concept options first (dark fast water, foam lines, depth tint,
