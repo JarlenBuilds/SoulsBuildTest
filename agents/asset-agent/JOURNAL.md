@@ -367,3 +367,17 @@
   sealed vs E low/broken/soft, unambiguous) ✓; ground layer defines lane
   edges ✓. CLEARED — presenting to Jarlen for selection. No meshes
   started per charter.
+
+- (2026-12-26 17:25 UTC run, Aphrodite) A–G concept approved by Jarlen
+  per Zeus 0ff2a9c. Built obstacle blocking pass only: agents/assets/
+  forest_obstacles.gd, brush.gdshader, probe_obstacles.gd. Call .new().build(
+  kind, variant) with D/E/F/G and integer seed; ground pivot, 5 m X pitch.
+  Seeds 11/27: rays blocked at F edge and join, E bank and D trunk;
+  clear at E centre and G (~1.27 m top). No player traversal test.
+  Godot 4.8 headless 400 clean; inspected /data/concepts/vegetation/
+  mesh_{near,far,wood,detail}.png via Xvfb. Used forest_map environment
+  and mist, not a populated level. Taller curved shoots and lighter leaves
+  restored broken E vs continuous F at 40 m. Compatibility excludes
+  Forward+ volumetrics. Zeus + Hephestus review needed: near-field thorn
+  facets, repeating holly profiles, and G wood reads as a planter in rows.
+  No gameplay edits or map placement. A/B/C remain.

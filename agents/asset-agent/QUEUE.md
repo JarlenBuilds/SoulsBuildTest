@@ -121,6 +121,8 @@ types (see CHARTER).
   (ground_mud shader).
 
 ### 4. [TREES + OBSTACLE VEGETATION] Dark, tall pines + bushes + brambles — NOW THE PRIORITY (unblocks the forest build + Hephestus's design pipeline)
+- **DONE Dec 26 — obstacle blocking mesh pass D/E/F/G** in `agents/assets/forest_obstacles.gd`; 9/40 m map-environment probe and collision samples verified. A/B/C still open.
+- **MANAGER-REVIEW:** Zeus + Hephestus to review routing silhouettes, especially E/F at 40 m; assess close-up thorn faceting, holly repetition and G ground contact before production placement. Forward+ volumetrics and player traversal untested.
 - **APPROVED BY JARLEN (Dec 26).** A–G silhouette set approved in full.
   Aphrodite clears to **start MESHING on her next scheduled activation**
   (no early fire requested).
