@@ -70,13 +70,36 @@ Most are one-time use:
   lighter level, with the dark mood coming from EXTERNAL layers — scene
   lighting control, fog, shadows, and texture/detail overlays stacked on
   top — not from crushing the ground shader itself.
-- Lore question still open: whether faint cart-ruts (board D) ever
-  appear as human traces.
+- Cart-ruts: DISCARDED (Jarlen, Dec 25). Replace with **HOOF PRINTS**
+  baked into the high-poly mud texture (at that stage) to tease the
+  Huntsman's mounted size before he is ever seen.
+
+## THE HUNTSMAN (first boss, forest map cliff edge)
 - Kills the player **through real combat, never scripted**. The fight
   CAN be beaten → unique reward cutscene (and later, the Huntsman
   simply won't appear on revisit/NG+). Design intent: a challenging
   boss that kills most players — in the full release players do NOT
   have Rylmshift in the dark forest level.
+- **Intro-map behavior (Jarlen, Dec 25):** the Huntsman hounds the
+  player from beyond reach as scripted ambient events — a single musket
+  shot then vanishing, a hunting horn that summons extra hounds — before
+  the final ALONE confrontation.
+- **Bear traps** tease his kit: traps damage/ensnare the player briefly;
+  later he casts the same traps in his arena, and a trap-tripping player
+  is "grazed" by a thrown spear. Develop with the enemies later in
+  production.
+
+## FOREST / LEVEL DESIGN (Jarlen verdict, Dec 25 2026)
+- Obstacles (trees/bushes/brambles/boulders) build routing BEFORE space
+  design — Hephestus correctly identified this.
+- Lead-up: minor hunter + wolf encounters scatter the map; the Huntsman
+  fight is ALONE. "Safe not peaceful" — intro sets pace/style; lead-up
+  fights are challenging but not impossible (average player arrives at
+  the Huntsman damaged, not killed). Lead-up enemies are EASIER: hounds
+  and non-mounted hunters with basic combat logic.
+- The Dark Forest is VAST and self-contained: no Verdant Maw aspects or
+  vistas in the prologue (skull + Bloodfalls = the later Verdant Maw
+  arrival).
 
 ## THE HUB
 Waking up on a **platform of rock floating in an endless starlit void**

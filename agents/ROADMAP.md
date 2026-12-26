@@ -78,3 +78,18 @@ canonical on the owning agent's branch.
   never pushes). Bug pipeline: Dionysus files -> two relevant agents
   reason bug-or-not + root cause via Zeus -> Zeus delegates the fix ->
   proposed solution + who is involved goes to Jarlen. Schedule: 24h.
+
+## Gate review process (Dec 25, Jarlen — the standing pipeline)
+1. An agent HANDS OFF completed work as "READY FOR GATE REVIEW" — never
+   as "complete/done".
+2. Zeus + one relevant peer agent perform the review; the summary is
+   passed to Jarlen in this chat first, so Jarlen can offer insight
+   into the review BEFORE it is finalized.
+3. When fully accepted, Zeus gives Jarlen a proper view of the work for
+   his final appraising judgment.
+4. If Jarlen does NOT approve, the two gate agents (Zeus + peer) discuss
+   the adjustments to the reviewed work — but BOTH must agree on the
+   exact additions, and they may add AT MOST ONE addition to the
+   workflow.
+5. Zeus marks items complete/circle-back; nothing is "done" without
+   Jarlen's approval.
