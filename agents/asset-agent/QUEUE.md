@@ -121,23 +121,24 @@ types (see CHARTER).
   (ground_mud shader).
 
 ### 4. [TREES + OBSTACLE VEGETATION] Dark, tall pines + bushes + brambles — NOW THE PRIORITY (unblocks the forest build + Hephestus's design pipeline)
-- **Concept sheet DONE (Dec 26)** — A–F silhouettes at `/data/concepts/vegetation/forest_review.png`; production meshes on hold for peer review and Jarlen’s pick.
-- **Amendments DONE (Dec 26)** — A–G and 9/40 m simulated fog comparison: `/data/concepts/vegetation/r2{,_fog}_review.png`.
-- **MANAGER-REVIEW:** Zeus: relay both boards for Jarlen’s pick after checking G and the broken E / sealed F contrast. Confirm under actual map fog after mesh approval.
-- Jarlen (Dec 25): this is the REAL unblocker. Without blocking
-  vegetation the player just walks a straight line through whatever path
-  we lay — trees, bushes, brambles and other features are the terrain
-  obstacles that force routing. Hephestus's layout pipeline soft-opens
-  the moment this obstacle work starts.
-- Concept options first (silhouette sheet: towering pines, wide canopy
-  giants for the sandbox overhead, stumps of self-felled trees, fallen
-  dead trunks, standing withered trees, PLUS dense bushes / thorn
-  brambles as waist-high-to-tall path blockers and thicket walls).
-- Then build the array as reusable GLB/procedural variants — natural
-  variety, correctly scaled to make the player feel small and alone.
-  These also feed the boss-reveal vista and later maps.
-- Deliver concepts for Jarlen's pick, then obstacle blocking set first
-  (so layout sketching can begin against real geometry).
+- **APPROVED BY JARLEN (Dec 26).** A–G silhouette set approved in full.
+  Aphrodite clears to **start MESHING on her next scheduled activation**
+  (no early fire requested).
+- Concept sheet A–F: `/data/concepts/vegetation/forest_review.png`
+  (commit a0fe74d); amendments A–G + fog: `/data/concepts/vegetation/
+  r2{,_fog}_review.png` (commit 2dc9725).
+- Build order on mesh: **obstacle blocking set first** (F thorn brake, E
+  holly, G bracken, D windfall — the routing walls), then the tree array
+  (A spire pines irregularly spaced, B vault pines, C snag landmark).
+  Reusable GLB/procedural variants, natural variety, scaled so the
+  traveller feels small and alone.
+- Mesh-build requirements carried over from the gate: F thorn sealed
+  (NEVER a gap) and visibly spikier+darker than E at range; E holly in
+  broken runs; G passable-but-hiding ~1.3m; A spacing irregular; lane
+  edges defined by the ground layer, not trunk count.
+- Confirm E-vs-F legibility under ACTUAL map fog as a production gate
+  (the 9/40m sheet simulates it).
+- This unblocks Hephestus's item 2 (Dark Forest layout sketches).
 
 ### 5. [BOULDERS] Ancient mossy + cleaner boulder set
 - Concept options first. 3+ variants each, resizable, for ridge-building
