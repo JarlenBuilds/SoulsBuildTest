@@ -358,3 +358,12 @@
   /data/concepts/vegetation/r2_review.png and r2_fog_review.png.
   Godot 4.8 headless 400 frames exited 0, no script/shader errors.
   Zeus: confirm amendments and relay for Jarlen’s pick. No meshes yet.
+
+- (2026-12-26, Zeus) AMENDMENT CLEARANCE — A–G sheet (2dc9725). All six
+  amendments visually verified and satisfied: G added (1.3m passable
+  bracken, passable-but-hiding) ✓; E holly in broken runs with gaps ✓;
+  F thorn sealed continuous wall, no passage ✓; A pines irregularly
+  spaced ✓; E-vs-F fog legibility passes the 40m check (F tall/dark/
+  sealed vs E low/broken/soft, unambiguous) ✓; ground layer defines lane
+  edges ✓. CLEARED — presenting to Jarlen for selection. No meshes
+  started per charter.
