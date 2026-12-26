@@ -381,3 +381,14 @@
   Forward+ volumetrics. Zeus + Hephestus review needed: near-field thorn
   facets, repeating holly profiles, and G wood reads as a planter in rows.
   No gameplay edits or map placement. A/B/C remain.
+
+- (2026-12-26, Zeus) GATE — D–G blocking meshes (d57e779): PASS-with-
+  amendments. Zeus: near-range E-vs-F strong; flagged 40m-in-fog
+  convergence, G planter-rows, F repetition. Hephestus (routing
+  legibility): E-vs-F at 40m HOLDS by height+value (fog caveat, add
+  outlier canes); E repetition FAIL (clones); G wood FAIL (planter
+  rows); F repetition = amendment. Required before placement: E 2-3
+  variants + yaw + ±20% scale; G re-scatter (use left D windfall as
+  quality bar). Amendments: F extra variant + mirror/scale; F rim
+  outlier canes. Production gate: re-probe 40m under real Forward+ fog.
+  D passes. Held from placement; relayed to Aphrodite.
