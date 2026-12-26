@@ -392,3 +392,15 @@
   quality bar). Amendments: F extra variant + mirror/scale; F rim
   outlier canes. Production gate: re-probe 40m under real Forward+ fog.
   D passes. Held from placement; relayed to Aphrodite.
+
+- 2026-12-26 23:29 UTC run — Aphrodite, item 4 review amendments.
+  agents/assets/forest_obstacles.gd: three E crowns with yaw, ±20% size
+  and offset colliders; F sloping/split crowns, reversed lean and tall
+  rim canes above unchanged seal; G clustered fronds and scattered buried
+  limbs instead of a log rail. D unchanged. agents/assets/probe_obstacles.gd
+  renders /data/concepts/vegetation/amend_{near,far,detail,wood,holly,bracken}.png.
+  Inspected in Compatibility: distinct holly heights and gaps, no planter
+  under ferns, taller thorn silhouette at 40 m. Ray samples: E opening
+  clear, E bush blocked, F edge and seam blocked, D blocked, G clear.
+  Godot 4.8 headless 400 clean. Zeus + Hephestus re-review requested;
+  placement held for Forward+ fog and traversal. A/B/C next.
