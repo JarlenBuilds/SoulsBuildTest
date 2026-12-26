@@ -335,3 +335,15 @@
   Hephestus review pending: can players read the E/F distinction? Await
   Jarlen’s picks before geometry or collision work. No map changes.
 
+
+- (2026-12-26, Zeus) GATE REVIEW — Dark Forest A–F silhouette sheet
+  (a0fe74d): Zeus PASS, Hephestus PASS-with-amendments. CLEARED for
+  Jarlen subject to amendments folded in first. Required: NEW mid-band
+  cover silhouette ~1.2–1.4m (bracken/fallen-branch, passable-but-
+  hiding) — the one blocking addition (G); A-spires unevenly spaced,
+  lane edges set by ground layer not trunk count; holly in broken runs
+  not continuous; F never shows a gap; E-vs-F must pass a 40m-in-fog
+  legibility check (F spikier + darker). A/B split confirmed (spires=
+  lanes, vaults=clearings); C bare-fork uniqueness protected; D hosts
+  hoof-print mud teasers. Amended sheet relayed to Aphrodite for the
+  next iteration before Jarlen sees it.
