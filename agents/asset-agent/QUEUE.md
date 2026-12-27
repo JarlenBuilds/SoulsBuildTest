@@ -189,6 +189,17 @@ types (see CHARTER).
 - Deliver as concept boards/options for Jarlen's pick per the standard
   concept-art-first gate.
 
+### (BACKLOG, DIONYSUS Q2) HUD reflects the active Rylm (Jarlen verified, Dec 26)
+- Grouped here with the other Rylm-based tasks (can wait until later).
+- Adjust the HUD elements to carry VARIABLES per Rylm, alongside the
+  edged-HUD changes and the world changes from shifting Rylm: a per-Rylm
+  indicator (color band / sigil / tint on the health ring or beside it)
+  so the player can SEE which Rylm is active — plus a brief flash on
+  shift.
+- Source: Dionysus Q2 — `current_rylm` changes but the HUD is
+  pixel-identical; new players can't tell they shifted.
+- Coordinate with the Rylmshift visual directions above.
+
 ### (TERRAIN FOLLOW-UP) Hoof prints — high-poly mud texture (Jarlen, Dec 25)
 - Cart-ruts DISCARDED. At the high-poly texture stage, bake HOOF PRINTS
   into the mud to tease the Huntsman's mounted scale before the player
