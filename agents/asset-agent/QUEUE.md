@@ -143,7 +143,9 @@ types (see CHARTER).
   (the 9/40m sheet simulates it).
 - This unblocks Hephestus's item 2 (Dark Forest layout sketches).
 
-### 5. [BOULDERS] Ancient mossy + cleaner boulder set
+### 5. [BOULDERS] Ancient mossy + cleaner boulder set — READY FOR GATE REVIEW
+- **Concept pass DONE Dec 27:** `/data/concepts/boulders/old_stones.png` — Ridgeback, Split Fang and Folded Shelf each in moss and exposed stone. Hold meshes for Jarlen’s pick.
+- **MANAGER-REVIEW:** Zeus + Hephestus: does C read as a climbable step? If so reserve it for bank dressing behind a continuous A wall. B is a turning landmark, not a repeating wall.
 - Concept options first. 3+ variants each, resizable, for ridge-building
   and obstacles across the terrain — part of the obstacle set that
   unblocks blockout.

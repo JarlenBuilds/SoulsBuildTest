@@ -424,3 +424,10 @@
   Zeus + Hephestus: does B still read as pine, and C as landmark at night?
   Profile dense stands before scaling up (24,000 triangles per pine, 12,312
   per snag). Forward+ E/F fog and player traversal still need in-map checks.
+
+- 2026-12-27 11:37 UTC — Aphrodite, item 5 concept pass, READY FOR GATE REVIEW.
+  Original 2D relief studies via agents/assets/probe_boulder_concepts.gd;
+  inspected /data/concepts/boulders/old_stones.png (Xvfb/llvmpipe, 1600×900).
+  Headless 400 clean. A for joined ridges, B for isolated bends, C for banks;
+  paired moss and exposed finishes. Zeus + Hephestus: check C for a false
+  step cue before Jarlen’s pick. No mesh, collision or placement yet.
