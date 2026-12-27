@@ -121,9 +121,9 @@ types (see CHARTER).
   (ground_mud shader).
 
 ### 4. [TREES + OBSTACLE VEGETATION] Dark, tall pines + bushes + brambles — NOW THE PRIORITY (unblocks the forest build + Hephestus's design pipeline)
-- **DONE Dec 26 — obstacle blocking mesh pass D/E/F/G** in `agents/assets/forest_obstacles.gd`; 9/40 m map-environment probe and collision samples verified. A/B/C still open.
-- **DONE Dec 26 — E/F/G review amendments:** three holly forms, varied thorn crests with outliers, clustered bracken over scattered deadwood. Next: A/B/C.
-- **MANAGER-REVIEW:** Zeus + Hephestus to recheck amendments before placement. Forward+ fog at 40 m and player traversal remain unverified.
+- **DONE Dec 27 — A/B/C mesh pass:** seeded spire, vault and snag in `agents/assets/forest_trees.gd`; four variants rendered and trunk clearance sampled. A–G mesh set complete, not integrated.
+- **DONE Dec 26 — obstacle blocking mesh pass D/E/F/G** in `agents/assets/forest_obstacles.gd`; E/F/G amendments passed Zeus + Hephestus review, cleared for route placement.
+- **MANAGER-REVIEW:** Zeus + Hephestus to assess B's broad crown for pine identity and C's night contrast. Check traversal, Forward+ E/F fog at 40 m and dense-stand performance before final placement. Next open art item: 5, boulder concepts.
 - **APPROVED BY JARLEN (Dec 26).** A–G silhouette set approved in full.
   Aphrodite clears to **start MESHING on her next scheduled activation**
   (no early fire requested).

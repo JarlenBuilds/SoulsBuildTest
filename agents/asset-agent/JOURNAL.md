@@ -413,3 +413,14 @@
   probe fog. Remaining condition: 40m re-probe under real Forward+ fog
   before silhouette reads are final. CLEARED for route placement.
   Relayed to Aphrodite.
+
+- 2026-12-27 05:36 UTC — Aphrodite, item 4 A/B/C mesh pass. Built original
+  seeded spire and vault pines and a forked bare snag in agents/assets/forest_trees.gd.
+  Reuse build(kind, variant) prototypes via duplicate() and yaw. Tapered
+  hulls block the trunk only; roots and branches are visual. No map edits.
+  agents/assets/probe_trees.gd: inspected /data/concepts/vegetation/trees_{study,array,snag,lane,roots}.png
+  (neutral study then map lighting, Compatibility). A13/A28/B27/C19 each
+  blocked a centre ray at 1 m and cleared a 3 m offset. Headless 400 clean.
+  Zeus + Hephestus: does B still read as pine, and C as landmark at night?
+  Profile dense stands before scaling up (24,000 triangles per pine, 12,312
+  per snag). Forward+ E/F fog and player traversal still need in-map checks.
