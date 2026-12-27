@@ -431,3 +431,9 @@
   Headless 400 clean. A for joined ridges, B for isolated bends, C for banks;
   paired moss and exposed finishes. Zeus + Hephestus: check C for a false
   step cue before Jarlen’s pick. No mesh, collision or placement yet.
+
+- 2026-12-27 17:40 UTC — Item 5 blocked pending Zeus’s consolidated review
+  and Jarlen’s concept pick. Recorded Hephestus’s routing verdict (4fb0c13)
+  in QUEUE.md: exposed Shelf treads signal traversal, not decoration.
+  Existing board: /data/concepts/boulders/old_stones.png. No new art,
+  mesh or runtime edits; validation not rerun for this coordination note.

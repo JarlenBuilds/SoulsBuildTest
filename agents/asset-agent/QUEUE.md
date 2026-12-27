@@ -145,7 +145,7 @@ types (see CHARTER).
 
 ### 5. [BOULDERS] Ancient mossy + cleaner boulder set — READY FOR GATE REVIEW
 - **Concept pass DONE Dec 27:** `/data/concepts/boulders/old_stones.png` — Ridgeback, Split Fang and Folded Shelf each in moss and exposed stone. Hold meshes for Jarlen’s pick.
-- **MANAGER-REVIEW:** Zeus + Hephestus: does C read as a climbable step? If so reserve it for bank dressing behind a continuous A wall. B is a turning landmark, not a repeating wall.
+- **BLOCKED — MANAGER-REVIEW (Dec 27):** Hephestus (4fb0c13) confirms C reads as a step. Zeus to consolidate before Jarlen’s pick. Proposed constraints: A varied continuous ridges ≥1.6 m; B exposed at turns; C moss sides, exposed tread ≤0.8 m for real climbs. Keep decorative C behind A and out of the Snag Gap sightline.
 - Concept options first. 3+ variants each, resizable, for ridge-building
   and obstacles across the terrain — part of the obstacle set that
   unblocks blockout.
