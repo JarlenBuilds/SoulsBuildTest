@@ -469,3 +469,12 @@
   review seam blocking and tread cues, then Jarlen render verdict before
   placement. No map edits or player traversal test.
 
+- 2026-12-28 11:45 UTC — Item 6 concept only, READY FOR GATE REVIEW.
+  agents/assets/probe_river.gd + river_study.gdshader; Xvfb/llvmpipe
+  inspected /data/concepts/river/{A,B,C}.png. Added broken crests in
+  the main current and shade beneath the log after first renders.
+  Godot 4.8 headless 400 clean. Static mockups with painted reflections;
+  no production mesh, animation, map or gameplay changes. Zeus + Hephestus:
+  does C signal unsafe water without obscuring the crossing? Jarlen’s
+  choice required before production. Verify rock crossing separately then.
+
