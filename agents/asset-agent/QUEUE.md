@@ -155,8 +155,8 @@ types (see CHARTER).
   any map placement.
 
 ### 6. [WATER] Realistic 3D river
-- DONE (concept pass Dec 28) — A blackwater / B deep teal / C whitewater. READY FOR GATE REVIEW. Production awaits Jarlen’s pick.
-- MANAGER-REVIEW: Zeus + Hephestus check non-wadeable current vs log readability; relay /data/concepts/river/{A,B,C}.png after gate.
+- DONE (asset pass Dec 28) — Jarlen picked C. Animated `agents/assets/whitewater.gd` and shader READY FOR GATE REVIEW; no map placement.
+- MANAGER-REVIEW: Zeus + Hephestus check danger vs log and stone readability in `/data/concepts/river/{log,stones,approach}.png`. After approval, swap visual only, retain hazard and test traversal. Terrain texture variation remains a separate follow-up.
 - Concept options first (dark fast water, foam lines, depth tint,
   reflections). Then upgrade the river water plane (currently a flat
   translucent box) into a proper animated 3D water surface. Mind the

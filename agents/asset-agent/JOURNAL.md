@@ -483,3 +483,6 @@
   Production notes: (1) less repeating texture on terrain — add visual
   variance. (2) vary rock orientation — more natural spread. Separate
   rock-crossing check in production. No meshes yet.
+
+- 2026-12-28 17:49 UTC — Item 6, concept approved by Jarlen (C). READY FOR GATE REVIEW.
+  `agents/assets/whitewater.gd` + `.gdshader`: displaced +Z current, procedural sky/treeline highlights (not scene reflections), bank tint and up to eight rock wakes. `agents/assets/probe_river.gd -- --production` varies bank rocks and compares log and stone routes. Inspected Xvfb/llvmpipe `/data/concepts/river/{log,stones,approach}_small.png`; full-size same names without _small. Second log frame motion.png differs. Godot 4.8 headless 400 clean on assets and shared checkout. Zeus + Hephestus: does water look dangerous enough from both banks? No gameplay, placement or traversal test. Terrain texture variation still pending.

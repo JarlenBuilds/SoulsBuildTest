@@ -42,7 +42,9 @@ func run() -> void:
 		for i in 20:
 			var z:=8.-i*3.3
 			place(Stones.build(0,9.,5.,randf_range(1.5,2.4),i+26),s*8.6,-1.25,z)
-			place(Stones.build(1,2.,2.,randf_range(.9,2.),i+5),s*randf_range(4.25,5.2),-.84,z)
+			var bank := Stones.build(1,randf_range(1.4,2.6),2.,randf_range(.9,2.),i+5+int(s)*4)
+			bank.rotation = Vector3(randf_range(-.2,.2),randf()*TAU,randf_range(-.22,.22))
+			place(bank,s*randf_range(4.25,5.2),-.84,z+randf_range(-1.,1.))
 			place(fern.duplicate(),s*6.6,.5,z)
 			var tree:=pine.duplicate() as Node3D
 			tree.rotation.y=randf()*TAU
@@ -54,6 +56,37 @@ func run() -> void:
 	var log_prop:=Brush.new().build('D',12)
 	log_prop.scale.x=10./log_prop.get_node('Brush').mesh.get_aabb().size.x
 	place(log_prop,0,.14,-2.)
+	if '--production' in OS.get_cmdline_user_args():
+		var rocks: Array[Vector3] = [Vector3(-2,2,.69),Vector3(2.9,-4,.72),Vector3(-2.7,-9,.7)]
+		for i in 5:
+			var x := (i-2)*1.98
+			var z := -2.+.38*sin(i*1.7)
+			var step := Stones.build(2,2.25,1.85,.8,i+3)
+			step.rotation.y = randf_range(-.42,.42)
+			place(step,x,-.39+randf_range(-.08,.08),z)
+			step.hide()
+			step.add_to_group('steps')
+			rocks.append(Vector3(x,z,1.))
+		var water := preload('res://agents/assets/whitewater.gd').build(11.,120.,rocks)
+		root.add_child(water)
+		water.material_override.set_shader_parameter('count',3)
+		for shot in ['log','motion','stones','approach']:
+			if shot == 'stones':
+				log_prop.hide()
+				call_group('steps','show')
+				water.material_override.set_shader_parameter('count',8)
+			if shot == 'approach':
+				cam.look_at_from_position(Vector3(-4,2.45,-.9),Vector3(1,.1,-2))
+			await process_frame
+			await RenderingServer.frame_post_draw
+			var frame := root.get_texture().get_image()
+			if frame.save_png(OUT+shot+'.png') != OK:
+				quit(1)
+				return
+			frame.resize(640,360)
+			frame.save_png(OUT+shot+'_small.png')
+		quit()
+		return
 	var sheet:=MeshInstance3D.new()
 	var plane:=PlaneMesh.new()
 	plane.size=Vector2(15,130)
