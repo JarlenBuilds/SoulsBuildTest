@@ -101,6 +101,31 @@ Most are one-time use:
   vistas in the prologue (skull + Bloodfalls = the later Verdant Maw
   arrival).
 
+### DARK FOREST MAP LAYOUT (Jarlen, Dec 28 2026 — BINDING, supersedes Hephestus proposals)
+Hand-drawn by Jarlen. Hephestus: size and sketch against THIS layout
+using the approved A–G vegetation vocabulary + A–C boulders. Route
+vocabulary (see vegetation approval):
+- **GREEN (critical path + 5 combat clearings):** main route network
+  from spawn (left). Clearings host normal enemy encounters and
+  scripted Huntsman ambush events. Path edges are walled with natural
+  barriers (trees, thorn, holly, boulders) — the player CANNOT leave.
+- **ORANGE (optional harder routes → challenge clearing):** branch from
+  green clearings, require traversal skill (jump gaps, narrow thorn
+  passes). Lead to an optional challenge clearing with a tougher fight
+  and rewards.
+- **PURPLE (hidden path → secret clearing):** hidden off the main
+  route, revealed by attacking a bush blocking the path. Leads to a
+  secret clearing with NO enemies, only consumable items on corpses.
+- **BLACK (hoof prints):** bisect the route the player follows, barely
+  visible past the traversable area — wide search pattern suggesting
+  the Huntsman's mounted scale without showing him.
+- **BLUE (river):** cuts vertically through the map, bisecting green
+  and orange paths. Player must traverse it via NATURAL CROSSINGS:
+  flat rocky surfaces and fallen logs positioned at the bisection
+  points. Not wadeable — a route obstacle that feels organic.
+- **DESTINATION (right side):** past the river, the red rectangle = the
+  cliff-edge Huntsman boss arena.
+
 ## THE HUB
 Waking up on a **platform of rock floating in an endless starlit void**
 spanning forever in all directions. Small platforms connected by
