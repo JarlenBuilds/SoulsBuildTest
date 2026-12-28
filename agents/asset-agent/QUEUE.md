@@ -144,7 +144,8 @@ types (see CHARTER).
 - This unblocks Hephestus's item 2 (Dark Forest layout sketches).
 
 ### 5. [BOULDERS] Ancient mossy + cleaner boulder set — CONCEPT APPROVED Dec 27 (Jarlen)
-- A+C priority, B secondary. Mesh on next scheduled activation.
+- DONE (mesh pass Dec 28) — resizable A/C + exposed B, matching collision and review probe in `agents/assets/old_stones*` and `probe_old_stones.gd`. READY FOR GATE REVIEW; no placement.
+- MANAGER-REVIEW: Zeus + Hephestus check ridge joins, B silhouette and C climb cue; show renders to Jarlen before placement. Test player traversal and Snag Gap sightline on eventual layout.
 - DESIGN INSTRUCTION: build as WIDE RESIZABLE 3D MODULES — overlapping
   composable terrain pieces (Elden Ring style), not one—off boulder props.
 — Routing constraints: A gapless varied ridges ≥1.6m; B exposed at

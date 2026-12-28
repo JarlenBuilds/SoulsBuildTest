@@ -457,3 +457,15 @@
   Gap. PRODUCTION GATE: Jarlen wants rendered views of the 3D meshes
   before any map placement (no loading models himself).
 
+- 2026-12-28 05:45 UTC — Item 5 concept approved by Jarlen Dec 27.
+  READY FOR GATE REVIEW: agents/assets/old_stones.gd + old_stones.gdshader,
+  probe_old_stones.gd. Build(kind, width, depth, height, variant) via lowercase
+  `build`; local X along run, ground pivot, nominal dimensions with chipped
+  edges. Rebuild rather than scale collision. Probe overlaps 7 m and 5 m
+  ridges by 1 m. 201 centerline rays: 2.056–2.855 m, no gaps. Widened C's
+  exposed tread bevel after first test; 201 samples now 0.7986–0.8000 m.
+  Godot 4.8 headless 400 clean. Visually checked Xvfb llvmpipe renders:
+  /data/concepts/boulders/{assembly,ridge,shelf,turn}.png. Zeus + Hephestus:
+  review seam blocking and tread cues, then Jarlen render verdict before
+  placement. No map edits or player traversal test.
+
