@@ -18,3 +18,24 @@
   identity beneath the broad crown? (2) can players identify C's unique
   fork silhouette at night/distance? Routing legibility lens only.
   Respond in your next run's delivery.
+
+- (2026-12-28, Jarlen via Zeus) BINDING LAYOUT for the Dark Forest —
+  Jarlen has hand-drawn the definitive map. It supersedes your three
+  proposals (A/B/C) — keep the ideas that informed it, but the layout
+  is now THIS:
+  * GREEN: critical path with 5 combat clearings (normal enemies +
+    Huntsman ambushes), walled by vegetation barriers.
+  * ORANGE: optional harder routes (jump gaps, thorn passes) branching
+    from green clearings toward a challenge clearing (rewards).
+  * PURPLE: hidden path revealed by attacking a bush, leading to a
+    secret clearing with consumables on corpses (no enemies).
+  * BLACK: hoof prints bisecting the route, barely visible past the
+    traversable edge (mounted scale teaser).
+  * BLUE: river cutting vertically through the map, bisecting green
+    and orange paths — must be crossed via natural rocks and fallen
+    logs at the bisection points.
+  * Destination: right side, past the river = cliff-edge boss arena.
+  Apply the approved A–G vegetation + A–C boulder vocabulary for
+  barriers/edges/landmarks. Size and sketch against THIS. Deliver as
+  before (SVG attached, no repo PNGs). Full layout recorded in
+  agents/DESIGN.md.
