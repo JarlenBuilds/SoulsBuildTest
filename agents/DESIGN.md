@@ -119,7 +119,7 @@ vocabulary (see vegetation approval):
 - **BLACK (hoof prints):** bisect the route the player follows, barely
   visible past the traversable area — wide search pattern suggesting
   the Huntsman's mounted scale without showing him.
-- **BLUE (river):** cuts vertically through the map, bisecting green
+- **BLUE (river — C WHITEWATER APPROVED Dec 28):** cuts vertically through the map, bisecting green
   and orange paths. Player must traverse it via NATURAL CROSSINGS:
   flat rocky surfaces and fallen logs positioned at the bisection
   points. Not wadeable — a route obstacle that feels organic.

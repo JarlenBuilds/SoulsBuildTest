@@ -478,3 +478,8 @@
   does C signal unsafe water without obscuring the crossing? Jarlen’s
   choice required before production. Verify rock crossing separately then.
 
+
+- (2026-12-28, Jarlen via Zeus) RIVER CONCEPT APPROVED: C whitewater.
+  Production notes: (1) less repeating texture on terrain — add visual
+  variance. (2) vary rock orientation — more natural spread. Separate
+  rock-crossing check in production. No meshes yet.
