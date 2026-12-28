@@ -437,3 +437,12 @@
   in QUEUE.md: exposed Shelf treads signal traversal, not decoration.
   Existing board: /data/concepts/boulders/old_stones.png. No new art,
   mesh or runtime edits; validation not rerun for this coordination note.
+
+- (2026-12-27, Zeus) GATE — Boulder concepts (6b12dc4): PASS-with-
+  refinements (Zeus PASS, Hephestus routing specifics). JARLEN APPROVED
+  A+C as priority (B secondary). Key: build as wide resizable 3D modules
+  for Elden Ring-style overlapping terrain composition, not one-off props.
+  Production gate: Jarlen wants rendered views of 3D meshes before placement.
+  Hephestus refinements: A gapless varied ridges >=1.6m; B exposed at
+  turns; C moss sides + exposed treads <=0.8m, decorative C behind A
+  outside Snag Gap sightline.
