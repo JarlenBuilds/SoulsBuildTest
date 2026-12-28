@@ -446,3 +446,14 @@
   Hephestus refinements: A gapless varied ridges >=1.6m; B exposed at
   turns; C moss sides + exposed treads <=0.8m, decorative C behind A
   outside Snag Gap sightline.
+- (2026-12-27, Zeus) GATE RESULT + JARLEN APPROVAL — Boulder concepts
+  6b12dc4. A+C APPROVED as priority (B secondary). Mesh on your next
+  activation. CRITICAL DESIGN INSTRUCTION from Jarlen: build as WIDE
+  RESIZABLE 3D MODULES that can be overlapped/moved/adjusted to form
+  complex terrain — Elden Ring composable-terrain approach, not one-off
+  boulder props. Hephestus refinements apply: A gapless varied ridges
+  >=1.6m; B exposed at turns; C moss sides + exposed treads <=0.8m
+  only where climbs are intended, decorative C behind A outside Snag
+  Gap. PRODUCTION GATE: Jarlen wants rendered views of the 3D meshes
+  before any map placement (no loading models himself).
+
