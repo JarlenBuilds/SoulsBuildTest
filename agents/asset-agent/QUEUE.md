@@ -143,12 +143,15 @@ types (see CHARTER).
   (the 9/40m sheet simulates it).
 - This unblocks Hephestus's item 2 (Dark Forest layout sketches).
 
-### 5. [BOULDERS] Ancient mossy + cleaner boulder set — READY FOR GATE REVIEW
-- **Concept pass DONE Dec 27:** `/data/concepts/boulders/old_stones.png` — Ridgeback, Split Fang and Folded Shelf each in moss and exposed stone. Hold meshes for Jarlen’s pick.
-- **BLOCKED — MANAGER-REVIEW (Dec 27):** Hephestus (4fb0c13) confirms C reads as a step. Zeus to consolidate before Jarlen’s pick. Proposed constraints: A varied continuous ridges ≥1.6 m; B exposed at turns; C moss sides, exposed tread ≤0.8 m for real climbs. Keep decorative C behind A and out of the Snag Gap sightline.
-- Concept options first. 3+ variants each, resizable, for ridge-building
-  and obstacles across the terrain — part of the obstacle set that
-  unblocks blockout.
+### 5. [BOULDERS] Ancient mossy + cleaner boulder set — CONCEPT APPROVED Dec 27 (Jarlen)
+- A+C priority, B secondary. Mesh on next scheduled activation.
+- DESIGN INSTRUCTION: build as WIDE RESIZABLE 3D MODULES — overlapping
+  composable terrain pieces (Elden Ring style), not one—off boulder props.
+— Routing constraints: A gapless varied ridges ≥1.6m; B exposed at
+  turns; C moss sides + exposed treads ≤0.8m, decorative C behind A
+  outside Snag Gap sightline.
+- PRODUCTION GATE: Jarlen wants rendered views of 3D meshes before
+  any map placement.
 
 ### 6. [WATER] Realistic 3D river
 - Concept options first (dark fast water, foam lines, depth tint,
