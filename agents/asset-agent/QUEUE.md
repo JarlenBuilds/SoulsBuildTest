@@ -163,6 +163,8 @@ types (see CHARTER).
   compat/llvmpipe shader traps in the godot-project skill.
 
 ### 7. [PLAYER] The hooded scoundrel — real character model
+- DONE (concept pass Dec 28) — A Hedge Runner / B Rust Mantle / C Ash Pilgrim in `/data/concepts/scoundrel/studies.png`. READY FOR GATE REVIEW.
+- MANAGER-REVIEW: Zeus + Hephestus check fugitive vs trained fighter and chase silhouette. Await Jarlen’s pick before meshing; coordinate rig and equipment clearance with Zeus.
 - Concept options FIRST and this one is lore-critical: a ragged, hooded
   outcast/wastrel escaped from royal hunters; hard-lived, lean; hood up;
   and the signature detail — eyes that glow pale multicolored (the
