@@ -165,7 +165,8 @@ types (see CHARTER).
 
 ### 7. [PLAYER] The hooded scoundrel — real character model
 - DONE (concept pass Dec 28) — A Hedge Runner / B Rust Mantle / C Ash Pilgrim in `/data/concepts/scoundrel/studies.png`. READY FOR GATE REVIEW.
-- NEXT: Jarlen approved B Rust Mantle (Dec 28, shared queue via Zeus); reserve C for another character. Blender GLB and renders for review before integration; coordinate rig and equipment clearance with Zeus.
+- DONE (static mesh pass Dec 29) — Jarlen approved concept B Rust Mantle (Dec 28 via Zeus); C reserved. `agents/assets/rust_mantle.glb` READY FOR GATE REVIEW.
+- MANAGER-REVIEW: Zeus + Hephestus check rear silhouette and hood in `/data/concepts/scoundrel/{mantle,hood}.png`. Hold rig, equipment clearance and integration for Jarlen’s mesh verdict.
 - Concept options FIRST and this one is lore-critical: a ragged, hooded
   outcast/wastrel escaped from royal hunters; hard-lived, lean; hood up;
   and the signature detail — eyes that glow pale multicolored (the
