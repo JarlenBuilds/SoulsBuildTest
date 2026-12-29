@@ -19,6 +19,7 @@ shader_type spatial;
 
 uniform vec3 moss_tint : source_color = vec3(0.30, 0.42, 0.20);
 
+uniform bool forest_wear = false;
 varying vec3 world_pos;
 
 float hash(vec2 p) {
@@ -62,6 +63,14 @@ void fragment() {
 
 	float rough = mix(0.98, 0.45, hollow * 0.6);
 	float spec = hollow * 0.35;
+	// Optional map overlay: vertex red carries path wear, green local relief.
+	if (forest_wear) {
+		float wear = clamp(COLOR.r + COLOR.r * (1.0 - COLOR.r) * (fuzz - 0.5) * 2.4, 0.0, 1.0);
+		vec3 loam = mix(vec3(0.18, 0.115, 0.08), vec3(0.42, 0.32, 0.21), n);
+		col = mix(col, loam * (0.6 + 0.8 * fuzz), wear * (1.0 - stone * 0.65));
+		rough = mix(rough, 0.42 + 0.5 * COLOR.g, wear);
+		spec = mix(spec, 0.24, wear);
+	}
 
 	// Readability floor: gameplay ambient is very low (0.10 @ energy
 	// 1.0), so a pure-lit albedo crushes to <RGB 30 no matter how bright

@@ -16,7 +16,6 @@ class_name ForestMap
 extends Node3D
 
 const MUD := Color(0.13, 0.095, 0.06)
-const ROAD := Color(0.185, 0.135, 0.08)
 const BARK := Color(0.14, 0.09, 0.06)
 const NEEDLE := Color(0.04, 0.09, 0.05)
 const SHRUB := Color(0.06, 0.10, 0.04)
@@ -54,7 +53,6 @@ func _ready() -> void:
 	_build_entry_plateau()
 	_build_ground()
 	_build_river()
-	_build_road()
 	_build_forest()
 	_build_arena()
 	_build_tear()
@@ -81,13 +79,6 @@ func _physics_process(delta: float) -> void:
 
 
 # --- builders ----------------------------------------------------------------
-
-func _mud_material(c: Color) -> ShaderMaterial:
-	var sm := ShaderMaterial.new()
-	sm.shader = preload("res://shaders/ground_mud.gdshader")
-	sm.set_shader_parameter("base_color", c)
-	return sm
-
 
 func _mat(c: Color, rough := 0.95) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -190,32 +181,14 @@ func _build_entry_plateau() -> void:
 
 
 func _build_ground() -> void:
-	# Forest floor in two slabs with an 8 m gap where the river runs.
-	# Textured mud so it reads as wet dirt, not flat boxes.
-	_box(self, Vector3(62, 1.0, 170), Vector3(85, -0.5, 0), _mud_material(MUD))
-	_box(self, Vector3(102, 1.0, 170), Vector3(179, -0.5, 0), _mud_material(MUD))
+	const Bank = preload("res://agents/assets/moss_bank.gd")
+	Bank.build(self, 54, 116, ARENA_CENTER, ARENA_RADIUS)
+	Bank.build(self, 128, 230, ARENA_CENTER, ARENA_RADIUS)
 
 
 func road_z(x: float) -> float:
 	# The winding road's center line.
 	return 18.0 * sin(x / 22.0) + 6.0 * sin(x / 7.3)
-
-
-func _build_road() -> void:
-	# Dirt ribbon following the winding center line, from the slope's base
-	# to the arena. Slightly lighter, textured mud.
-	var road_mat := _mud_material(ROAD)
-	for i in range(60, 200, 4):
-		# Skip segments over the river — no phantom walkways above water.
-		if absf(float(i) + 2.0 - RIVER_X) < 9.5:
-			continue
-		var z := road_z(float(i))
-		var seg := MeshInstance3D.new()
-		seg.mesh = _box_mesh(Vector3(4.6, 0.06, 5.4), road_mat)
-		seg.position = Vector3(float(i) + 2.0, 0.03, z)
-		var dz := road_z(float(i) + 4.0) - z
-		seg.rotation.y = -atan2(-dz, 4.0)
-		add_child(seg)
 
 
 func _pine(parent: Node3D, pos: Vector3, height: float, trunk_r := 0.45) -> void:

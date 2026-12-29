@@ -93,7 +93,7 @@ types (see CHARTER).
   (e.g. Cinzel) would carry the reference's gold letter-spaced caps.
   Needs Jarlen/Manager decision before the UI implementation pass.
 
-### 3. [TERRAIN] Realistic deep-forest flooring — BASE UNDERLAY **APPROVED** (Jarlen, Dec 25); forest integration still pending
+### 3. [TERRAIN] Realistic deep-forest flooring — BASE UNDERLAY **APPROVED** (Jarlen, Dec 25); forest integration awaiting gate review
 - Jarlen's brightness verdict APPLIED and the base is now APPROVED: the
   corrected-after brightness lives as a dedicated production material,
   shaders/terrain_moss_underlay.gdshader (variant 2 extracted verbatim;
@@ -109,8 +109,8 @@ types (see CHARTER).
   shifts to items 4/5 + brambles (see below) so Hephestus has real
   blocking geometry to design against and players can't just walk a
   straight line through the level.
-- NEXT on integration (lower priority now): implement across forest_map
-  (floor slabs -> displaced ground + underlay material), then the
+- DONE (Dec 29 integration pass) — displaced moss banks, matching top collision and worn path in forest_map. READY FOR GATE REVIEW.
+- MANAGER-REVIEW: Zeus + Hephestus assess lane edges and crossing approach; playtest slopes and check Forward+ before the
   EXTERNAL mood layers (lighting control, fog, canopy shadows, detail
   overlays). Emission knob if it reads glowy: the 0.35 factor in
   terrain_moss_underlay.gdshader.
