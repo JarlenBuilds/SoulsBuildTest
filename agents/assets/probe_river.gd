@@ -53,29 +53,43 @@ func run() -> void:
 	fern.free()
 	for p in [Vector2(-2,2),Vector2(2.9,-4),Vector2(-2.7,-9)]:
 		place(Stones.build(1,1.45,1.6,1.1,abs(int(p.y))*13),p.x,-.72,p.y)
-	var log_prop:=Brush.new().build('D',12)
-	log_prop.scale.x=10./log_prop.get_node('Brush').mesh.get_aabb().size.x
-	place(log_prop,0,.14,-2.)
-	if '--production' in OS.get_cmdline_user_args():
+	if '--production' not in OS.get_cmdline_user_args():
+		var log_prop:=Brush.new().build('D',12)
+		log_prop.scale.x=10./log_prop.get_node('Brush').mesh.get_aabb().size.x
+		place(log_prop,0,.14,-2.)
+	else:
 		var rocks: Array[Vector3] = [Vector3(-2,2,.69),Vector3(2.9,-4,.72),Vector3(-2.7,-9,.7)]
-		for i in 5:
-			var x := (i-2)*1.98
-			var z := -2.+.38*sin(i*1.7)
-			var step := Stones.build(2,2.25,1.85,.8,i+3)
-			step.rotation.y = randf_range(-.42,.42)
-			place(step,x,-.39+randf_range(-.08,.08),z)
-			step.hide()
-			step.add_to_group('steps')
-			rocks.append(Vector3(x,z,1.))
+		var bridge := preload('res://agents/assets/river_crossings.gd')
+		var span := bridge.windfall()
+		span.position.z = -2.
+		root.add_child(span)
+		var steps := bridge.shelves(rocks,-2.)
+		steps.position.z = -2.
+		await physics_frame
+		await physics_frame
+		var space := root.world_3d.direct_space_state
+		for x in [-4.75,4.75]:
+			var ray := PhysicsRayQueryParameters3D.create(Vector3(x,3,-2),Vector3(x,0,-2))
+			var hit := space.intersect_ray(ray)
+			print('bank ',x,' support ',hit.get('position'))
+		var low := INF
+		for v in span.mesh.get_faces():
+			var p := span.to_global(v)
+			if absf(p.x)<4.1:
+				low=minf(low,p.y)
+		print('lowest open span vertex ',low,' vs maximum crest 0.160')
 		var water := preload('res://agents/assets/whitewater.gd').build(11.,120.,rocks)
 		root.add_child(water)
 		water.material_override.set_shader_parameter('count',3)
-		for shot in ['log','motion','stones','approach']:
-			if shot == 'stones':
-				log_prop.hide()
-				call_group('steps','show')
+		for shot in ['r2_log','r2_clearance','r2_stones','r2_approach']:
+			if shot == 'r2_clearance':
+				cam.look_at_from_position(Vector3(0,1.06,5.4),Vector3(0,.75,-2))
+			if shot == 'r2_stones':
+				cam.look_at_from_position(Vector3(-3.6,3.3,7),Vector3(.5,0,-1))
+				span.hide()
+				root.add_child(steps)
 				water.material_override.set_shader_parameter('count',8)
-			if shot == 'approach':
+			if shot == 'r2_approach':
 				cam.look_at_from_position(Vector3(-4,2.45,-.9),Vector3(1,.1,-2))
 			await process_frame
 			await RenderingServer.frame_post_draw

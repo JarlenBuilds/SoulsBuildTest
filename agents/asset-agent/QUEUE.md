@@ -156,7 +156,8 @@ types (see CHARTER).
 
 ### 6. [WATER] Realistic 3D river
 - DONE (asset pass Dec 28) — Jarlen picked C. Animated `agents/assets/whitewater.gd` and shader READY FOR GATE REVIEW; no map placement.
-- MANAGER-REVIEW: Zeus + Hephestus check danger vs log and stone readability in `/data/concepts/river/{log,stones,approach}.png`. After approval, swap visual only, retain hazard and test traversal. Terrain texture variation remains a separate follow-up.
+- DONE (Dec 29 visual revision) — log spans dry banks; five individually sized, angled and shaded stones as alternate. READY FOR GATE REVIEW.
+- MANAGER-REVIEW: Zeus + Hephestus check route clarity against foam in `/data/concepts/river/r2_{log,clearance,stones,approach}.png`. Retain hazard, fit flat walk collider and test traversal after approval. Terrain texture variation remains separate.
 - Concept options first (dark fast water, foam lines, depth tint,
   reflections). Then upgrade the river water plane (currently a flat
   translucent box) into a proper animated 3D water surface. Mind the
@@ -164,7 +165,7 @@ types (see CHARTER).
 
 ### 7. [PLAYER] The hooded scoundrel — real character model
 - DONE (concept pass Dec 28) — A Hedge Runner / B Rust Mantle / C Ash Pilgrim in `/data/concepts/scoundrel/studies.png`. READY FOR GATE REVIEW.
-- MANAGER-REVIEW: Zeus + Hephestus check fugitive vs trained fighter and chase silhouette. Await Jarlen’s pick before meshing; coordinate rig and equipment clearance with Zeus.
+- NEXT: Jarlen approved B Rust Mantle (Dec 28, shared queue via Zeus); reserve C for another character. Blender GLB and renders for review before integration; coordinate rig and equipment clearance with Zeus.
 - Concept options FIRST and this one is lore-critical: a ragged, hooded
   outcast/wastrel escaped from royal hunters; hard-lived, lean; hood up;
   and the signature detail — eyes that glow pale multicolored (the

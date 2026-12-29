@@ -1,4 +1,5 @@
 shader_type spatial;
+uniform float stone_value = 1.0;
 uniform int kind;
 varying vec3 pos;
 varying float up;
@@ -25,7 +26,7 @@ void fragment(){
  vec3 rock=mix(vec3(.33,.37,.41),vec3(.52,.44,.34),bed);
  vec3 growth=mix(vec3(.115,.16,.085),vec3(.44,.48,.21),chip*grit+.24*bed);
  float value=.46+grit*.47+chip*.3+fold*.27-fissure*.37;
- ALBEDO=mix(rock,growth,moss)*value*(.52+.48*smoothstep(-.04,.42,pos.y));
+ ALBEDO=mix(rock,growth,moss)*stone_value*value*(.52+.48*smoothstep(-.04,.42,pos.y));
  ROUGHNESS=.85+.13*moss;
  float relief=bed*.023+chip*.004+grit*.001-fissure*.009;
  vec3 dx=dFdx(VERTEX),dy=dFdy(VERTEX);
