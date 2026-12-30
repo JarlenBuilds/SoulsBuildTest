@@ -126,6 +126,24 @@ vocabulary (see vegetation approval):
 - **DESTINATION (right side):** past the river, the red rectangle = the
   cliff-edge Huntsman boss arena.
 
+### Terrain detail layer (deferred)
+- Ground base layer APPROVED with surface variation.
+- FUTURE: 3D detail layer in 3 radius zones around the player (closest =
+  highest poly leaves/grass/moss; furthest = lowest poly). Zeus writes the
+  controlling LOD-zone code; Aphrodite produces the 3D ground textures.
+  Deferred — not immediate.
+
+### Map blockout pipeline (Jarlen, Dec 28 2026)
+- **Hephestus POSITIONS the terrain assets** (D–G blocking, A–C trees,
+  A–C boulders, whitewater river) inside the Godot project per Jarlen's
+  binding layout diagram — duplicates, moves, adjusts to produce the
+  general Dark Forest map layout. He needs project access with all assets
+  in-tree.
+- **Aphrodite** follows with visual clean-up and decorative additions.
+- **Zeus** does final touches and coding.
+- Hephestus's charter updated: he may now edit Godot scenes for layout
+  blockout in addition to his existing research/docs role.
+
 ## THE HUB
 Waking up on a **platform of rock floating in an endless starlit void**
 spanning forever in all directions. Small platforms connected by
