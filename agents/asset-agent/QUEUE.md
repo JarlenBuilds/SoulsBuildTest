@@ -180,6 +180,8 @@ types (see CHARTER).
 - [VISTA] The Verdant Maw arrival shot: gargantuan moss-grown skull
   (mountain-sized), trees dwarfed on it, jaw drooling blood = Bloodfalls
   (see LORE.md).
+  - **DONE (concept pass Dec 30) — READY FOR GATE REVIEW:** 3-option concept study (`agents/assets/probe_verdant_maw.gd` + `verdant_maw_bone.gdshader`): A The Sunken Crown, B The Broken Profile, C The Overgrown Hollow. Renders at `/data/concepts/verdant_maw/{board,A_sunken_crown,B_broken_profile,C_overgrown_hollow}.png` (chat-delivered, not committed).
+  - **MANAGER-REVIEW:** Zeus + Hephestus review skull posture/scale (humanoid-titan A/C vs horned behemoth B), Bloodfalls prominence, and arrival-road framing; relay images to Jarlen for binding concept pick before any production meshing.
 - [RIVAL] The Huntsman rematch staging: narrow Cinderlean city streets,
   mounted, pistol + spear (see LORE.md).
 - [CHARACTER] The First Rylmwalker: aged man, tattered filthy robes,
