@@ -164,10 +164,17 @@ types (see CHARTER).
   translucent box) into a proper animated 3D water surface. Mind the
   compat/llvmpipe shader traps in the godot-project skill.
 
-### 7. [PLAYER] The hooded scoundrel — real character model
-- DONE (concept pass Dec 28) — A Hedge Runner / B Rust Mantle / C Ash Pilgrim in `/data/concepts/scoundrel/studies.png`. READY FOR GATE REVIEW.
-- DONE (static mesh pass Dec 29) — Jarlen approved concept B Rust Mantle (Dec 28 via Zeus); C reserved. `agents/assets/rust_mantle.glb` READY FOR GATE REVIEW.
-- MANAGER-REVIEW: Zeus + Hephestus check rear silhouette and hood in `/data/concepts/scoundrel/{mantle,hood}.png`. Hold rig, equipment clearance and integration for Jarlen’s mesh verdict.
+### 7. [PLAYER] The hooded scoundrel — real character model (+ ALL 5 starting classes)
+- DONE (concept pass Dec 28) — A Hedge Runner / B Rust Mantle / C Ash Pilgrim in `/data/concepts/scoundrel/studies.png`.
+- DONE (static mesh pass Dec 29) — Jarlen approved concept B Rust Mantle (Dec 28 via Zeus); C reserved.
+- **DONE (r2 rigged mesh revision Dec 30) — READY FOR GATE REVIEW:** Applied Jarlen's Rust Mantle feedback (synced from `c6ca911` on `agent/architecture`): deeper overhanging hood shadow + sculpted lean, hard-lived face beneath with distinct cyan/gold glowing Rylmwalker eyes; thinner arms (≥1 cm clearance under wrist bands, zero clipping); thicker boots + folded leather cuff (pants tucked cleanly, zero clipping); **23-bone humanoid `Skeleton3D` rig** (`Root`..`Toes.L/R` + `MantleBack`) with smooth joint skinning in `agents/assets/rust_mantle.glb` (27,808 tris). Renders at `/data/concepts/scoundrel/r2_{mantle,hood,details,rig_pose}.png` (chat-delivered, not committed).
+- **SCOPE (Jarlen via Zeus, `c6ca911`):** Item 7 is NOT COMPLETE until renders exist for ALL 5 starting classes (see `agents/DESIGN.md`):
+  1. **Fugitive (Rust Mantle)** — r2 rigged mesh READY FOR GATE REVIEW.
+  2. **Apprentice** (apprentice to a swarthy blacksmith) — concept pass NEXT.
+  3. **Squire** (squire to a wandering knight) — concept pass OPEN.
+  4. **Bard** (minstrel of little renown) — concept pass OPEN.
+  5. **Wretched** (pitiable wretch, abandoned at birth) — concept pass OPEN.
+- MANAGER-REVIEW: Zeus + Hephestus check `r2_hood.png` (brow shadow depth + lean face + cyan/gold eyes), `r2_details.png` (wrist & boot clearance), and `r2_rig_pose.png` (23-bone `Skeleton3D` deformation) before relaying to Jarlen. Hold player script integration for Jarlen's verdict; next run starts concept studies for Apprentice / Squire / Bard / Wretched.
 - Concept options FIRST and this one is lore-critical: a ragged, hooded
   outcast/wastrel escaped from royal hunters; hard-lived, lean; hood up;
   and the signature detail — eyes that glow pale multicolored (the
