@@ -22,10 +22,20 @@ func run() -> void:
 				high = maxf(high,hit.position.y)
 	print("Moss hits in populated map: ",count," highest: ", high)
 	if DisplayServer.get_name() != "headless":
+		var folder := "/data/concepts/terrain/variance/"
+		DirAccess.make_dir_recursive_absolute(folder)
 		for x in [74, 112, 142]:
 			cam.position = Vector3(x, 2.1, forest.road_z(x))
 			cam.look_at(Vector3(x+6,0,forest.road_z(x+6)))
-			await RenderingServer.frame_post_draw
-			await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_png("/data/concepts/terrain/bank_%d.png" % x)
+			for varied in [false, true]:
+				for mesh in forest.find_children("*", "MeshInstance3D", true, false):
+					var mat := mesh.material_override as ShaderMaterial
+					if mat and mat.shader == preload("res://shaders/terrain_moss_underlay.gdshader"):
+						mat.set_shader_parameter("forest_detail", varied)
+				await RenderingServer.frame_post_draw
+				await RenderingServer.frame_post_draw
+				var path := folder + ("after_" if varied else "before_") + str(x) + ".png"
+				if root.get_texture().get_image().save_png(path) != OK:
+					quit(1)
+					return
 	quit(0 if count > 380 else 1)

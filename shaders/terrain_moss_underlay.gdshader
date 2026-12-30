@@ -20,6 +20,7 @@ shader_type spatial;
 uniform vec3 moss_tint : source_color = vec3(0.30, 0.42, 0.20);
 
 uniform bool forest_wear = false;
+uniform bool forest_detail = true;
 varying vec3 world_pos;
 
 float hash(vec2 p) {
@@ -70,6 +71,24 @@ void fragment() {
 		col = mix(col, loam * (0.6 + 0.8 * fuzz), wear * (1.0 - stone * 0.65));
 		rough = mix(rough, 0.42 + 0.5 * COLOR.g, wear);
 		spec = mix(spec, 0.24, wear);
+		if (forest_detail) {
+			// Irregular patches of rusty duff on the shoulders, cool silty
+			// washes on low ground. Rotate away from the base noise grid.
+			vec2 q = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * wp;
+			float patchiness = vnoise(q * vec2(0.58, 1.15) + vec2(n, COLOR.g) * 1.7);
+			float edge = 4.0 * wear * (1.0 - wear);
+			float duff = smoothstep(0.57, 0.83, patchiness + (fuzz - 0.5) * 0.68);
+			col = mix(col, vec3(0.39, 0.205, 0.085) * (0.48 + fuzz), duff * (0.32 + 0.54 * edge));
+			float silt = wear * (1.0 - smoothstep(0.22, 0.52, patchiness + 0.36 * COLOR.g + 0.25 * (fuzz - 0.5)));
+			col = mix(col, vec3(0.18, 0.16, 0.14) * (0.76 + 0.44 * n), silt);
+			rough = mix(rough, 0.28, silt);
+			// Filter out grit before it can shimmer at grazing angles.
+			float near_weight = 1.0 - smoothstep(0.018, 0.075, length(fwidth(wp)));
+			float grit = vnoise(q * 32.7 + vec2(fuzz, n));
+			float chips = smoothstep(0.73, 0.87, grit) * smoothstep(0.36, 0.68, patchiness);
+			col *= 1.0 + near_weight * (grit - 0.5) * 0.62;
+			col = mix(col, vec3(0.49, 0.425, 0.33), chips * near_weight * 0.83);
+		}
 	}
 
 	// Readability floor: gameplay ambient is very low (0.10 @ energy

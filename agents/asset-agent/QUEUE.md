@@ -110,7 +110,8 @@ types (see CHARTER).
   blocking geometry to design against and players can't just walk a
   straight line through the level.
 - DONE (Dec 29 integration pass) — displaced moss banks, matching top collision and worn path in forest_map. READY FOR GATE REVIEW.
-- MANAGER-REVIEW: Zeus + Hephestus assess lane edges and crossing approach; playtest slopes and check Forward+ before the
+- DONE (Dec 30 texture pass) — forest litter, silt and grit variation. READY FOR GATE REVIEW: `/data/concepts/terrain/variance/review.png`.
+- MANAGER-REVIEW: Zeus + Hephestus check x=112 route clarity and shimmer in motion; assess lane edges and crossing approach; playtest slopes and check Forward+ before the
   EXTERNAL mood layers (lighting control, fog, canopy shadows, detail
   overlays). Emission knob if it reads glowy: the 0.35 factor in
   terrain_moss_underlay.gdshader.
@@ -157,7 +158,7 @@ types (see CHARTER).
 ### 6. [WATER] Realistic 3D river
 - DONE (asset pass Dec 28) — Jarlen picked C. Animated `agents/assets/whitewater.gd` and shader READY FOR GATE REVIEW; no map placement.
 - DONE (Dec 29 visual revision) — log spans dry banks; five individually sized, angled and shaded stones as alternate. READY FOR GATE REVIEW.
-- MANAGER-REVIEW: Zeus + Hephestus check route clarity against foam in `/data/concepts/river/r2_{log,clearance,stones,approach}.png`. Retain hazard, fit flat walk collider and test traversal after approval. Terrain texture variation remains separate.
+- MANAGER-REVIEW: Zeus + Hephestus check route clarity against foam in `/data/concepts/river/r2_{log,clearance,stones,approach}.png`. Retain hazard, fit flat walk collider and test traversal after approval. Terrain texture variation addressed under item 3.
 - Concept options first (dark fast water, foam lines, depth tint,
   reflections). Then upgrade the river water plane (currently a flat
   translucent box) into a proper animated 3D water surface. Mind the
