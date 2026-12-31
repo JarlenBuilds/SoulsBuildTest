@@ -170,11 +170,13 @@ types (see CHARTER).
 - **DONE (r2 rigged mesh revision Dec 30) — READY FOR GATE REVIEW:** Applied Jarlen's Rust Mantle feedback (synced from `c6ca911` on `agent/architecture`): deeper overhanging hood shadow + sculpted lean, hard-lived face beneath with distinct cyan/gold glowing Rylmwalker eyes; thinner arms (≥1 cm clearance under wrist bands, zero clipping); thicker boots + folded leather cuff (pants tucked cleanly, zero clipping); **23-bone humanoid `Skeleton3D` rig** (`Root`..`Toes.L/R` + `MantleBack`) with smooth joint skinning in `agents/assets/rust_mantle.glb` (27,808 tris). Renders at `/data/concepts/scoundrel/r2_{mantle,hood,details,rig_pose}.png` (chat-delivered, not committed).
 - **SCOPE (Jarlen via Zeus, `c6ca911`):** Item 7 is NOT COMPLETE until renders exist for ALL 5 starting classes (see `agents/DESIGN.md`):
   1. **Fugitive (Rust Mantle)** — r2 rigged mesh READY FOR GATE REVIEW.
-  2. **Apprentice** (apprentice to a swarthy blacksmith) — concept pass NEXT.
-  3. **Squire** (squire to a wandering knight) — concept pass OPEN.
+  2. **Apprentice** (apprentice to a swarthy blacksmith) — **DONE (concept pass Dec 31) — READY FOR GATE REVIEW:** 3-option costume board (A Cinder Apron / B Bellows Mantle / C Furnace Smock) + hood/eye/tool-belt/silhouette detail sheet via `agents/assets/apprentice_concepts.py` + `agents/assets/probe_apprentice_concepts.gd`. Captures at `/data/concepts/apprentice/{studies,details_view}.png` (chat-delivered, not committed).
+  3. **Squire** (squire to a wandering knight) — concept pass NEXT.
   4. **Bard** (minstrel of little renown) — concept pass OPEN.
   5. **Wretched** (pitiable wretch, abandoned at birth) — concept pass OPEN.
-- MANAGER-REVIEW: Zeus + Hephestus check `r2_hood.png` (brow shadow depth + lean face + cyan/gold eyes), `r2_details.png` (wrist & boot clearance), and `r2_rig_pose.png` (23-bone `Skeleton3D` deformation) before relaying to Jarlen. Hold player script integration for Jarlen's verdict; next run starts concept studies for Apprentice / Squire / Bard / Wretched.
+- MANAGER-REVIEW:
+  - Fugitive r2: Zeus + Hephestus check `r2_hood.png`, `r2_details.png`, `r2_rig_pose.png` before relaying to Jarlen.
+  - Apprentice concepts: Zeus + Hephestus review `/data/concepts/apprentice/{studies,details_view}.png` (silhouette distinction vs Fugitive, blacksmith-apprentice readability, Rylmwalker hood/eyes) and relay images to Jarlen for his binding concept pick before meshing. Next run starts Squire concept studies.
 - Concept options FIRST and this one is lore-critical: a ragged, hooded
   outcast/wastrel escaped from royal hunters; hard-lived, lean; hood up;
   and the signature detail — eyes that glow pale multicolored (the
