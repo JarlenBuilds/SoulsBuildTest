@@ -167,16 +167,16 @@ types (see CHARTER).
 ### 7. [PLAYER] The hooded scoundrel — real character model (+ ALL 5 starting classes)
 - DONE (concept pass Dec 28) — A Hedge Runner / B Rust Mantle / C Ash Pilgrim in `/data/concepts/scoundrel/studies.png`.
 - DONE (static mesh pass Dec 29) — Jarlen approved concept B Rust Mantle (Dec 28 via Zeus); C reserved.
-- **DONE (r2 rigged mesh revision Dec 30) — READY FOR GATE REVIEW:** Applied Jarlen's Rust Mantle feedback (synced from `c6ca911` on `agent/architecture`): deeper overhanging hood shadow + sculpted lean, hard-lived face beneath with distinct cyan/gold glowing Rylmwalker eyes; thinner arms (≥1 cm clearance under wrist bands, zero clipping); thicker boots + folded leather cuff (pants tucked cleanly, zero clipping); **23-bone humanoid `Skeleton3D` rig** (`Root`..`Toes.L/R` + `MantleBack`) with smooth joint skinning in `agents/assets/rust_mantle.glb` (27,808 tris). Renders at `/data/concepts/scoundrel/r2_{mantle,hood,details,rig_pose}.png` (chat-delivered, not committed).
+- **DONE (r3 rigged mesh rework Dec 31) — READY FOR GATE REVIEW:** Addressed all three Jarlen r2 rejection items in `agents/assets/rust_mantle.py` → `agents/assets/rust_mantle.glb` (43,936 tris, **28-bone humanoid + cloth `Skeleton3D`**): (1) **realistic adult head & tailored hood proportions** (full 23.5 cm chin-to-crown × 16.4 cm adult head, 6.3 cm adult eye spacing, tailored draped wool cowl replacing the oversized balloon hood); (2) **stronger pitch-black hood shadows** (dedicated zero-specular matte `Hood shadow` material + deeper forward brow overhang hiding the full-sized face in darkness with glowing cyan/gold Rylmwalker eyes piercing out); (3) **fluid, natural rig/mesh deformation** (Catmull-Rom resampled dense joint loops on limbs/tunic, added `Spine1` + 5 secondary cloth bones `MantleBack1/2`, `MantleSide.L/R`, `MantleFront`, leg-blended tunic skirt, wider smoothstep joint zones, aligned bone rolls). Confirmed-good wrist-band and boot-cuff clipping fixes preserved. Renders at `/data/concepts/scoundrel/r3_{mantle,hood,details,rig_pose}.png` (chat-delivered, not committed).
 - **SCOPE (Jarlen via Zeus, `c6ca911`):** Item 7 is NOT COMPLETE until renders exist for ALL 5 starting classes (see `agents/DESIGN.md`):
-  1. **Fugitive (Rust Mantle)** — r2 rigged mesh READY FOR GATE REVIEW.
-  2. **Apprentice** (apprentice to a swarthy blacksmith) — **DONE (concept pass Dec 31) — READY FOR GATE REVIEW:** 3-option costume board (A Cinder Apron / B Bellows Mantle / C Furnace Smock) + hood/eye/tool-belt/silhouette detail sheet via `agents/assets/apprentice_concepts.py` + `agents/assets/probe_apprentice_concepts.gd`. Captures at `/data/concepts/apprentice/{studies,details_view}.png` (chat-delivered, not committed).
-  3. **Squire** (squire to a wandering knight) — concept pass NEXT.
+  1. **Fugitive (Rust Mantle)** — r3 rigged mesh rework READY FOR GATE REVIEW.
+  2. **Apprentice** (apprentice to a swarthy blacksmith) — **CONCEPT C (Furnace Smock) APPROVED by Jarlen**; 3D mesh NEXT on next activation.
+  3. **Squire** (squire to a wandering knight) — concept pass OPEN (queued after Apprentice mesh).
   4. **Bard** (minstrel of little renown) — concept pass OPEN.
   5. **Wretched** (pitiable wretch, abandoned at birth) — concept pass OPEN.
 - MANAGER-REVIEW:
-  - Fugitive r2: Zeus + Hephestus check `r2_hood.png`, `r2_details.png`, `r2_rig_pose.png` before relaying to Jarlen.
-  - Apprentice concepts: Zeus + Hephestus review `/data/concepts/apprentice/{studies,details_view}.png` (silhouette distinction vs Fugitive, blacksmith-apprentice readability, Rylmwalker hood/eyes) and relay images to Jarlen for his binding concept pick before meshing. Next run starts Squire concept studies.
+  - Fugitive r3: Zeus + Hephestus review `/data/concepts/scoundrel/r3_{mantle,hood,details,rig_pose}.png` (verify head/hood proportions, deep hood shadow hiding the full-sized face, and 3-pose fluid deformation in Guard / Mid-Stride Sprint / Crouched Stalker) and relay renders to Jarlen.
+  - Apprentice: Concept C (Furnace Smock) approved; 3D mesh next run.
 - Concept options FIRST and this one is lore-critical: a ragged, hooded
   outcast/wastrel escaped from royal hunters; hard-lived, lean; hood up;
   and the signature detail — eyes that glow pale multicolored (the
@@ -189,8 +189,7 @@ types (see CHARTER).
 - [VISTA] The Verdant Maw arrival shot: gargantuan moss-grown skull
   (mountain-sized), trees dwarfed on it, jaw drooling blood = Bloodfalls
   (see LORE.md).
-  - **DONE (concept pass Dec 30) — READY FOR GATE REVIEW:** 3-option concept study (`agents/assets/probe_verdant_maw.gd` + `verdant_maw_bone.gdshader`): A The Sunken Crown, B The Broken Profile, C The Overgrown Hollow. Renders at `/data/concepts/verdant_maw/{board,A_sunken_crown,B_broken_profile,C_overgrown_hollow}.png` (chat-delivered, not committed).
-  - **MANAGER-REVIEW:** Zeus + Hephestus review skull posture/scale (humanoid-titan A/C vs horned behemoth B), Bloodfalls prominence, and arrival-road framing; relay images to Jarlen for binding concept pick before any production meshing.
+  - **CONCEPT C (Overgrown Hollow) PICKED & DEFERRED (Jarlen via Zeus):** pushed down priority (not for current cycle; needs significant later expansion in size, scope, scale, and style). Concept probe `agents/assets/probe_verdant_maw.gd` + `verdant_maw_bone.gdshader` archived on `agent/assets`.
 - [RIVAL] The Huntsman rematch staging: narrow Cinderlean city streets,
   mounted, pistol + spear (see LORE.md).
 - [CHARACTER] The First Rylmwalker: aged man, tattered filthy robes,

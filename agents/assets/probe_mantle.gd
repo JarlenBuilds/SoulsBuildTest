@@ -31,26 +31,26 @@ func shoot() -> void:
 	env.background_color = Color("2b3138")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.85, 0.88, 0.92)
-	env.ambient_light_energy = 0.44
+	env.ambient_light_energy = 0.40
 
 	var camera := Camera3D.new()
 	camera.environment = env
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 2.08
+	camera.size = 2.10
 	root.add_child(camera)
-	camera.position = Vector3(0, 0.91, 4.0)
+	camera.position = Vector3(0, 0.93, 4.0)
 
 	# Key + rim lights (real shadow casting on key light so hood casts real depth too)
 	var key := DirectionalLight3D.new()
 	root.add_child(key)
-	key.rotation_degrees = Vector3(-38, 28, 0)
+	key.rotation_degrees = Vector3(-42, 26, 0)
 	key.light_energy = 1.65
 	key.shadow_enabled = true
 
 	var rim := DirectionalLight3D.new()
 	root.add_child(rim)
 	rim.rotation_degrees = Vector3(-28, -140, 0)
-	rim.light_energy = 1.9
+	rim.light_energy = 1.85
 
 	var models: Array[Node3D] = []
 	for i in range(3):
@@ -73,24 +73,24 @@ func shoot() -> void:
 	for _f in range(6):
 		await process_frame
 
-	# 1. Full 3-view turnaround
-	var path := "/data/concepts/scoundrel/r2_mantle.png"
+	# 1. Full 3-view turnaround (front, 3/4 side, back)
+	var path := "/data/concepts/scoundrel/r3_mantle.png"
 	print(path, " save: ", root.get_texture().get_image().save_png(path))
 
-	# 2. Hood + face close-up (front + 3/4 view side by side)
+	# 2. Hood + head close-up (front + 3/4 view side by side)
 	models[2].visible = false
-	models[0].position.x = -0.32
+	models[0].position.x = -0.34
 	models[0].rotation_degrees.y = 180.0
-	models[1].position.x = 0.32
+	models[1].position.x = 0.34
 	models[1].rotation_degrees.y = 148.0
-	camera.position = Vector3(0.0, 1.59, 4.0)
-	camera.size = 0.56
+	camera.position = Vector3(0.0, 1.62, 4.0)
+	camera.size = 0.58
 	for _f in range(5):
 		await process_frame
-	path = "/data/concepts/scoundrel/r2_hood.png"
+	path = "/data/concepts/scoundrel/r3_hood.png"
 	print(path, " save: ", root.get_texture().get_image().save_png(path))
 
-	# 3. Close-up of wrist bands (left) + boots (right) to verify zero clipping
+	# 3. Close-up of wrist bands (left) + boots (right) to confirm zero clipping preserved
 	models[0].position = Vector3(-0.36, -0.05, 0.0)
 	models[0].rotation_degrees.y = 152.0
 	models[1].position = Vector3(0.36, 0.68, 0.0)
@@ -99,47 +99,105 @@ func shoot() -> void:
 	camera.size = 0.68
 	for _f in range(5):
 		await process_frame
-	path = "/data/concepts/scoundrel/r2_details.png"
+	path = "/data/concepts/scoundrel/r3_details.png"
 	print(path, " save: ", root.get_texture().get_image().save_png(path))
 
-	# 4. Posed Skeleton3D verification (left: combat guard pose, right: stride/dash pose)
-	models[0].position = Vector3(-0.62, 0.0, 0.0)
+	# 4. Posed Skeleton3D verification: 3 fluid dynamic poses
+	#    Left: Combat Guard | Center: Mid-Stride Sprint (side-3/4) | Right: Crouched Stalker
+	models[2].visible = true
+	models[0].position = Vector3(-1.12, 0.0, 0.0)
 	models[0].rotation_degrees.y = 155.0
-	models[1].position = Vector3(0.62, 0.0, 0.0)
-	models[1].rotation_degrees.y = 110.0
+	models[1].position = Vector3(0.0, 0.0, 0.0)
+	models[1].rotation_degrees.y = 104.0
+	models[2].position = Vector3(1.12, -0.10, 0.0)
+	models[2].rotation_degrees.y = 142.0
 
+	# Pose A: Combat Guard (balanced athletic stance, chest twist, soft mantle drape)
 	var sk_a := _find_skeleton(models[0])
 	if sk_a != null:
-		_rotate_bone(sk_a, "Spine", Vector3(12, 0, 0))
-		_rotate_bone(sk_a, "Head", Vector3(-8, 16, 0))
-		_rotate_bone(sk_a, "UpperArm.L", Vector3(38, 0, 18))
-		_rotate_bone(sk_a, "LowerArm.L", Vector3(55, 0, 0))
-		_rotate_bone(sk_a, "UpperArm.R", Vector3(-25, 0, -14))
-		_rotate_bone(sk_a, "LowerArm.R", Vector3(45, 0, 0))
-		_rotate_bone(sk_a, "UpperLeg.L", Vector3(22, 0, 4))
+		_rotate_bone(sk_a, "Hips", Vector3(4, -10, 0))
+		_rotate_bone(sk_a, "Spine", Vector3(8, 6, 0))
+		_rotate_bone(sk_a, "Spine1", Vector3(6, 8, 0))
+		_rotate_bone(sk_a, "Chest", Vector3(4, 10, 0))
+		_rotate_bone(sk_a, "Neck", Vector3(-6, -8, 0))
+		_rotate_bone(sk_a, "Head", Vector3(-6, -10, 0))
+		_rotate_bone(sk_a, "Shoulder.L", Vector3(8, 0, 8))
+		_rotate_bone(sk_a, "UpperArm.L", Vector3(36, 0, 14))
+		_rotate_bone(sk_a, "LowerArm.L", Vector3(58, 0, -10))
+		_rotate_bone(sk_a, "Shoulder.R", Vector3(-6, 0, -6))
+		_rotate_bone(sk_a, "UpperArm.R", Vector3(-22, 0, -12))
+		_rotate_bone(sk_a, "LowerArm.R", Vector3(46, 0, 8))
+		_rotate_bone(sk_a, "UpperLeg.L", Vector3(24, 0, 5))
 		_rotate_bone(sk_a, "LowerLeg.L", Vector3(-28, 0, 0))
-		_rotate_bone(sk_a, "UpperLeg.R", Vector3(-16, 0, -4))
-		_rotate_bone(sk_a, "LowerLeg.R", Vector3(-14, 0, 0))
-		_rotate_bone(sk_a, "MantleBack", Vector3(-18, 0, 0))
+		_rotate_bone(sk_a, "Foot.L", Vector3(8, 0, 0))
+		_rotate_bone(sk_a, "UpperLeg.R", Vector3(-18, 0, -5))
+		_rotate_bone(sk_a, "LowerLeg.R", Vector3(-16, 0, 0))
+		_rotate_bone(sk_a, "Foot.R", Vector3(14, 0, 0))
+		_rotate_bone(sk_a, "MantleBack1", Vector3(-14, 0, 0))
+		_rotate_bone(sk_a, "MantleBack2", Vector3(-16, 0, 0))
+		_rotate_bone(sk_a, "MantleSide.L", Vector3(12, 0, 10))
+		_rotate_bone(sk_a, "MantleSide.R", Vector3(-10, 0, -8))
 
+	# Pose B: Mid-Stride Sprint (hip/chest counter-rotation, full leg stride, S-curve billowing mantle)
 	var sk_b := _find_skeleton(models[1])
 	if sk_b != null:
-		_rotate_bone(sk_b, "Spine", Vector3(18, 0, 0))
-		_rotate_bone(sk_b, "UpperArm.L", Vector3(-34, 0, 10))
-		_rotate_bone(sk_b, "LowerArm.L", Vector3(35, 0, 0))
-		_rotate_bone(sk_b, "UpperArm.R", Vector3(44, 0, -10))
-		_rotate_bone(sk_b, "LowerArm.R", Vector3(60, 0, 0))
-		_rotate_bone(sk_b, "UpperLeg.L", Vector3(-32, 0, 0))
-		_rotate_bone(sk_b, "LowerLeg.L", Vector3(-42, 0, 0))
-		_rotate_bone(sk_b, "UpperLeg.R", Vector3(36, 0, 0))
-		_rotate_bone(sk_b, "LowerLeg.R", Vector3(-24, 0, 0))
-		_rotate_bone(sk_b, "MantleBack", Vector3(-28, 0, 0))
+		_rotate_bone(sk_b, "Hips", Vector3(8, 16, 0))
+		_rotate_bone(sk_b, "Spine", Vector3(10, -8, 0))
+		_rotate_bone(sk_b, "Spine1", Vector3(8, -10, 0))
+		_rotate_bone(sk_b, "Chest", Vector3(6, -12, 0))
+		_rotate_bone(sk_b, "Neck", Vector3(-12, 8, 0))
+		_rotate_bone(sk_b, "Head", Vector3(-10, 8, 0))
+		_rotate_bone(sk_b, "Shoulder.L", Vector3(-10, 0, 6))
+		_rotate_bone(sk_b, "UpperArm.L", Vector3(-38, 0, 8))
+		_rotate_bone(sk_b, "LowerArm.L", Vector3(52, 0, 0))
+		_rotate_bone(sk_b, "Shoulder.R", Vector3(12, 0, -6))
+		_rotate_bone(sk_b, "UpperArm.R", Vector3(46, 0, -8))
+		_rotate_bone(sk_b, "LowerArm.R", Vector3(72, 0, 0))
+		_rotate_bone(sk_b, "UpperLeg.L", Vector3(42, 0, 3))
+		_rotate_bone(sk_b, "LowerLeg.L", Vector3(-48, 0, 0))
+		_rotate_bone(sk_b, "Foot.L", Vector3(12, 0, 0))
+		_rotate_bone(sk_b, "UpperLeg.R", Vector3(-36, 0, -3))
+		_rotate_bone(sk_b, "LowerLeg.R", Vector3(-38, 0, 0))
+		_rotate_bone(sk_b, "Foot.R", Vector3(-22, 0, 0))
+		_rotate_bone(sk_b, "Toes.R", Vector3(28, 0, 0))
+		_rotate_bone(sk_b, "MantleBack1", Vector3(-26, 0, 0))
+		_rotate_bone(sk_b, "MantleBack2", Vector3(-28, 0, 0))
+		_rotate_bone(sk_b, "MantleSide.L", Vector3(-22, 0, 12))
+		_rotate_bone(sk_b, "MantleSide.R", Vector3(-14, 0, -10))
+		_rotate_bone(sk_b, "MantleFront", Vector3(14, 0, 0))
+
+	# Pose C: Crouched Stalker / Dodge (deep knee/hip bend, hunched spine, sweeping cloak)
+	var sk_c := _find_skeleton(models[2])
+	if sk_c != null:
+		_rotate_bone(sk_c, "Hips", Vector3(14, 8, 0))
+		_rotate_bone(sk_c, "Spine", Vector3(14, -4, 0))
+		_rotate_bone(sk_c, "Spine1", Vector3(12, -4, 0))
+		_rotate_bone(sk_c, "Chest", Vector3(8, -6, 0))
+		_rotate_bone(sk_c, "Neck", Vector3(-18, 6, 0))
+		_rotate_bone(sk_c, "Head", Vector3(-16, 8, 0))
+		_rotate_bone(sk_c, "Shoulder.L", Vector3(10, 0, 10))
+		_rotate_bone(sk_c, "UpperArm.L", Vector3(28, 0, 18))
+		_rotate_bone(sk_c, "LowerArm.L", Vector3(68, 0, -12))
+		_rotate_bone(sk_c, "Shoulder.R", Vector3(-8, 0, -10))
+		_rotate_bone(sk_c, "UpperArm.R", Vector3(-26, 0, -18))
+		_rotate_bone(sk_c, "LowerArm.R", Vector3(50, 0, 10))
+		_rotate_bone(sk_c, "UpperLeg.L", Vector3(52, 0, 8))
+		_rotate_bone(sk_c, "LowerLeg.L", Vector3(-68, 0, 0))
+		_rotate_bone(sk_c, "Foot.L", Vector3(18, 0, 0))
+		_rotate_bone(sk_c, "UpperLeg.R", Vector3(24, 0, -8))
+		_rotate_bone(sk_c, "LowerLeg.R", Vector3(-56, 0, 0))
+		_rotate_bone(sk_c, "Foot.R", Vector3(24, 0, 0))
+		_rotate_bone(sk_c, "MantleBack1", Vector3(-18, 0, 0))
+		_rotate_bone(sk_c, "MantleBack2", Vector3(-22, 0, 0))
+		_rotate_bone(sk_c, "MantleSide.L", Vector3(-10, 0, 14))
+		_rotate_bone(sk_c, "MantleSide.R", Vector3(-12, 0, -14))
+		_rotate_bone(sk_c, "MantleFront", Vector3(18, 0, 0))
 
 	camera.position = Vector3(0.0, 0.90, 4.0)
-	camera.size = 2.04
+	camera.size = 2.08
 	for _f in range(6):
 		await process_frame
-	path = "/data/concepts/scoundrel/r2_rig_pose.png"
+	path = "/data/concepts/scoundrel/r3_rig_pose.png"
 	print(path, " save: ", root.get_texture().get_image().save_png(path))
 
 	quit()
