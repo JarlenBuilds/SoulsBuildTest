@@ -40,12 +40,14 @@ func shoot() -> void:
 	root.add_child(camera)
 	camera.position = Vector3(0, 0.93, 4.0)
 
-	# Key + rim lights (real shadow casting on key light so hood casts real depth too)
+	# Key + rim lights (tight directional shadow range so hood casts crisp real 3D shadow on upper face)
 	var key := DirectionalLight3D.new()
 	root.add_child(key)
-	key.rotation_degrees = Vector3(-42, 26, 0)
+	key.rotation_degrees = Vector3(-44, 28, 0)
 	key.light_energy = 1.65
 	key.shadow_enabled = true
+	key.directional_shadow_max_distance = 12.0
+	key.shadow_bias = 0.015
 
 	var rim := DirectionalLight3D.new()
 	root.add_child(rim)
@@ -74,23 +76,26 @@ func shoot() -> void:
 		await process_frame
 
 	# 1. Full 3-view turnaround (front, 3/4 side, back)
-	var path := "/data/concepts/scoundrel/r3_mantle.png"
+	var path := "/data/concepts/scoundrel/r4_mantle.png"
 	print(path, " save: ", root.get_texture().get_image().save_png(path))
 
-	# 2. Hood + head close-up (front + 3/4 view side by side)
-	models[2].visible = false
-	models[0].position.x = -0.34
+	# 2. Hood + head close-up (3 views: Front, 3/4 Left, 3/4 Right-Profile to prove true 3D interior depth)
+	models[2].visible = true
+	models[0].position = Vector3(-0.44, 0.0, 0.0)
 	models[0].rotation_degrees.y = 180.0
-	models[1].position.x = 0.34
+	models[1].position = Vector3(0.00, 0.0, 0.0)
 	models[1].rotation_degrees.y = 148.0
+	models[2].position = Vector3(0.44, 0.0, 0.0)
+	models[2].rotation_degrees.y = 214.0
 	camera.position = Vector3(0.0, 1.62, 4.0)
-	camera.size = 0.58
+	camera.size = 0.64
 	for _f in range(5):
 		await process_frame
-	path = "/data/concepts/scoundrel/r3_hood.png"
+	path = "/data/concepts/scoundrel/r4_hood.png"
 	print(path, " save: ", root.get_texture().get_image().save_png(path))
 
 	# 3. Close-up of wrist bands (left) + boots (right) to confirm zero clipping preserved
+	models[2].visible = false
 	models[0].position = Vector3(-0.36, -0.05, 0.0)
 	models[0].rotation_degrees.y = 152.0
 	models[1].position = Vector3(0.36, 0.68, 0.0)
@@ -99,7 +104,7 @@ func shoot() -> void:
 	camera.size = 0.68
 	for _f in range(5):
 		await process_frame
-	path = "/data/concepts/scoundrel/r3_details.png"
+	path = "/data/concepts/scoundrel/r4_details.png"
 	print(path, " save: ", root.get_texture().get_image().save_png(path))
 
 	# 4. Posed Skeleton3D verification: 3 fluid dynamic poses
@@ -197,7 +202,7 @@ func shoot() -> void:
 	camera.size = 2.08
 	for _f in range(6):
 		await process_frame
-	path = "/data/concepts/scoundrel/r3_rig_pose.png"
+	path = "/data/concepts/scoundrel/r4_rig_pose.png"
 	print(path, " save: ", root.get_texture().get_image().save_png(path))
 
 	quit()
