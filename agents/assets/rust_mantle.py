@@ -1,5 +1,5 @@
 """blender -b -t 2 -P agents/assets/rust_mantle.py
-Rigged Rust Mantle (Fugitive starting class) character mesh (r4), metres, +Y front (+Z up).
+Rigged Rust Mantle (Fugitive starting class) character mesh (r5), metres, +Y front (+Z up).
 Exports Godot 4.8-ready GLB with 28-bone humanoid + cloth Armature (Skeleton3D) and vertex colors.
 """
 import bpy as b
@@ -526,43 +526,43 @@ def hood_pt(u, t):
     else:
         # Broad organic inner folds so directional light models real curved wool depth
         q = 1.0 + 0.052 * sin(4 * a + t * 3.2) + 0.028 * cos(6 * a - t * 2.4) + 0.016 * sin(9 * a + t * 1.8)
-    # Brow overhang: top front (cos(a) > 0) projects strongly forward and dips low over eyes
+    # Brow overhang: top front (cos(a) > 0) projects forward and dips low over eyes for deep natural shadow
     brow = max(0.0, cos(a))
     # Subtle medieval peak at top center of cowl
     peak = 0.015 * (brow ** 3.0) * smoothstep(0.14, 0.45, t) * (1.0 - smoothstep(0.54, 0.78, t))
     rim_factor = smoothstep(0.22, 0.46, t) * (1.0 - 0.62 * smoothstep(0.58, 1.0, t))
-    y_over = 0.042 * (brow ** 1.15) * rim_factor
-    z_dip = -0.024 * (brow ** 1.45) * rim_factor
+    y_over = 0.050 * (brow ** 1.15) * rim_factor
+    z_dip = -0.028 * (brow ** 1.40) * rim_factor
     # Lower sides curve gently inward toward the jaw/collar for natural heavy wool drape
-    cheek_drape = -0.010 * max(0.0, -cos(a)) * rim_factor
+    cheek_drape = -0.012 * max(0.0, -cos(a)) * rim_factor
     return (w + cheek_drape) * sin(a) * q, y + y_over + 0.006 * sin(3 * a), z + z_dip + peak + h * cos(a) * q
 
 
 def hood_color(u, t, p):
-    # Outer rust cloth rolls smoothly over the hem into a graduated 3D inner shadow tunnel
+    # Outer rust cloth rolls smoothly over the hem into a deep, natural 3D inner shadow tunnel
     a = 2 * pi * u
     if t < 0.40:
         return rust
     # Smooth transition across the rolled rim (t = 0.40 -> 0.56)
     if t < 0.56:
         k = smoothstep(0.40, 0.56, t)
-        # Rust (0.627, 0.286, 0.188) -> shadowed inner rust-umber hem (0.31, 0.135, 0.095)
+        # Rust (0.627, 0.286, 0.188) -> shadowed inner rust-umber hem (0.265, 0.116, 0.082)
         return (
-            0.627 * (1.0 - k) + 0.310 * k,
-            0.286 * (1.0 - k) + 0.135 * k,
-            0.188 * (1.0 - k) + 0.095 * k,
+            0.627 * (1.0 - k) + 0.265 * k,
+            0.286 * (1.0 - k) + 0.116 * k,
+            0.188 * (1.0 - k) + 0.082 * k,
         )
     # Inner cloth tunnel (t = 0.56 -> 1.0): smooth 3D ambient-occlusion depth falloff
-    depth = smoothstep(0.56, 0.96, t)
-    # Upper brow interior is more shadowed than lower cheek sides (bounced light from collar)
-    top_occ = 0.32 * max(0.0, cos(a)) * (0.35 + 0.65 * depth)
-    # Fold-valley AO along the broad inner cloth pleats (creases darker, ridges catch grazed light)
-    fold_ao = -0.085 * sin(4 * a + t * 3.2) * (1.0 - 0.45 * depth)
-    occ = max(0.0, min(1.0, depth * 0.86 + top_occ + fold_ao))
-    # Shadowed rust-umber inner lip -> rich dark umber-charcoal cavity (never dead flat black)
-    lip_r, lip_g, lip_b = 0.30, 0.132, 0.094
-    deep_r, deep_g, deep_b = 0.072, 0.052, 0.058
-    k = occ ** 1.10
+    depth = smoothstep(0.56, 0.94, t)
+    # Upper brow interior is more shadowed than lower cheek sides
+    top_occ = 0.36 * max(0.0, cos(a)) * (0.35 + 0.65 * depth)
+    # Fold-valley AO along the broad inner cloth pleats (subtle 3D wool texture in shadow)
+    fold_ao = -0.070 * sin(4 * a + t * 3.2) * (1.0 - 0.50 * depth)
+    occ = max(0.0, min(1.0, depth * 0.90 + top_occ + fold_ao))
+    # Shadowed rust-umber inner lip -> deep rich umber-charcoal shadow cavity (3D depth, never flat black)
+    lip_r, lip_g, lip_b = 0.260, 0.114, 0.080
+    deep_r, deep_g, deep_b = 0.042, 0.030, 0.034
+    k = occ ** 1.08
     return (
         lip_r * (1.0 - k) + deep_r * k,
         lip_g * (1.0 - k) + deep_g * k,
@@ -590,9 +590,28 @@ for i in range(64):
     thread(edge, p0, p1, 0.0018, weights={'Head': 1.0})
 
 
-# FULL-SIZED REALISTIC ADULT HEAD & LEAN FACE (23.5 cm chin-to-crown, 16.4 cm wide)
-# Natural 3D shadow concealment: full anatomical sculpting + smooth hood-occlusion gradient
-# so directional lighting & real cast shadows model the 3D form while keeping identity veiled!
+# FULL-SIZED NORMAL ADULT HUMAN HEAD & FACE IN DEEP HOOD SHADOW (23.5 cm tall, 16.4 cm wide)
+# Smooth continuous neck->jaw->face->cranium loft (zero neck/chin pinch, no uncanny skull recesses).
+# Concealed primarily by deep, smooth hood shadow so what little reads is simply a normal human
+# face veiled in darkness, with the multicolored Rylmwalker eyes piercing cleanly through.
+HEAD_CTRL = [
+    # (z, rx, ry, y_off)
+    (1.455, 0.056, 0.060, 0.008),  # neck base
+    (1.490, 0.057, 0.062, 0.011),  # mid neck
+    (1.514, 0.060, 0.070, 0.017),  # throat / under-chin transition
+    (1.528, 0.060, 0.086, 0.023),  # chin bottom
+    (1.552, 0.069, 0.094, 0.023),  # lower jaw / lower lip
+    (1.582, 0.076, 0.098, 0.022),  # upper lip / cheeks
+    (1.612, 0.080, 0.100, 0.021),  # mid-face / nose bridge
+    (1.642, 0.082, 0.101, 0.021),  # eye / temple level (16.4 cm wide)
+    (1.682, 0.080, 0.099, 0.019),  # forehead
+    (1.722, 0.067, 0.083, 0.015),  # upper cranium
+    (1.748, 0.038, 0.047, 0.012),  # crown taper
+    (1.760, 0.006, 0.008, 0.010),  # crown apex
+]
+HEAD_RINGS = resample_rows(HEAD_CTRL, 44)
+
+
 def face_point(u, t):
     # u in [0, 1) -> azimuth around head, phi=0 is FRONT (+Y)
     # Negative phi ensures outward-facing CCW normals: (-X) x (+Z) = +Y
@@ -601,60 +620,43 @@ def face_point(u, t):
     c_phi = cos(phi)
     front = max(0.0, c_phi)
 
-    # Vertical landmarks: neck base z=1.455 -> chin z=1.525 -> mouth 1.565 -> nose 1.605 -> eyes 1.638 -> crown 1.760
-    z = 1.455 + t * 0.305
-    if t < 0.23:
-        # Realistic adult neck rising into jaw
-        nt = t / 0.23
-        rx = 0.056 + 0.009 * nt
-        ry = 0.060 + 0.011 * nt
-        y_off = 0.008 + 0.012 * nt
-    else:
-        # Full realistic adult cranium + lean angular jaw
-        ht = (t - 0.23) / 0.77  # 0 at chin (1.525), 1 at crown (1.760)
-        v = (ht - 0.5) * pi
-        jaw_taper = 0.74 + 0.26 * smoothstep(0.04, 0.54, ht)
-        rx = 0.082 * cos(v) * jaw_taper
-        ry = 0.102 * cos(v) * (0.86 + 0.14 * smoothstep(0.0, 0.48, ht))
-        y_off = 0.022
+    idx = round(t * (len(HEAD_RINGS) - 1))
+    z, rx, ry, y_off = HEAD_RINGS[idx]
 
-    # Anatomical facial relief (front hemisphere only — slightly stronger sculptural planes
-    # so 3D normal shading reads naturally even inside deep hood shadow)
+    # Subtle, normal human facial anatomy (no caricatured hollows or deep skull craters)
     relief = 0.0
-    if front > 0.05:
-        # 1. Prominent lean brow ridge (t ~ 0.68, z ~ 1.662) overhanging the eye sockets
-        brow_g = exp(-((t - 0.68) / 0.050) ** 2) * exp(-(phi / 0.55) ** 2)
-        relief += 0.015 * brow_g
+    if front > 0.05 and z > 1.505 and z < 1.715:
+        # 1. Natural human brow ridge (z ~ 1.660) — subtle, not caveman/alien
+        brow_g = exp(-((z - 1.660) / 0.014) ** 2) * exp(-(phi / 0.52) ** 2)
+        relief += 0.006 * brow_g
 
-        # 2. Deeply recessed orbital sockets (t ~ 0.60, z ~ 1.638, phi ~ +-0.31)
+        # 2. Gentle normal orbital plane (z ~ 1.638, phi ~ +-0.38) — soft 6 mm recess, NOT a deep crater
         for sign in (-1.0, 1.0):
-            eye_g = exp(-((t - 0.60) / 0.048) ** 2) * exp(-((phi - sign * 0.31) / 0.18) ** 2)
-            relief -= 0.020 * eye_g
+            eye_g = exp(-((z - 1.638) / 0.015) ** 2) * exp(-((phi - sign * 0.37) / 0.20) ** 2)
+            relief -= 0.0065 * eye_g
 
-        # 3. Narrow aquiline nose bridge + tip (t ~ 0.49..0.63)
-        nose_bridge = exp(-((t - 0.558) / 0.068) ** 2) * exp(-(phi / 0.105) ** 2)
-        nose_tip = exp(-((t - 0.492) / 0.036) ** 2) * exp(-(phi / 0.125) ** 2)
-        relief += 0.023 * nose_bridge + 0.022 * nose_tip
+        # 3. Normal straight human nose (bridge z ~ 1.620 -> tip z ~ 1.594)
+        nose_bridge = exp(-((z - 1.616) / 0.022) ** 2) * exp(-(phi / 0.115) ** 2)
+        nose_tip = exp(-((z - 1.593) / 0.012) ** 2) * exp(-(phi / 0.130) ** 2)
+        relief += 0.014 * nose_bridge + 0.016 * nose_tip
         for sign in (-1.0, 1.0):
-            ala = exp(-((t - 0.482) / 0.024) ** 2) * exp(-((phi - sign * 0.15) / 0.08) ** 2)
-            relief += 0.007 * ala
+            ala = exp(-((z - 1.590) / 0.008) ** 2) * exp(-((phi - sign * 0.155) / 0.085) ** 2)
+            relief += 0.005 * ala
 
-        # 4. High gaunt cheekbones + hollow cheeks
+        # 4. Smooth, normal human cheeks (gentle zygomatic fullness — NO skeletal cheek hollows)
         for sign in (-1.0, 1.0):
-            cheek_bone = exp(-((t - 0.515) / 0.055) ** 2) * exp(-((phi - sign * 0.45) / 0.20) ** 2)
-            relief += 0.013 * cheek_bone
-            hollow = exp(-((t - 0.380) / 0.068) ** 2) * exp(-((phi - sign * 0.41) / 0.21) ** 2)
-            relief -= 0.014 * hollow
+            cheek = exp(-((z - 1.606) / 0.020) ** 2) * exp(-((phi - sign * 0.46) / 0.24) ** 2)
+            relief += 0.005 * cheek
 
-        # 5. Thin set lips + mouth crease (t ~ 0.365)
-        upper_lip = exp(-((t - 0.384) / 0.017) ** 2) * exp(-(phi / 0.21) ** 2)
-        mouth_line = exp(-((t - 0.365) / 0.010) ** 2) * exp(-(phi / 0.23) ** 2)
-        lower_lip = exp(-((t - 0.347) / 0.017) ** 2) * exp(-(phi / 0.19) ** 2)
-        relief += 0.008 * upper_lip - 0.007 * mouth_line + 0.0075 * lower_lip
+        # 5. Subtle natural closed lips (z ~ 1.563)
+        upper_lip = exp(-((z - 1.569) / 0.0055) ** 2) * exp(-(phi / 0.21) ** 2)
+        mouth_line = exp(-((z - 1.563) / 0.0032) ** 2) * exp(-(phi / 0.22) ** 2)
+        lower_lip = exp(-((z - 1.557) / 0.0055) ** 2) * exp(-(phi / 0.19) ** 2)
+        relief += 0.0048 * upper_lip - 0.0030 * mouth_line + 0.0045 * lower_lip
 
-        # 6. Lean angular adult chin & jawline (t ~ 0.265)
-        chin = exp(-((t - 0.265) / 0.044) ** 2) * exp(-(phi / 0.24) ** 2)
-        relief += 0.015 * chin
+        # 6. Normal rounded human chin (z ~ 1.533)
+        chin = exp(-((z - 1.533) / 0.014) ** 2) * exp(-(phi / 0.25) ** 2)
+        relief += 0.0085 * chin
 
     x = rx * s_phi
     y = y_off + (ry + relief) * c_phi
@@ -662,66 +664,45 @@ def face_point(u, t):
 
 
 def face_color(u, t, p):
-    # NATURAL 3D HOOD SHADOW: avoid double-crushing vertex color beneath Godot's real-time
-    # directional shadow! Keep real darkened weathered skin albedo with smooth anatomical AO
-    # so the overhanging brow, nose bridge, gaunt cheekbones, lips, and angular chin read as
-    # genuine 3D form veiled in natural hood shadow from every angle (front & both 3/4 views).
+    # DEEP NATURAL HOOD SHADOW CONCEALMENT:
+    # No blotchy painted AO rings or uncanny catchlight blobs — purely a smooth physical
+    # light-entry gradient from the lower front hood opening into deep shadow under the brow.
+    # Upper face & sides are deeply concealed; only a faint hint of normal nose tip, lips,
+    # and chin softly catches dim grazed light near the lower cowl opening.
+    x, y, z = p
     phi = -(u - 0.5) * 2.0 * pi
     front = max(0.0, cos(phi))
 
-    # Gradual vertical light entry from lower hood opening up beneath the overhanging brow
-    lit_z = 1.0 - smoothstep(0.26, 0.78, t)
-    # Gradual side falloff as temples/jaw recede into the hood tunnel walls
-    lit_front = smoothstep(0.18, 0.90, front)
-    # Shadow under jaw/neck collar
-    neck_dark = 1.0 - smoothstep(0.14, 0.25, t)
+    # Vertical light entry: deeply shadowed from eyes (z=1.638) upward; dim grazed light on lower face
+    lower_face = 1.0 - smoothstep(1.535, 1.632, z)
+    # Softly fade out below the chin into the dark neck collar
+    chin_above = smoothstep(1.500, 1.530, z)
+    # Smooth horizontal falloff as cheeks/temples recede inside the hood tunnel
+    center_front = smoothstep(0.32, 0.94, front) ** 1.35
 
-    # Natural anatomical cavity AO (deepest in orbital sockets around glowing eyes)
-    socket_ao = 0.0
-    cheek_catch = 0.0
-    hollow_ao = 0.0
-    for sign in (-1.0, 1.0):
-        socket_ao += 0.62 * exp(-((t - 0.60) / 0.050) ** 2) * exp(-((phi - sign * 0.31) / 0.19) ** 2)
-        cheek_catch += 0.18 * exp(-((t - 0.515) / 0.058) ** 2) * exp(-((phi - sign * 0.44) / 0.20) ** 2)
-        hollow_ao += 0.20 * exp(-((t - 0.382) / 0.066) ** 2) * exp(-((phi - sign * 0.41) / 0.21) ** 2)
+    # Smooth physical shadow gradient (0 = deep hood shadow, ~0.48 max on lower chin/nose tip)
+    vis = 0.06 + 0.44 * lower_face * chin_above * center_front
 
-    under_brow = 0.32 * exp(-((t - 0.638) / 0.030) ** 2) * exp(-(phi / 0.52) ** 2)
-    mouth_ao = 0.34 * exp(-((t - 0.365) / 0.015) ** 2) * exp(-(phi / 0.24) ** 2)
-    under_nose = 0.30 * exp(-((t - 0.450) / 0.025) ** 2) * exp(-(phi / 0.16) ** 2)
+    # Subtle natural occlusion right under the nose & lip seam (very gentle, never distorting)
+    under_nose = 0.08 * exp(-((z - 1.580) / 0.007) ** 2) * exp(-(phi / 0.16) ** 2)
+    mouth_seam = 0.07 * exp(-((z - 1.563) / 0.004) ** 2) * exp(-(phi / 0.20) ** 2)
+    vis = max(0.02, min(0.54, vis - under_nose - mouth_seam))
 
-    # Soft 3D sculptural catchlights on protruding facial planes (dim & moody, never bright)
-    brow_catch = 0.16 * exp(-((t - 0.682) / 0.040) ** 2) * exp(-(phi / 0.46) ** 2)
-    nose_catch = 0.30 * exp(-((t - 0.520) / 0.072) ** 2) * exp(-(phi / 0.115) ** 2)
-    lip_catch = 0.16 * exp(-((t - 0.345) / 0.022) ** 2) * exp(-(phi / 0.18) ** 2)
-    chin_catch = 0.28 * exp(-((t - 0.265) / 0.048) ** 2) * exp(-(phi / 0.24) ** 2)
-
-    # Continuous tonal range so upper face stays visibly 3D even in full cast shadow
-    base_vis = 0.18 + 0.58 * lit_z * lit_front * (1.0 - 0.68 * neck_dark)
-    vis = base_vis + brow_catch + nose_catch + cheek_catch + lip_catch + chin_catch
-    vis = vis - under_brow - mouth_ao - under_nose - hollow_ao
-    vis = max(0.06, min(0.86, vis))
-
-    # Deep natural shadow umber -> shadow-veiled weathered ash skin
-    sh_r, sh_g, sh_b = 0.105, 0.082, 0.080
-    sk_r, sk_g, sk_b = 0.48, 0.375, 0.320
-    cr = sh_r + (sk_r - sh_r) * vis
-    cg = sh_g + (sk_g - sh_g) * vis
-    cb = sh_b + (sk_b - sh_b) * vis
-
-    # Deepen only the recessed orbital sockets so glowing eyes pierce from genuine 3D hollows
-    s_k = max(0.0, min(0.82, socket_ao))
+    # Deep natural shadow umber-charcoal -> dimly veiled natural human skin in deep shadow
+    sh_r, sh_g, sh_b = 0.044, 0.035, 0.036
+    sk_r, sk_g, sk_b = 0.220, 0.172, 0.148
     return (
-        cr * (1.0 - s_k) + 0.042 * s_k,
-        cg * (1.0 - s_k) + 0.032 * s_k,
-        cb * (1.0 - s_k) + 0.040 * s_k,
+        sh_r + (sk_r - sh_r) * vis,
+        sh_g + (sk_g - sh_g) * vis,
+        sh_b + (sk_b - sh_b) * vis,
     )
 
 
-# Head/face uses 'Shadow skin' (soft matte skin roughness 0.84, subtle spec 0.14) so real 3D
-# lights and hood cast shadows model the nose, brow, cheekbones & jaw without any helmet glare.
+# Head/face uses 'Shadow skin' (matte skin in deep shadow: roughness 0.88, spec 0.08) so real 3D
+# lights and hood cast shadows softly shape the normal face without glare or uncanny flatness.
 sheet(
     56,
-    40,
+    len(HEAD_RINGS),
     face_point,
     dark,
     closed=True,
@@ -733,14 +714,12 @@ sheet(
 )
 
 # Glowing pale multicolored Rylmwalker eyes at realistic adult spacing (x = +-0.0315, 6.3 cm IPD)
-# Recessed inside the sculpted 3D orbital sockets beneath heavy shadowed upper eyelids!
+# Set naturally in the shadowed orbital plane so they pierce cleanly through the deep hood shadow.
 for s, col, slot in ((-1, '6bece4', 'L'), (1, 'f5b572', 'R')):
-    # Dark shadowed orbital recess / sclera tucked deep inside the 3D eye socket
-    bead('140f12', 0.0315 * s, 0.104, 1.638, 0.017, 0.008, 0.009, n=16, tilt=0.14 * s, weights={'Head': 1.0}, is_lining=True, jitter=False)
-    # Sculpted overhanging upper eyelid crease framing the top of the glowing iris
-    bead('2a201e', 0.0315 * s, 0.111, 1.644, 0.0155, 0.0065, 0.0038, n=16, tilt=0.14 * s, weights={'Head': 1.0}, is_skin=True, jitter=False)
-    # Piercing multicolored iris glowing from beneath the shadowed brow & lid
-    bead(col, 0.0315 * s, 0.1095, 1.6375, 0.0118, 0.0044, 0.0042, n=16, tilt=0.14 * s, weights={'Head': 1.0}, glow_slot=slot, jitter=False)
+    # Subtle shadowed upper-lid rim hugging the top of the eye
+    bead('1a1414', 0.0315 * s, 0.110, 1.6425, 0.0138, 0.0045, 0.0024, n=16, tilt=0.10 * s, weights={'Head': 1.0}, is_skin=True, jitter=False)
+    # Piercing multicolored iris glowing from deep shadow
+    bead(col, 0.0315 * s, 0.1095, 1.6378, 0.0114, 0.0042, 0.0040, n=16, tilt=0.10 * s, weights={'Head': 1.0}, glow_slot=slot, jitter=False)
 
 
 # =====================================================================
@@ -766,10 +745,10 @@ for c_item, val in zip(attr.data, C):
 # 4: Shadow skin (natural matte skin in shadow, roughness 0.84, spec 0.14 -> 3D facial modeling, no glare)
 MAT_SPECS = [
     ('Worn cloth',     0.89, 0.25, None,                    0.0),
-    ('Rylm eye cyan',  0.22, 0.50, (0.14, 0.92, 0.96, 1.0), 1.05),
-    ('Rylm eye gold',  0.22, 0.50, (0.98, 0.62, 0.18, 1.0), 1.05),
-    ('Hood lining',    0.94, 0.08, None,                    0.0),
-    ('Shadow skin',    0.84, 0.14, None,                    0.0),
+    ('Rylm eye cyan',  0.22, 0.50, (0.14, 0.92, 0.96, 1.0), 1.15),
+    ('Rylm eye gold',  0.22, 0.50, (0.98, 0.62, 0.18, 1.0), 1.15),
+    ('Hood lining',    0.95, 0.06, None,                    0.0),
+    ('Shadow skin',    0.88, 0.08, None,                    0.0),
 ]
 for name, rough, spec, emis_col, emis_str in MAT_SPECS:
     mat = b.data.materials.new(name)
