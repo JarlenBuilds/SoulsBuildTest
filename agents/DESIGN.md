@@ -34,6 +34,9 @@ spread) — except the Wretched.
 - **The Fugitive** — all-rounder, no great strengths. +1 Health,
   +1 Dexterity, +1 Might, +1 Stamina.
 - **The Apprentice** — apprentice to a swarthy blacksmith. +2 Health,
+  +1 Stamina, +1 Dexterity. **Costume APPROVED: C Furnace Smock**
+  (Dec 28) — oil-darkened quilted smock, riveted leather shoulder
+  yoke, twin-buckle belt, half-chaps.
   +1 Stamina, +1 Dexterity.
 - **The Squire** — squire to a wandering knight. +2 Dexterity,
   +2 Might.
@@ -143,6 +146,12 @@ vocabulary (see vegetation approval):
 - **Zeus** does final touches and coding.
 - Hephestus's charter updated: he may now edit Godot scenes for layout
   blockout in addition to his existing research/docs role.
+
+## VERDANT MAW VISTA (Jarlen, Dec 28 2026 — DEFERRED)
+- Pick: C "The Overgrown Hollow" — tilted cranium, heavy moss/vines,
+  dwarfed pines, stepped Bloodfalls. Needs LATER significant improvement
+  in size, scope, scale, and style. Pushed down priority — not for
+  current production cycle.
 
 ## THE HUB
 Waking up on a **platform of rock floating in an endless starlit void**
