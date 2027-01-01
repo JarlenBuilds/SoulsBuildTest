@@ -5,11 +5,15 @@ Exports Godot 4.8-ready GLB with 28-bone humanoid + smock Armature (Skeleton3D),
 vertex colors, and distinct PBR materials (quilted canvas, oilcloth, boiled leather,
 forged iron, hood lining, shadow skin, and emissive Rylmwalker eyes).
 """
+import sys
 import bpy as b
 import random
 from math import sin, cos, pi, exp, atan2
 from pathlib import Path
 from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from hood_mist_lib import build_hood_mist_and_halos
 
 b.ops.wm.read_factory_settings(use_empty=True)
 r = random.Random(83)
@@ -923,8 +927,8 @@ MAT_SPECS = [
     ('Oilcloth hood',   0.72, 0.24, 0.00, None,                    0.00),
     ('Hood lining',     0.95, 0.06, 0.00, None,                    0.00),
     ('Shadow skin',     0.88, 0.08, 0.00, None,                    0.00),
-    ('Rylm eye cyan',   0.22, 0.50, 0.00, (0.14, 0.92, 0.96, 1.0), 1.15),
-    ('Rylm eye gold',   0.22, 0.50, 0.00, (0.98, 0.62, 0.18, 1.0), 1.15),
+    ('Rylm eye cyan',   0.20, 0.50, 0.00, (0.03, 0.94, 0.98, 1.0), 1.55),
+    ('Rylm eye gold',   0.20, 0.50, 0.00, (1.00, 0.78, 0.10, 1.0), 1.55),
 ]
 for name, rough, spec, metal, emis_col, emis_str in MAT_SPECS:
     mat = b.data.materials.new(name)
@@ -1023,6 +1027,17 @@ for vi, wd in enumerate(W):
     for bname, wt in wd.items():
         if bname in vgroups and wt > 1e-4:
             vgroups[bname].add([vi], wt, 'REPLACE')
+
+# Attach 7-layer volumetric dark-mist hood veil + luminous eye-glow halos (rigged to Head)
+build_hood_mist_and_halos(
+    arm_obj,
+    eye_cyan_rgb=(0.04, 0.94, 0.98),
+    eye_gold_rgb=(1.00, 0.78, 0.10),
+    halo_strength=1.35,
+    halo_peak_alpha=0.44,
+    mist_density=1.05,
+    seed=41,
+)
 
 print('Triangles', sum(len(f) - 2 for f in F), 'Bones', len(BONES))
 b.ops.export_scene.gltf(

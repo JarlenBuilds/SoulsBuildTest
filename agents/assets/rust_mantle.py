@@ -1,12 +1,17 @@
 """blender -b -t 2 -P agents/assets/rust_mantle.py
-Rigged Rust Mantle (Fugitive starting class) character mesh (r5), metres, +Y front (+Z up).
-Exports Godot 4.8-ready GLB with 28-bone humanoid + cloth Armature (Skeleton3D) and vertex colors.
+Rigged Rust Mantle (Fugitive starting class) character mesh (r6), metres, +Y front (+Z up).
+Exports Godot 4.8-ready GLB with 28-bone humanoid + cloth Armature (Skeleton3D), volumetric
+dark hood-mist shadow veil, high-contrast Rylmwalker eyes, and vertex colors.
 """
+import sys
 import bpy as b
 import random
 from math import sin, cos, pi, exp, atan2
 from pathlib import Path
 from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from hood_mist_lib import build_hood_mist_and_halos
 
 b.ops.wm.read_factory_settings(use_empty=True)
 r = random.Random(71)
@@ -35,6 +40,8 @@ def hex_to_lin(col, v=1.0):
 
 
 def rgb_to_lin(rgb):
+    if len(rgb) == 4:
+        return tuple(min(1.0, max(0.0, c ** 2.2)) for c in rgb[:3]) + (min(1.0, max(0.0, rgb[3])),)
     return tuple(min(1.0, max(0.0, c ** 2.2)) for c in rgb) + (1.0,)
 
 
@@ -87,6 +94,8 @@ def vertex(p, col, v=1.0, weights=None):
     V.append(p)
     if isinstance(col, str):
         C.append(hex_to_lin(col, v))
+    elif len(col) == 4:
+        C.append(rgb_to_lin((col[0] * v, col[1] * v, col[2] * v, col[3])))
     else:
         C.append(rgb_to_lin(tuple(c * v for c in col)))
     W.append(norm_weights(weights or {'Spine': 1.0}))
@@ -680,17 +689,18 @@ def face_color(u, t, p):
     # Smooth horizontal falloff as cheeks/temples recede inside the hood tunnel
     center_front = smoothstep(0.32, 0.94, front) ** 1.35
 
-    # Smooth physical shadow gradient (0 = deep hood shadow, ~0.48 max on lower chin/nose tip)
-    vis = 0.06 + 0.44 * lower_face * chin_above * center_front
+    # Smooth physical shadow gradient (0 = deep hood shadow, ~0.60 max on lower chin/nose tip)
+    # Slightly lifted underneath so the layered volumetric mist veil provides the true 3D depth obscuring
+    vis = 0.08 + 0.52 * lower_face * chin_above * center_front
 
     # Subtle natural occlusion right under the nose & lip seam (very gentle, never distorting)
-    under_nose = 0.08 * exp(-((z - 1.580) / 0.007) ** 2) * exp(-(phi / 0.16) ** 2)
-    mouth_seam = 0.07 * exp(-((z - 1.563) / 0.004) ** 2) * exp(-(phi / 0.20) ** 2)
-    vis = max(0.02, min(0.54, vis - under_nose - mouth_seam))
+    under_nose = 0.07 * exp(-((z - 1.580) / 0.007) ** 2) * exp(-(phi / 0.16) ** 2)
+    mouth_seam = 0.06 * exp(-((z - 1.563) / 0.004) ** 2) * exp(-(phi / 0.20) ** 2)
+    vis = max(0.03, min(0.62, vis - under_nose - mouth_seam))
 
-    # Deep natural shadow umber-charcoal -> dimly veiled natural human skin in deep shadow
-    sh_r, sh_g, sh_b = 0.044, 0.035, 0.036
-    sk_r, sk_g, sk_b = 0.220, 0.172, 0.148
+    # Deep natural shadow umber-charcoal -> softly veiled natural human skin behind the dark mist
+    sh_r, sh_g, sh_b = 0.055, 0.044, 0.044
+    sk_r, sk_g, sk_b = 0.265, 0.208, 0.178
     return (
         sh_r + (sk_r - sh_r) * vis,
         sh_g + (sk_g - sh_g) * vis,
@@ -699,7 +709,7 @@ def face_color(u, t, p):
 
 
 # Head/face uses 'Shadow skin' (matte skin in deep shadow: roughness 0.88, spec 0.08) so real 3D
-# lights and hood cast shadows softly shape the normal face without glare or uncanny flatness.
+# lights and hood cast shadows softly shape the normal face behind the volumetric mist veil.
 sheet(
     56,
     len(HEAD_RINGS),
@@ -713,13 +723,15 @@ sheet(
     tag_list=skin_f,
 )
 
-# Glowing pale multicolored Rylmwalker eyes at realistic adult spacing (x = +-0.0315, 6.3 cm IPD)
-# Set naturally in the shadowed orbital plane so they pierce cleanly through the deep hood shadow.
-for s, col, slot in ((-1, '6bece4', 'L'), (1, 'f5b572', 'R')):
-    # Subtle shadowed upper-lid rim hugging the top of the eye
-    bead('1a1414', 0.0315 * s, 0.110, 1.6425, 0.0138, 0.0045, 0.0024, n=16, tilt=0.10 * s, weights={'Head': 1.0}, is_skin=True, jitter=False)
-    # Piercing multicolored iris glowing from deep shadow
-    bead(col, 0.0315 * s, 0.1095, 1.6378, 0.0114, 0.0042, 0.0040, n=16, tilt=0.10 * s, weights={'Head': 1.0}, glow_slot=slot, jitter=False)
+# High-contrast glowing multicolored Rylmwalker eyes (6.3 cm adult IPD, x = +-0.0315)
+# Framed by a dark ink orbital liner so cyan & pale-gold pop sharply against both mist and rust cloth.
+for s, col, slot in ((-1, '6bece4', 'L'), (1, 'ffe880', 'R')):
+    # Dark contrasting orbital liner hugging the eye socket for sharp local contrast
+    bead('0b090b', 0.0315 * s, 0.1095, 1.6392, 0.0156, 0.0046, 0.0062, n=16, tilt=0.10 * s, weights={'Head': 1.0}, is_skin=True, jitter=False)
+    # Subtle shadowed upper-lid rim
+    bead('141011', 0.0315 * s, 0.1112, 1.6432, 0.0144, 0.0045, 0.0024, n=16, tilt=0.10 * s, weights={'Head': 1.0}, is_skin=True, jitter=False)
+    # Piercing high-contrast multicolored iris glowing out of the misty recess
+    bead(col, 0.0315 * s, 0.1115, 1.6378, 0.0124, 0.0046, 0.0045, n=16, tilt=0.10 * s, weights={'Head': 1.0}, glow_slot=slot, jitter=False)
 
 
 # =====================================================================
@@ -739,16 +751,16 @@ for c_item, val in zip(attr.data, C):
 
 # Materials:
 # 0: Worn cloth (vertex colors, roughness 0.89)
-# 1: Rylm eye cyan (emissive)
-# 2: Rylm eye gold (emissive)
-# 3: Hood lining (soft matte inner wool, roughness 0.94, spec 0.08 -> real 3D cloth cavity depth)
-# 4: Shadow skin (natural matte skin in shadow, roughness 0.84, spec 0.14 -> 3D facial modeling, no glare)
+# 1: Rylm eye cyan (high-contrast emissive)
+# 2: Rylm eye gold (high-contrast pale-champagne gold emissive, pops against rust blanket)
+# 3: Hood lining (soft matte inner wool, roughness 0.95, spec 0.06)
+# 4: Shadow skin (natural matte skin behind mist, roughness 0.88, spec 0.08)
 MAT_SPECS = [
-    ('Worn cloth',     0.89, 0.25, None,                    0.0),
-    ('Rylm eye cyan',  0.22, 0.50, (0.14, 0.92, 0.96, 1.0), 1.15),
-    ('Rylm eye gold',  0.22, 0.50, (0.98, 0.62, 0.18, 1.0), 1.15),
-    ('Hood lining',    0.95, 0.06, None,                    0.0),
-    ('Shadow skin',    0.88, 0.08, None,                    0.0),
+    ('Worn cloth',     0.89, 0.25, None,                    0.00),
+    ('Rylm eye cyan',  0.18, 0.50, (0.02, 0.96, 1.00, 1.0), 1.95),
+    ('Rylm eye gold',  0.18, 0.50, (1.00, 0.80, 0.06, 1.0), 1.95),
+    ('Hood lining',    0.95, 0.06, None,                    0.00),
+    ('Shadow skin',    0.88, 0.08, None,                    0.00),
 ]
 for name, rough, spec, emis_col, emis_str in MAT_SPECS:
     mat = b.data.materials.new(name)
@@ -857,6 +869,17 @@ for vi, wd in enumerate(W):
     for bname, wt in wd.items():
         if bname in vgroups and wt > 1e-4:
             vgroups[bname].add([vi], wt, 'REPLACE')
+
+# Attach 7-layer volumetric dark-mist hood veil + high-contrast eye-glow halos (rigged to Head)
+build_hood_mist_and_halos(
+    arm_obj,
+    eye_cyan_rgb=(0.04, 0.95, 1.00),
+    eye_gold_rgb=(1.00, 0.80, 0.08),
+    halo_strength=1.55,
+    halo_peak_alpha=0.52,
+    mist_density=1.08,
+    seed=17,
+)
 
 print('Triangles', sum(len(f) - 2 for f in F), 'Bones', len(BONES))
 b.ops.export_scene.gltf(

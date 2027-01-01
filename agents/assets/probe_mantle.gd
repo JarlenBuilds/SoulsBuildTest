@@ -76,7 +76,7 @@ func shoot() -> void:
 		await process_frame
 
 	# 1. Full 3-view turnaround (front, 3/4 side, back)
-	var path := "/data/concepts/scoundrel/r5_mantle.png"
+	var path := "/data/concepts/scoundrel/r6_mantle.png"
 	print(path, " save: ", root.get_texture().get_image().save_png(path))
 
 	# 2. Hood + head close-up (3 views: Front, 3/4 Left, 3/4 Right-Profile to prove true 3D interior depth)
@@ -91,7 +91,7 @@ func shoot() -> void:
 	camera.size = 0.64
 	for _f in range(5):
 		await process_frame
-	path = "/data/concepts/scoundrel/r5_hood.png"
+	path = "/data/concepts/scoundrel/r6_hood.png"
 	print(path, " save: ", root.get_texture().get_image().save_png(path))
 
 	# 3. Close-up of wrist bands (left) + boots (right) to confirm zero clipping preserved
@@ -104,7 +104,7 @@ func shoot() -> void:
 	camera.size = 0.68
 	for _f in range(5):
 		await process_frame
-	path = "/data/concepts/scoundrel/r5_details.png"
+	path = "/data/concepts/scoundrel/r6_details.png"
 	print(path, " save: ", root.get_texture().get_image().save_png(path))
 
 	# 4. Posed Skeleton3D verification: 3 fluid dynamic poses
@@ -202,7 +202,7 @@ func shoot() -> void:
 	camera.size = 2.08
 	for _f in range(6):
 		await process_frame
-	path = "/data/concepts/scoundrel/r5_rig_pose.png"
+	path = "/data/concepts/scoundrel/r6_rig_pose.png"
 	print(path, " save: ", root.get_texture().get_image().save_png(path))
 
 	quit()

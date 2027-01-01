@@ -75,7 +75,7 @@ func shoot() -> void:
 		await process_frame
 
 	# 1. Full 3-view turnaround (front, 3/4 side, back)
-	var path := "/data/concepts/apprentice/mesh_turnaround.png"
+	var path := "/data/concepts/apprentice/r2_turnaround.png"
 	print(path, " save: ", root.get_texture().get_image().save_png(path))
 
 	# 2. Peaked hood, riveted yoke & eyes close-up (Front, 3/4 Left, 3/4 Right)
@@ -90,7 +90,7 @@ func shoot() -> void:
 	camera.size = 0.72
 	for _f in range(5):
 		await process_frame
-	path = "/data/concepts/apprentice/mesh_hood.png"
+	path = "/data/concepts/apprentice/r2_hood.png"
 	print(path, " save: ", root.get_texture().get_image().save_png(path))
 
 	# 3. Details close-up: twin-buckle belt + bracers + rings (left) & buckled half-chaps + iron-toe boots (right)
@@ -103,7 +103,7 @@ func shoot() -> void:
 	camera.size = 0.76
 	for _f in range(5):
 		await process_frame
-	path = "/data/concepts/apprentice/mesh_details.png"
+	path = "/data/concepts/apprentice/r2_details.png"
 	print(path, " save: ", root.get_texture().get_image().save_png(path))
 
 	# 4. Posed Skeleton3D verification: Combat Guard | Mid-Stride Sprint | Crouched Stalker
@@ -191,7 +191,7 @@ func shoot() -> void:
 	camera.size = 2.08
 	for _f in range(6):
 		await process_frame
-	path = "/data/concepts/apprentice/mesh_rig_pose.png"
+	path = "/data/concepts/apprentice/r2_rig_pose.png"
 	print(path, " save: ", root.get_texture().get_image().save_png(path))
 
 	quit()
